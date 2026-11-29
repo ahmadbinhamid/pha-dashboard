@@ -26,6 +26,7 @@ const {
   softDeleteProduct,
   saveVariant,
   applyStockEntries,
+  toPublicProduct,
 } = require("../services/product.service");
 const searchService = require("../services/search/product.search.service");
 const vehicleModelService = require("../services/vehicle-model.service");
@@ -233,7 +234,7 @@ exports.getProducts = async (req, res) => {
         logger.warn(`[product.controller] Typesense search failed, using Mongo fallback: ${err.message}`);
         return null;
       });
-      if (result) return success(res, result);
+      if (result) return success(res, req.user ? result : { ...result, items: result.items.map(toPublicProduct) });
     }
 
     const filter = buildProductFilter(req.query, { authenticated: !!req.user, tenantId: req.tenantId });
@@ -242,7 +243,7 @@ exports.getProducts = async (req, res) => {
     const { items, total } = await getProducts(filter, { skip, limit, sort, stockFilter, channelFilter });
 
     return success(res, {
-      items,
+      items: req.user ? items : items.map(toPublicProduct),
       total,
       page,
       pageSize: limit,
@@ -287,7 +288,7 @@ exports.getProduct = async (req, res) => {
     ) {
       return notFound(res, "Product not found");
     }
-    return success(res, product);
+    return success(res, req.user ? product : toPublicProduct(product));
   } catch (err) {
     return systemfailure(res, err);
   }
