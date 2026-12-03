@@ -39,10 +39,10 @@ export type SettingsTab = {
 };
 
 export const SETTINGS_TABS: SettingsTab[] = [
-  { id: "appearance", label: "Appearance & Theme", icon: (p) => <Palette {...p} />, available: true },
+  { id: "appearance", label: "Appearance", icon: (p) => <Palette {...p} />, available: true },
   {
     id: "store",
-    label: "Store Settings",
+    label: "Store",
     icon: (p) => <Store {...p} />,
     available: true,
     permission: PERMISSIONS.settings.view,
@@ -56,14 +56,14 @@ export const SETTINGS_TABS: SettingsTab[] = [
   },
   {
     id: "users",
-    label: "User Management",
+    label: "Team members",
     icon: (p) => <Users {...p} />,
     available: true,
     permission: PERMISSIONS.users.view,
   },
   {
     id: "roles",
-    label: "Roles & Permissions",
+    label: "Roles & permissions",
     icon: (p) => <Shield {...p} />,
     available: true,
     permission: PERMISSIONS.roles.view,
@@ -71,7 +71,7 @@ export const SETTINGS_TABS: SettingsTab[] = [
   {
     id: "taxes",
     permission: PERMISSIONS.settings.view,
-    label: "Taxes & Shipping",
+    label: "Taxes & shipping",
     icon: (p) => <Truck {...p} />,
     available: false,
     summary: "Tax rates and freight rules. GST is currently fixed at the AU rate and applied to every order.",
@@ -91,7 +91,7 @@ export const SETTINGS_TABS: SettingsTab[] = [
   {
     id: "billing",
     permission: PERMISSIONS.settings.view,
-    label: "Billing & Plan",
+    label: "Billing & plan",
     icon: (p) => <CreditCard {...p} />,
     available: false,
     summary: "Your subscription, invoices and usage limits. Billing isn't handled in-app yet.",
@@ -110,7 +110,7 @@ export function findSettingsTab(id: string | undefined): SettingsTab | undefined
   return SETTINGS_TABS.find((t) => t.id === id);
 }
 
-// ── Store Settings sub-sections ──
+// ── Store sub-sections ──
 
 export type StoreSectionId = "general" | "warehouses" | "regional" | "invoices" | "policies";
 
@@ -124,11 +124,11 @@ export type StoreSection = {
 };
 
 export const STORE_SECTIONS: StoreSection[] = [
-  { id: "general", label: "General & Legal", icon: (p) => <Store {...p} />, available: true },
-  { id: "warehouses", label: "Warehouses & Hubs", icon: (p) => <Warehouse {...p} />, available: true },
+  { id: "general", label: "General & legal", icon: (p) => <Store {...p} />, available: true },
+  { id: "warehouses", label: "Warehouses", icon: (p) => <Warehouse {...p} />, available: true },
   {
     id: "regional",
-    label: "Currency & Regional",
+    label: "Currency & region",
     icon: (p) => <Globe {...p} />,
     available: false,
     summary: "Currency, locale and timezone. Everything is currently fixed to AUD and Australian formatting.",
@@ -138,8 +138,8 @@ export const STORE_SECTIONS: StoreSection[] = [
       "Date, number and address formatting by locale",
     ],
   },
-  { id: "invoices", label: "Invoices & Dockets", icon: (p) => <Receipt {...p} />, available: true },
-  { id: "policies", label: "Fitment & Warranty Policies", icon: (p) => <ShieldCheck {...p} />, available: true },
+  { id: "invoices", label: "Invoices & dockets", icon: (p) => <Receipt {...p} />, available: true },
+  { id: "policies", label: "Fitment & warranty", icon: (p) => <ShieldCheck {...p} />, available: true },
 ];
 
 export const DEFAULT_STORE_SECTION: StoreSectionId = "general";
@@ -147,3 +147,43 @@ export const DEFAULT_STORE_SECTION: StoreSectionId = "general";
 export function findStoreSection(id: string | undefined): StoreSection | undefined {
   return STORE_SECTIONS.find((s) => s.id === id);
 }
+
+// ── Side menu ──
+
+// A menu entry: a whole tab, or one Store sub-section.
+export interface SettingsNavItem {
+  tab: SettingsTabId;
+  section?: StoreSectionId;
+}
+
+export interface SettingsNavGroup {
+  label: string;
+  items: SettingsNavItem[];
+}
+
+export const SETTINGS_NAV: SettingsNavGroup[] = [
+  {
+    label: "Store",
+    items: [
+      { tab: "store", section: "general" },
+      { tab: "store", section: "warehouses" },
+      { tab: "store", section: "invoices" },
+      { tab: "store", section: "policies" },
+      { tab: "store", section: "regional" },
+      { tab: "taxes" },
+    ],
+  },
+  { label: "Brand", items: [{ tab: "appearance" }] },
+  { label: "Team", items: [{ tab: "users" }, { tab: "roles" }] },
+  { label: "Connections", items: [{ tab: "integrations" }] },
+  { label: "Account", items: [{ tab: "notifications" }, { tab: "billing" }] },
+];
+
+/** Label, icon and readiness of a menu entry, from its tab or section. */
+export function settingsNavMeta({ tab, section }: SettingsNavItem) {
+  const source = section ? findStoreSection(section) : findSettingsTab(tab);
+  return { label: source?.label ?? tab, icon: source?.icon, available: source?.available ?? false };
+}
+
+export const settingsNavPath = ({ tab, section }: SettingsNavItem) =>
+  section ? `/settings/${tab}/${section}` : `/settings/${tab}`;

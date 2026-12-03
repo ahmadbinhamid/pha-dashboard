@@ -1,8 +1,7 @@
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Lock, RefreshCw } from "lucide-react";
 import { StickyHeaderPage } from "@/components/layouts/StickyHeaderPage";
-import { PageTabBar } from "@/components/shared/PageTabBar";
+import { SettingsNav } from "@/components/settings/SettingsNav";
 import { ComingSoonPanel } from "@/components/settings/ComingSoonPanel";
 import { AppearanceTab } from "@/components/settings/tabs/AppearanceTab";
 import { StoreSettingsTab } from "@/components/settings/tabs/StoreSettingsTab";
@@ -14,10 +13,11 @@ import { useMyAccess } from "@/hooks/useMyAccess";
 import {
   DEFAULT_SETTINGS_TAB,
   DEFAULT_STORE_SECTION,
+  SETTINGS_NAV,
   findSettingsTab,
   findStoreSection,
   visibleSettingsTabs,
-  type SettingsTabId,
+  type SettingsNavItem,
   type StoreSectionId,
 } from "@/config/settingsTabs";
 import type { IntegrationId } from "@/config/integrations";
@@ -27,7 +27,6 @@ import { getTenantSettings } from "@/lib/api/tenantSettings";
 export default function SettingsPage() {
   const navigate = useNavigate();
   const { tab, section } = useParams<{ tab?: string; section?: string }>();
-
 
   const activeTab = findSettingsTab(tab) ?? findSettingsTab(DEFAULT_SETTINGS_TAB)!;
   const storeSection: StoreSectionId = findStoreSection(section)?.id ?? DEFAULT_STORE_SECTION;
@@ -39,55 +38,38 @@ export default function SettingsPage() {
   const { data, isLoading } = useQuery({ queryKey: ["tenant-settings"], queryFn: getTenantSettings });
   const settings = data?.data;
 
-  const goToTab = (id: SettingsTabId) => navigate(`/settings/${id}`);
+  const visibleIds = new Set(tabs.map((t) => t.id));
+  const navGroups = SETTINGS_NAV.map((g) => ({ ...g, items: g.items.filter((i) => visibleIds.has(i.tab)) })).filter((g) => g.items.length);
+  const isActive = (item: SettingsNavItem) => item.tab === activeTab.id && (!item.section || item.section === storeSection);
 
   if (accessLoading) return null;
   // Appearance has no permission, so there's always a tab to land on.
   if (!allowed) return <Navigate to={`/settings/${tabs[0].id}`} replace />;
 
   return (
-    <StickyHeaderPage
-      title="Settings"
-      description="Manage your store preferences, appearance & theme, integrations and system settings."
-      below={<PageTabBar tabs={tabs} activeId={activeTab.id} onSelect={goToTab} ariaLabel="Settings sections" />}
-    >
-        {activeTab.id === "appearance" ? (
-          <AppearanceTab settings={settings} loading={isLoading} />
-        ) : activeTab.id === "store" ? (
-          <StoreSettingsTab
-            sectionId={storeSection}
-            onSelectSection={(id) => navigate(`/settings/store/${id}`)}
-            settings={settings}
-            loading={isLoading}
-          />
-        ) : activeTab.id === "integrations" ? (
-          <IntegrationsTab
-            providerId={section as IntegrationId | undefined}
-            onSelectProvider={(id) => navigate(id ? `/settings/integrations/${id}` : "/settings/integrations")}
-            settings={settings}
-          />
-        ) : activeTab.id === "users" ? (
-          <UsersTab />
-        ) : activeTab.id === "roles" ? (
-          <RolesTab />
-        ) : activeTab.id === "notifications" ? (
-          <NotificationsTab />
-        ) : (
-          <ComingSoonPanel title={activeTab.label} summary={activeTab.summary} planned={activeTab.planned} />
-        )}
-
-      <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-accent/20 bg-accent/5 p-4 text-xs sm:flex-row">
-        <div className="flex items-center gap-2 font-medium text-fg">
-          <Lock className="h-4 w-4 shrink-0 text-accent" />
-          <span>
-            {activeTab.id === "notifications"
-              ? "Notification settings are personal and only change what you see."
-              : "Settings are saved against your store and apply to everyone on the account."}
-          </span>
-        </div>
-        <div className="flex items-center gap-2 text-2xs font-semibold text-accent">
-          <RefreshCw className="h-3.5 w-3.5" />
-          <span>Changes take effect immediately</span>
+    <StickyHeaderPage title="Settings" description="Your store, brand, team, connections and personal preferences.">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <SettingsNav groups={navGroups} isActive={isActive} className="lg:sticky lg:top-below-header lg:w-56 lg:shrink-0" />
+        <div className="min-w-0 flex-1 space-y-6">
+          {activeTab.id === "appearance" ? (
+            <AppearanceTab settings={settings} loading={isLoading} />
+          ) : activeTab.id === "store" ? (
+            <StoreSettingsTab sectionId={storeSection} settings={settings} loading={isLoading} />
+          ) : activeTab.id === "integrations" ? (
+            <IntegrationsTab
+              providerId={section as IntegrationId | undefined}
+              onSelectProvider={(id) => navigate(id ? `/settings/integrations/${id}` : "/settings/integrations")}
+              settings={settings}
+            />
+          ) : activeTab.id === "users" ? (
+            <UsersTab />
+          ) : activeTab.id === "roles" ? (
+            <RolesTab />
+          ) : activeTab.id === "notifications" ? (
+            <NotificationsTab />
+          ) : (
+            <ComingSoonPanel title={activeTab.label} summary={activeTab.summary} planned={activeTab.planned} />
+          )}
         </div>
       </div>
     </StickyHeaderPage>
