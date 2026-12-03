@@ -59,9 +59,10 @@ async function ensureSuperAdmin(tenantId) {
   return saveUser(user);
 }
 
-function logSeeded(label, { created, existing }) {
-  for (const name of created) console.log(`${label} created: ${name}`);
-  for (const name of existing) console.log(`${label} already exists: ${name}`);
+// `names` maps the seed key (e.g. a category slug) back to its display name.
+function logSeeded(label, { created, existing }, names = {}) {
+  for (const key of created) console.log(`${label} created: ${names[key] ?? key}`);
+  for (const key of existing) console.log(`${label} already exists: ${names[key] ?? key}`);
 }
 
 // NOTE: the IIFE never rejects; failures exit via the catch below.
@@ -80,7 +81,8 @@ void (async () => {
     console.log(`SuperAdmin is Admin of: ${tenant.name}`);
 
     logSeeded("Location", await ensureLocations(tenant._id, LOCATIONS));
-    logSeeded("Category", await ensureCategories(tenant._id, CATEGORIES));
+    const categoryNames = Object.fromEntries(CATEGORIES.map((c) => [c.slug, c.name]));
+    logSeeded("Category", await ensureCategories(tenant._id, CATEGORIES), categoryNames);
   } catch (err) {
     console.error("Seed failed:", err);
     process.exit(1);
