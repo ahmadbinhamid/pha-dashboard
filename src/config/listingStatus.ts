@@ -25,3 +25,21 @@ export const LISTING_SYNC_STATUS_SEVERITY: ListingSyncStatus[] = [
 export const LISTING_FAILURES_STATUS: ListingSyncStatus = "error";
 export const LISTING_STATUS_FILTER_ALL = "all";
 export type ListingStatusFilter = ListingSyncStatus | typeof LISTING_STATUS_FILTER_ALL;
+
+export const LISTING_DOT_COLOR: Record<string, string> = {
+  synced: "bg-ok",
+  pending: "bg-warn",
+  out_of_stock: "bg-warn",
+  price_locked: "bg-warn",
+  error: "bg-danger",
+  not_listed: "bg-fg/20",
+};
+
+// Plain text colour, no pill, so a status doesn't outweigh "Not listed" rows.
+export const LISTING_STATUS_TEXT_COLOR: Record<string, string> = {
+  synced: "text-ok",
+  pending: "text-warn",
+  out_of_stock: "text-warn",
+  price_locked: "text-warn",
+  error: "text-danger",
+};

@@ -1,29 +1,8 @@
-import Link from "@/components/ui/Link";
 import { usePathname } from "@/hooks";
 import { NavGroup } from "@/components/shell/NavGroup";
-import { NAV_LAYOUT, isNavItemActive, visibleNavItems, type NavEntry, type NavItem } from "@/config/nav";
+import { NAV_LAYOUT, isNavItemActive, visibleNavItems, type NavEntry } from "@/config/nav";
 import { useMyAccess } from "@/hooks/useMyAccess";
-import { erpNavIconClass, erpNavRowClass } from "@/config/navStyles";
-
-interface NavLinkProps {
-  item: NavItem;
-  active: boolean;
-  collapsed: boolean;
-  onItemClick?: () => void;
-}
-
-function NavLink({ item, active, collapsed, onItemClick }: NavLinkProps) {
-  return (
-    <li>
-      <Link href={item.href} title={item.label} onClick={onItemClick} className={erpNavRowClass(active, collapsed)}>
-        <span className={erpNavIconClass(active)} aria-hidden="true">
-          {item.icon({ className: "h-[15px] w-[15px]" })}
-        </span>
-        {!collapsed ? <span className="min-w-0 truncate pr-1">{item.label}</span> : null}
-      </Link>
-    </li>
-  );
-}
+import { NavItemLink } from "@/components/shell/NavItemLink";
 
 export function NavItemsList({
   collapsed = false,
@@ -38,7 +17,7 @@ export function NavItemsList({
   const linkFor = (href: string) => {
     const item = visible.get(href);
     return item ? (
-      <NavLink key={href} item={item} active={isNavItemActive(item, pathname)} collapsed={collapsed} onItemClick={onItemClick} />
+      <NavItemLink key={href} item={item} active={isNavItemActive(item, pathname)} collapsed={collapsed} onItemClick={onItemClick} />
     ) : null;
   };
 

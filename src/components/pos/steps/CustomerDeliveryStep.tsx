@@ -13,54 +13,15 @@ import { NEEDS_ADDRESS } from "@/config/deliveryMethods";
 import type { StepHandle } from "@/components/pos/steps/StepHandle";
 import type { Customer } from "@/types/customer";
 import type { OrderAddress, OrderDeliveryMethod } from "@/types/orders";
+import { OptionTile } from "@/components/ui/OptionTile";
+
+const FULFILMENT_OPTIONS: { value: OrderDeliveryMethod; icon: React.ElementType; label: string; description: string }[] = [
+  { value: "pickup", icon: Store, label: "Pickup", description: "Customer will collect this order in-store." },
+  { value: "delivery", icon: Truck, label: "Delivery", description: "Ship this order to the customer's address." },
+  { value: "local_delivery", icon: Car, label: "Local delivery", description: "We deliver it ourselves, no delivery fee." },
+];
 
 const EMPTY_ADDRESS: OrderAddress = { address: "", suburb: "", state: "", postcode: "" };
-
-interface FulfilmentOptionProps {
-  icon: React.ElementType;
-  label: string;
-  description: string;
-  selected: boolean;
-  onSelect: () => void;
-}
-
-// Selectable card, not a bare radio, matching the other pick-one choices.
-function FulfilmentOption({ icon: Icon, label, description, selected, onSelect }: FulfilmentOptionProps) {
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className={cn(
-        "flex flex-1 items-start gap-3 rounded-md border p-4 text-left transition",
-        "outline-none! focus-visible:ring-2 focus-visible:ring-accent/45",
-        selected ? "border-accent bg-accent/5" : "border-border bg-card hover:border-fg/20 hover:bg-bg-2/40",
-      )}
-    >
-      <span
-        className={cn(
-          "flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
-          selected ? "bg-accent/15 text-accent" : "bg-bg-2 text-fg/50",
-        )}
-      >
-        <Icon className="h-4 w-4" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center justify-between gap-2">
-          <span className="text-sm font-semibold text-fg">{label}</span>
-          <span
-            className={cn(
-              "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2",
-              selected ? "border-accent" : "border-border",
-            )}
-          >
-            {selected && <span className="h-2 w-2 rounded-full bg-accent" />}
-          </span>
-        </span>
-        <span className="mt-0.5 block text-xs text-fg/55">{description}</span>
-      </span>
-    </button>
-  );
-}
 
 export interface CustomerDeliveryState {
   customer: Customer | null;
@@ -174,27 +135,27 @@ export const CustomerDeliveryStep = forwardRef<StepHandle, CustomerDeliveryStepP
         <CardHeader title="Fulfilment" />
         <CardContent className="space-y-5">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <FulfilmentOption
-              icon={Store}
-              label="Pickup"
-              description="Customer will collect this order in-store."
-              selected={deliveryMethod === "pickup"}
-              onSelect={() => onChange({ deliveryMethod: "pickup" })}
-            />
-            <FulfilmentOption
-              icon={Truck}
-              label="Delivery"
-              description="Ship this order to the customer's address."
-              selected={deliveryMethod === "delivery"}
-              onSelect={() => onChange({ deliveryMethod: "delivery" })}
-            />
-            <FulfilmentOption
-              icon={Car}
-              label="Local delivery"
-              description="We deliver it ourselves, no delivery fee."
-              selected={deliveryMethod === "local_delivery"}
-              onSelect={() => onChange({ deliveryMethod: "local_delivery" })}
-            />
+            {FULFILMENT_OPTIONS.map(({ value, icon: Icon, label, description }) => (
+              <OptionTile
+                key={value}
+                selected={deliveryMethod === value}
+                onSelect={() => onChange({ deliveryMethod: value })}
+                className="flex items-start gap-3 p-4 pr-8"
+              >
+                <span
+                  className={cn(
+                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
+                    deliveryMethod === value ? "bg-accent/15 text-accent" : "bg-bg-2 text-fg/50",
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-fg">{label}</span>
+                  <span className="mt-0.5 block text-xs text-fg/55">{description}</span>
+                </span>
+              </OptionTile>
+            ))}
           </div>
 
           {NEEDS_ADDRESS[deliveryMethod] && (

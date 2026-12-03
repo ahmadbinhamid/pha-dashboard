@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipContentProps } from "recharts";
+import { ChartTooltipCard } from "@/components/ui/ChartTooltipCard";
 import { Card } from "@/components/ui/Card";
 import { DashboardSectionLabel } from "@/components/dashboard/DashboardSectionLabel";
 import type { ActivityAnalyticsPoint } from "@/types/dashboard";
@@ -15,20 +16,14 @@ function formatDateLabel(dateStr: string) {
   return d.toLocaleDateString("en-AU", { month: "short", day: "numeric" });
 }
 
-function ChartTooltip({ active, payload }: TooltipContentProps) {
+function renderTooltip({ active, payload }: TooltipContentProps) {
   if (!active || !payload?.length) return null;
   const point = payload[0].payload as ActivityAnalyticsPoint;
-
   return (
-    <div className="rounded-md border border-border bg-card px-3 py-2.5 text-xs shadow-lg">
-      <div className="mb-1.5 font-semibold text-fg">{formatDateLabel(point.date)}</div>
-      {SERIES.map((s) => (
-        <div key={s.key} className="flex items-center justify-between gap-4 text-fg/60">
-          <span>{s.label}</span>
-          <span className="font-medium tabular-nums text-fg">{point[s.key]}</span>
-        </div>
-      ))}
-    </div>
+    <ChartTooltipCard
+      title={formatDateLabel(point.date)}
+      rows={SERIES.map((s) => ({ label: s.label, value: point[s.key] }))}
+    />
   );
 }
 
@@ -59,7 +54,7 @@ export function ActivityTrendChart({ points, loading }: { points: ActivityAnalyt
                 tick={{ fontSize: 11, fill: "var(--color-fg)", opacity: 0.45 }}
                 width={32}
               />
-              <Tooltip cursor={{ fill: "var(--color-border)", opacity: 0.3 }} content={ChartTooltip} />
+              <Tooltip cursor={{ fill: "var(--color-border)", opacity: 0.3 }} content={renderTooltip} />
               {SERIES.map((s) => (
                 <Bar key={s.key} dataKey={s.key} radius={[4, 4, 0, 0]} fill={s.color} maxBarSize={28} />
               ))}

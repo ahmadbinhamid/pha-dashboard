@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
 import { useInStatGroup } from "@/context/statGroup";
 import { cn } from "@/utils/cn";
+import { StatIcon } from "@/components/ui/StatIcon";
 
 interface StatCardProps {
   icon: ComponentType<{ className?: string }>;
@@ -12,14 +13,6 @@ interface StatCardProps {
   onClick?: () => void;
   active?: boolean;
   className?: string;
-}
-
-function StatIcon({ icon: Icon, className }: { icon: StatCardProps["icon"]; className?: string }) {
-  return (
-    <div className={cn("flex shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent", className)}>
-      <Icon className="h-4 w-4" />
-    </div>
-  );
 }
 
 // Icon + label + value tile. A clickable tile stacks, so text summaries fit.

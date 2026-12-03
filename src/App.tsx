@@ -5,7 +5,6 @@ import { GuestRoute } from "@/components/auth/GuestRoute";
 import { RequirePermission } from "@/components/auth/RequirePermission";
 import { PERMISSIONS } from "@/config/permissions";
 import { ErpLayout } from "@/components/layouts/ErpLayout";
-import { useAuth } from "@/context/auth";
 
 // Auth pages
 import LoginPage from "@/pages/LoginPage";
@@ -48,18 +47,7 @@ import FollowUpEditorPage from "@/pages/erp/FollowUpEditorPage";
 import DiscountEditorPage from "@/pages/erp/DiscountEditorPage";
 import InvitePage from "@/pages/InvitePage";
 import PayOrderPage from "@/pages/PayOrderPage";
-
-function HomeRedirect() {
-  const { isAuthenticated, isLoading } = useAuth();
-  if (isLoading) {
-    return (
-      <div className="grid min-h-dvh place-items-center bg-bg">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-accent" />
-      </div>
-    );
-  }
-  return <Navigate to={isAuthenticated ? "/dashboard" : "/login"} replace />;
-}
+import { HomeRedirect } from "@/components/auth/HomeRedirect";
 
 export default function App() {
   return (

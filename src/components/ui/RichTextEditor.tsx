@@ -31,6 +31,7 @@ import {
   ImagePlus,
   Loader2,
 } from "lucide-react";
+import { RichTextToolbarDivider } from "@/components/ui/RichTextToolbarDivider";
 
 interface RichTextEditorProps {
   value?: string;
@@ -45,10 +46,6 @@ interface RichTextEditorProps {
 }
 
 const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
-
-function ToolbarDivider() {
-  return <div className="mx-0.5 h-5 w-px bg-border" />;
-}
 
 export function RichTextEditor({
   value = "",
@@ -132,7 +129,7 @@ export function RichTextEditor({
             <Redo2 className="h-3.5 w-3.5" />
           </RichTextToolbarButton>
 
-          <ToolbarDivider />
+          <RichTextToolbarDivider />
 
           <RichTextToolbarButton
             title="Paragraph"
@@ -163,7 +160,7 @@ export function RichTextEditor({
             <Heading3 className="h-3.5 w-3.5" />
           </RichTextToolbarButton>
 
-          <ToolbarDivider />
+          <RichTextToolbarDivider />
 
           <RichTextToolbarButton
             title="Bold"
@@ -187,7 +184,7 @@ export function RichTextEditor({
             <UnderlineIcon className="h-3.5 w-3.5" />
           </RichTextToolbarButton>
 
-          <ToolbarDivider />
+          <RichTextToolbarDivider />
 
           <RichTextToolbarButton
             title="Bullet list"
@@ -204,7 +201,7 @@ export function RichTextEditor({
             <ListOrdered className="h-3.5 w-3.5" />
           </RichTextToolbarButton>
 
-          <ToolbarDivider />
+          <RichTextToolbarDivider />
 
           <RichTextToolbarButton
             title="Align left"
@@ -235,7 +232,7 @@ export function RichTextEditor({
             <AlignJustify className="h-3.5 w-3.5" />
           </RichTextToolbarButton>
 
-          <ToolbarDivider />
+          <RichTextToolbarDivider />
 
           {enableLinks || enableImages ? (
             <>
@@ -246,7 +243,7 @@ export function RichTextEditor({
                   <input {...imageUpload.inputProps} />
                 </RichTextToolbarButton>
               ) : null}
-              <ToolbarDivider />
+              <RichTextToolbarDivider />
             </>
           ) : null}
 

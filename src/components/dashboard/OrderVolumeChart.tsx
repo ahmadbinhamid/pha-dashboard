@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Bar, ComposedChart, CartesianGrid, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipContentProps } from "recharts";
+import { ChartTooltipCard } from "@/components/ui/ChartTooltipCard";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { DashboardSectionLabel } from "@/components/dashboard/DashboardSectionLabel";
@@ -20,26 +21,18 @@ function formatDateLabel(dateStr: string) {
   return d.toLocaleDateString("en-AU", { month: "short", day: "numeric" });
 }
 
-function ChartTooltip({ active, payload }: TooltipContentProps) {
+function renderTooltip({ active, payload }: TooltipContentProps) {
   if (!active || !payload?.length) return null;
   const point = payload[0].payload as OrderVolumePoint;
-
   return (
-    <div className="rounded-md border border-border bg-card px-3 py-2.5 text-xs shadow-lg">
-      <div className="mb-1.5 font-semibold text-fg">{formatDateLabel(point.date)}</div>
-      <div className="flex items-center justify-between gap-4 text-fg/60">
-        <span>Orders</span>
-        <span className="font-medium tabular-nums text-fg">{point.orders}</span>
-      </div>
-      <div className="flex items-center justify-between gap-4 text-fg/60">
-        <span>Revenue</span>
-        <span className="font-medium tabular-nums text-fg">{formatCurrencyFromCents(point.revenueCents)}</span>
-      </div>
-      <div className="flex items-center justify-between gap-4 text-fg/60">
-        <span>Items</span>
-        <span className="font-medium tabular-nums text-fg">{point.items}</span>
-      </div>
-    </div>
+    <ChartTooltipCard
+      title={formatDateLabel(point.date)}
+      rows={[
+        { label: "Orders", value: point.orders },
+        { label: "Revenue", value: formatCurrencyFromCents(point.revenueCents) },
+        { label: "Items", value: point.items },
+      ]}
+    />
   );
 }
 
@@ -93,7 +86,7 @@ export function OrderVolumeChart({ points, loading }: { points: OrderVolumePoint
               />
               <YAxis yAxisId="revenue" hide domain={[0, (max: number) => max * revenueDomainMultiplier]} />
               <YAxis yAxisId="metric" orientation="right" hide domain={[0, (max: number) => max * 1.2]} />
-              <Tooltip cursor={{ fill: "var(--color-border)", opacity: 0.3 }} content={ChartTooltip} />
+              <Tooltip cursor={{ fill: "var(--color-border)", opacity: 0.3 }} content={renderTooltip} />
               <Bar
                 yAxisId="revenue"
                 dataKey="revenueCents"

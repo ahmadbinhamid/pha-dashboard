@@ -14,6 +14,7 @@ import {
   YAxis,
 } from "recharts";
 import type { TooltipContentProps } from "recharts";
+import { ChartTooltipCard } from "@/components/ui/ChartTooltipCard";
 import { AlertTriangle, Download, RefreshCw } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { SingleSelect } from "@/components/ui/SingleSelect";
@@ -52,29 +53,20 @@ function dsiTone(days: number): StatTileTone {
   return Number.isFinite(days) && days <= DSI_DISPLAY_CAP ? "ok" : "neutral";
 }
 
-function TurnoverTooltip({ active, payload }: TooltipContentProps) {
+function renderTooltip({ active, payload }: TooltipContentProps) {
   if (!active || !payload?.length) return null;
   const point = payload[0].payload as InventoryTurnoverResponse["points"][number] & { label: string };
   return (
-    <div className="min-w-[200px] space-y-1.5 rounded-md border border-border bg-card px-3 py-2.5 text-xs shadow-lg">
-      <div className="mb-1 border-b border-border pb-1.5 font-semibold text-fg">{point.label}</div>
-      <div className="flex items-center justify-between gap-4 text-fg/60">
-        <span>Turnover rate</span>
-        <span className="font-medium tabular-nums text-fg">{point.turnoverRate.toFixed(2)}x</span>
-      </div>
-      <div className="flex items-center justify-between gap-4 text-fg/60">
-        <span>Days of inventory</span>
-        <span className="font-medium tabular-nums text-fg">{formatDsi(point.daysOfInventory)}</span>
-      </div>
-      <div className="flex items-center justify-between gap-4 text-fg/60">
-        <span>Units dispatched</span>
-        <span className="font-medium tabular-nums text-fg">{point.unitsMoved} units</span>
-      </div>
-      <div className="flex items-center justify-between gap-4 text-fg/60">
-        <span>Cost of goods sold</span>
-        <span className="font-medium tabular-nums text-fg">{formatCurrencyFromCents(point.cogsCents)}</span>
-      </div>
-    </div>
+    <ChartTooltipCard
+      className="min-w-50"
+      title={point.label}
+      rows={[
+        { label: "Turnover rate", value: `${point.turnoverRate.toFixed(2)}x` },
+        { label: "Days of inventory", value: formatDsi(point.daysOfInventory) },
+        { label: "Units dispatched", value: `${point.unitsMoved} units` },
+        { label: "Cost of goods sold", value: formatCurrencyFromCents(point.cogsCents) },
+      ]}
+    />
   );
 }
 
@@ -229,7 +221,7 @@ export function InventoryTurnoverCard({
               <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: "var(--color-border)" }} tick={{ fontSize: 11, fill: "var(--color-fg)", opacity: 0.55 }} dy={6} />
               <YAxis yAxisId="rate" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--color-fg)", opacity: 0.55 }} tickFormatter={(v: number) => `${v.toFixed(1)}x`} />
               <YAxis yAxisId="units" orientation="right" tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: "var(--color-fg)", opacity: 0.4 }} />
-              <Tooltip content={TurnoverTooltip} />
+              <Tooltip content={renderTooltip} />
               <Legend verticalAlign="top" align="right" wrapperStyle={{ paddingBottom: 16, fontSize: 12, fontWeight: 600 }} />
               <Bar yAxisId="units" dataKey="unitsMoved" name="Units Dispatched (Daily)" fill="var(--color-border)" radius={[4, 4, 0, 0]} barSize={12} />
               <Area
@@ -255,7 +247,7 @@ export function InventoryTurnoverCard({
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border)" />
               <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: "var(--color-border)" }} tick={{ fontSize: 11, fill: "var(--color-fg)", opacity: 0.55 }} dy={6} />
               <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--color-fg)", opacity: 0.55 }} tickFormatter={(v: number) => `${v.toFixed(0)}d`} />
-              <Tooltip content={TurnoverTooltip} />
+              <Tooltip content={renderTooltip} />
               <Legend verticalAlign="top" align="right" wrapperStyle={{ paddingBottom: 16, fontSize: 12, fontWeight: 600 }} />
               <Area
                 type="monotone"
@@ -273,7 +265,7 @@ export function InventoryTurnoverCard({
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border)" />
               <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: "var(--color-border)" }} tick={{ fontSize: 11, fill: "var(--color-fg)", opacity: 0.55 }} dy={6} />
               <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--color-fg)", opacity: 0.55 }} tickFormatter={(v: number) => `${v.toFixed(1)}x`} />
-              <Tooltip content={TurnoverTooltip} />
+              <Tooltip content={renderTooltip} />
               <Legend verticalAlign="top" align="right" wrapperStyle={{ paddingBottom: 16, fontSize: 12, fontWeight: 600 }} />
               {categoryNames
                 .filter((name) => categoryFilter === "All" || categoryFilter === name)

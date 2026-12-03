@@ -5,12 +5,7 @@ import { PERMISSIONS } from "@/config/permissions";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { LogoUploadField } from "@/components/tenant-settings/LogoUploadField";
 import { SettingsSection } from "@/components/settings/SettingsSection";
-import {
-  DarkPreview,
-  LightPreview,
-  SystemPreview,
-  ThemeModeCard,
-} from "@/components/settings/ThemeModeCard";
+import { ThemeModeCard } from "@/components/settings/ThemeModeCard";
 import { useThemePreference } from "@/hooks";
 import { FormSaveActions } from "@/components/shared/FormSaveActions";
 import { useToast } from "@/context";
@@ -64,7 +59,6 @@ export function AppearanceTab({ settings, loading }: { settings?: TenantSettings
             label="Light Mode"
             description="Crisp, high-contrast light layout"
             icon={<Sun className="h-4 w-4 text-warn" />}
-            preview={<LightPreview />}
             selected={mode === "light"}
             onSelect={setMode}
           />
@@ -73,7 +67,6 @@ export function AppearanceTab({ settings, loading }: { settings?: TenantSettings
             label="Dark Mode"
             description="Deep neutral palette, easy on the eyes"
             icon={<Moon className="h-4 w-4 text-accent" />}
-            preview={<DarkPreview />}
             selected={mode === "dark"}
             onSelect={setMode}
           />
@@ -82,7 +75,6 @@ export function AppearanceTab({ settings, loading }: { settings?: TenantSettings
             label="System Default"
             description="Follows your operating system"
             icon={<Monitor className="h-4 w-4 text-fg/60" />}
-            preview={<SystemPreview />}
             selected={mode === "system"}
             onSelect={setMode}
           />

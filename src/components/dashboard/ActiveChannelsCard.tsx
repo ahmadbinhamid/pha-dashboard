@@ -1,14 +1,13 @@
 import { useNavigate } from "react-router-dom";
-import { ChevronRight, Store } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { DashboardSectionLabel } from "@/components/dashboard/DashboardSectionLabel";
-import { getChannelLogo } from "@/components/channels/channelLogos";
+import { ChannelAvatar } from "@/components/channels/ChannelAvatar";
 import { cn } from "@/utils/cn";
 import { formatRelativeTime } from "@/utils/formatRelativeTime";
-import { CATEGORICAL_COLOR_VARS as AVATAR_COLOR_VARS } from "@/config/categoricalColors";
 import type { ChannelHealth } from "@/types/dashboard";
 
 const STATUS_LABEL: Record<ChannelHealth["status"], string> = {
@@ -35,11 +34,6 @@ const STATUS_BORDER: Record<ChannelHealth["status"], string> = {
   not_connected: "border-border",
 };
 
-// Decorative (not status), cycled by index; channel order is fixed.
-function initials(name: string) {
-  const words = name.trim().split(/\s+/);
-  return words.length === 1 ? words[0].slice(0, 2).toUpperCase() : (words[0][0] + words[1][0]).toUpperCase();
-}
 
 function channelDetail(channel: ChannelHealth) {
   if (channel.detail) return channel.detail;
@@ -48,37 +42,6 @@ function channelDetail(channel: ChannelHealth) {
   return relative ? `Synced ${relative}` : "Not yet synced";
 }
 
-// Real logo for eBay/Google, tenant logo for storefront, else an initials chip.
-function ChannelIdentityChip({ channel, index, tenantLogoUrl }: { channel: ChannelHealth; index: number; tenantLogoUrl?: string | null }) {
-  const BrandLogo = getChannelLogo(channel.key);
-  const isStorefront = channel.key === "storefront";
-
-  if (BrandLogo || isStorefront) {
-    return (
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-bg-2 ring-1 ring-inset ring-border transition-transform duration-200 group-hover:scale-105">
-        {BrandLogo ? (
-          <BrandLogo className="h-5 w-5" />
-        ) : tenantLogoUrl ? (
-          <img src={tenantLogoUrl} alt="" className="h-full w-full object-cover" />
-        ) : (
-          <Store className="h-4.5 w-4.5 text-fg/50" />
-        )}
-      </span>
-    );
-  }
-
-  return (
-    <span
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold transition-transform duration-200 group-hover:scale-105"
-      style={{
-        color: AVATAR_COLOR_VARS[index % AVATAR_COLOR_VARS.length],
-        backgroundColor: `color-mix(in srgb, ${AVATAR_COLOR_VARS[index % AVATAR_COLOR_VARS.length]} 14%, transparent)`,
-      }}
-    >
-      {initials(channel.name)}
-    </span>
-  );
-}
 
 export function ActiveChannelsCard({
   channels,
@@ -118,7 +81,14 @@ export function ActiveChannelsCard({
               )}
             >
               <div className="flex min-w-0 items-center gap-3">
-                <ChannelIdentityChip channel={channel} index={i} tenantLogoUrl={tenantLogoUrl} />
+                <ChannelAvatar
+                  size="lg"
+                  name={channel.name}
+                  index={i}
+                  channelKey={channel.key}
+                  logoUrl={tenantLogoUrl}
+                  className="transition-transform duration-200 group-hover:scale-105"
+                />
                 <div className="min-w-0">
                   <div className="truncate text-sm font-semibold text-fg">{channel.name}</div>
                   <div className="truncate text-xs text-fg/50">{channelDetail(channel)}</div>

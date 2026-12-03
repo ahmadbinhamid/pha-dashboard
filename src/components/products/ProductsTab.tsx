@@ -24,7 +24,10 @@ import { ProductVehicleChips } from "@/components/products/ProductVehicleChips";
 import { ProductVehicleFilterModal } from "@/components/products/ProductVehicleFilterModal";
 import { VEHICLE_SEARCH_FIELDS } from "@/config/fitment";
 import { vehicleFilterCount, vehicleSearchFromParams, vehicleSearchToQuery } from "@/lib/products/vehicleSearch";
-import { ProductGrid, ProductGridSkeleton } from "@/components/products/ProductGrid";
+import { ProductGrid } from "@/components/products/ProductGrid";
+import { ProductGridSkeleton } from "@/components/products/ProductGridSkeleton";
+import { ListSkeleton } from "@/components/ui/ListSkeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 import type { ViewMode } from "@/components/ui/ViewToggle";
 import { getProducts, deleteProduct, updateProduct } from "@/lib/api/products";
 import { getCategories } from "@/lib/api/categories";
@@ -347,9 +350,30 @@ export function ProductsTab({ channels }: { channels: ChannelSummary[] }) {
         <ProductVehicleFilterModal open={vehicleFiltersOpen} onOpenChange={setVehicleFiltersOpen} value={vehicle} onApply={setVehicle} />
 
         {isLoading ? (
-          view === "grid" ? <ProductGridSkeleton /> : <ProductsLoadingSkeleton />
+          view === "grid" ? <ProductGridSkeleton /> : <ListSkeleton rows={8} thumb />
         ) : products.length === 0 ? (
-          <ProductsEmptyState search={search} filtered={filtered} onNew={() => navigate("/products/new")} />
+          <EmptyState
+            icon={Package}
+            className="py-20"
+            title={filtered ? "No products found" : "No products yet"}
+            description={
+              search
+                ? `No results for "${search}" — try a different term or vehicle`
+                : filtered
+                  ? "No products fit this vehicle — try a different make, model or years"
+                  : "Create your first product to get started"
+            }
+            action={
+              !filtered && (
+                <Can permission={PERMISSIONS.products.create}>
+                  <Button variant="primary" size="sm" className="gap-1.5" onClick={() => navigate("/products/new")}>
+                    <Plus className="h-3.5 w-3.5" />
+                    New Product
+                  </Button>
+                </Can>
+              )
+            }
+          />
         ) : view === "grid" ? (
           <ProductGrid
             products={products}
@@ -503,55 +527,5 @@ export function ProductsTab({ channels }: { channels: ChannelSummary[] }) {
   );
 }
 
-const SKEL_WIDTHS = [140, 180, 120, 160, 200, 130, 170, 150];
 
-function ProductsLoadingSkeleton() {
-  return (
-    <div className="divide-y divide-border">
-      {SKEL_WIDTHS.map((w, i) => (
-        <div key={i} className="flex items-center gap-4 px-5 py-3.5">
-          <div className="h-10 w-10 shrink-0 animate-pulse rounded-xs bg-bg-2" />
-          <div className="flex-1 space-y-2">
-            <div className="h-3.5 animate-pulse rounded-xs bg-bg-2" style={{ width: w }} />
-            <div className="h-3 w-20 animate-pulse rounded-xs bg-bg-2" />
-          </div>
-          <div className="h-5 w-14 animate-pulse rounded-xs bg-bg-2" />
-          <div className="h-5 w-16 animate-pulse rounded-xs bg-bg-2" />
-          <div className="h-5 w-20 animate-pulse rounded-xs bg-bg-2" />
-          <div className="h-5 w-16 animate-pulse rounded-xs bg-bg-2" />
-          <div className="h-7 w-7 animate-pulse rounded-xs bg-bg-2" />
-        </div>
-      ))}
-    </div>
-  );
-}
 
-function ProductsEmptyState({ search, filtered, onNew }: { search: string; filtered: boolean; onNew: () => void }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-xs border border-border bg-bg-2">
-        <Package className="h-8 w-8 text-fg/30" />
-      </div>
-      <div>
-        <p className="font-medium text-fg">
-          {filtered ? "No products found" : "No products yet"}
-        </p>
-        <p className="mt-1 text-sm text-fg/50">
-          {search
-            ? `No results for "${search}" — try a different term or vehicle`
-            : filtered
-              ? "No products fit this vehicle — try a different make, model or years"
-              : "Create your first product to get started"}
-        </p>
-      </div>
-      {!filtered && (
-        <Can permission={PERMISSIONS.products.create}>
-          <Button variant="primary" size="sm" className="mt-1 gap-1.5" onClick={onNew}>
-            <Plus className="h-3.5 w-3.5" />
-            New Product
-          </Button>
-        </Can>
-      )}
-    </div>
-  );
-}

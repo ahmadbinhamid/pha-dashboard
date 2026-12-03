@@ -1,4 +1,5 @@
 import { Store } from "lucide-react";
+import { cn } from "@/utils/cn";
 import { getChannelLogo } from "@/components/channels/channelLogos";
 import { CATEGORICAL_COLOR_VARS as AVATAR_COLOR_VARS } from "@/config/categoricalColors";
 
@@ -19,17 +20,22 @@ export function ChannelAvatar({
   channelKey,
   // Tenant logo; only used when channelKey === "storefront" (tenant's own brand).
   logoUrl,
+  className,
 }: {
   name: string;
   /** Position among shown channels; picks the fallback color. */
   index: number;
-  size?: "sm" | "md";
+  /** lg is a rounded tile with tinted initials, for cards. */
+  size?: "sm" | "md" | "lg";
   /** e.g. "ebay" | "google" | "storefront"; resolves to a real logo. */
   channelKey?: string;
   logoUrl?: string | null;
+  className?: string;
 }) {
-  const dimension = size === "sm" ? "h-5 w-5" : "h-8 w-8";
-  const iconDimension = size === "sm" ? "h-3 w-3" : "h-4.5 w-4.5";
+  const dimension = { sm: "h-5 w-5", md: "h-8 w-8", lg: "h-9 w-9" }[size];
+  const iconDimension = { sm: "h-3 w-3", md: "h-4.5 w-4.5", lg: "h-5 w-5" }[size];
+  const shape = size === "lg" ? "rounded-xl" : "rounded-full";
+  const color = channelAvatarColor(index);
 
   const BrandLogo = channelKey ? getChannelLogo(channelKey) : null;
   const isStorefront = channelKey === "storefront";
@@ -37,7 +43,7 @@ export function ChannelAvatar({
   if (BrandLogo || isStorefront) {
     return (
       <span
-        className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-bg-2 ring-1 ring-inset ring-border ${dimension}`}
+        className={cn("flex shrink-0 items-center justify-center overflow-hidden bg-bg-2 ring-1 ring-inset ring-border", shape, dimension, className)}
         aria-hidden="true"
       >
         {BrandLogo ? (
@@ -45,7 +51,7 @@ export function ChannelAvatar({
         ) : logoUrl ? (
           <img src={logoUrl} alt="" className="h-full w-full object-cover" />
         ) : (
-          <Store className={`${iconDimension} text-fg/50`} />
+          <Store className={cn(size === "lg" ? "h-4.5 w-4.5" : iconDimension, "text-fg/50")} />
         )}
       </span>
     );
@@ -53,8 +59,19 @@ export function ChannelAvatar({
 
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-full font-bold text-white ${dimension} ${size === "sm" ? "text-4xs" : "text-xs"}`}
-      style={{ backgroundColor: channelAvatarColor(index) }}
+      className={cn(
+        "flex shrink-0 items-center justify-center font-bold",
+        shape,
+        dimension,
+        size === "sm" ? "text-4xs" : "text-xs",
+        size !== "lg" && "text-white",
+        className,
+      )}
+      style={
+        size === "lg"
+          ? { color, backgroundColor: `color-mix(in srgb, ${color} 14%, transparent)` }
+          : { backgroundColor: color }
+      }
       aria-hidden="true"
     >
       {channelInitials(name)}

@@ -9,6 +9,8 @@ import { PERMISSIONS } from "@/config/permissions";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/Table";
 import { Pagination } from "@/components/ui/Pagination";
+import { ListSkeleton } from "@/components/ui/ListSkeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { SingleSelect } from "@/components/ui/SingleSelect";
 import { SyncBadge } from "@/components/listings/SyncBadge";
 import { ListingRowActionsMenu } from "@/components/listings/ListingRowActionsMenu";
@@ -183,9 +185,23 @@ export function ChannelSyncTable({ channels }: { channels: ChannelSummary[] }) {
         </div>
 
         {isLoading ? (
-          <SyncTableSkeleton />
+          <ListSkeleton rows={5} />
         ) : listings.length === 0 ? (
-          <SyncTableEmptyState failuresOnly={syncStatus === LISTING_FAILURES_STATUS} onShowAll={() => updateParams({ status: LISTING_STATUS_FILTER_ALL })} />
+          <EmptyState
+            icon={CheckCircle2}
+            className="py-20"
+            title={syncStatus === LISTING_FAILURES_STATUS ? "No sync failures" : "No listings match this filter"}
+            description={
+              syncStatus === LISTING_FAILURES_STATUS ? "No listings are in an error state." : "Try a different channel or status."
+            }
+            action={
+              syncStatus === LISTING_FAILURES_STATUS && (
+                <Button type="button" variant="secondary" size="sm" onClick={() => updateParams({ status: LISTING_STATUS_FILTER_ALL })}>
+                  Show all listings
+                </Button>
+              )
+            }
+          />
         ) : (
           <div className="overflow-x-auto">
             <Table className="min-w-220">
@@ -278,39 +294,4 @@ export function ChannelSyncTable({ channels }: { channels: ChannelSummary[] }) {
   );
 }
 
-function SyncTableSkeleton() {
-  return (
-    <div className="divide-y divide-border">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className="flex items-center gap-4 px-5 py-3.5">
-          <div className="h-4 w-4 animate-pulse rounded bg-bg-2" />
-          <div className="h-4 w-40 animate-pulse rounded bg-bg-2" />
-          <div className="h-5 w-16 animate-pulse rounded-full bg-bg-2" />
-          <div className="h-4 w-56 animate-pulse rounded bg-bg-2" />
-          <div className="ml-auto h-7 w-7 animate-pulse rounded bg-bg-2" />
-        </div>
-      ))}
-    </div>
-  );
-}
 
-function SyncTableEmptyState({ failuresOnly, onShowAll }: { failuresOnly: boolean; onShowAll: () => void }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-xs border border-border bg-bg-2">
-        <CheckCircle2 className="h-8 w-8 text-ok" />
-      </div>
-      <div>
-        <p className="font-medium text-fg">{failuresOnly ? "No sync failures" : "No listings match this filter"}</p>
-        <p className="mt-1 text-sm text-fg/50">
-          {failuresOnly ? "No listings are in an error state." : "Try a different channel or status."}
-        </p>
-      </div>
-      {failuresOnly && (
-        <Button type="button" variant="secondary" size="sm" onClick={onShowAll}>
-          Show all listings
-        </Button>
-      )}
-    </div>
-  );
-}

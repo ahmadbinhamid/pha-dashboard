@@ -32,7 +32,7 @@ export function NavGroup({ label, icon, active, children }: NavGroupProps) {
         className={cn(erpNavRowClass(false, false), "w-full", active && "text-fg")}
       >
         <span className={erpNavIconClass(active)} aria-hidden="true">
-          {icon({ className: "h-[15px] w-[15px]" })}
+          {icon({ className: "h-3.75 w-3.75" })}
         </span>
         <span className={cn("min-w-0 flex-1 truncate text-left", active && "font-semibold")}>{label}</span>
         <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 text-fg/40 transition-transform", !open && "-rotate-90")} />

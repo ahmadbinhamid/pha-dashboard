@@ -58,6 +58,11 @@ export function formatDateTime(iso: string) {
   return new Date(iso).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" });
 }
 
+// snake_case enum value -> "Title Case" label.
+export function humanizeKey(key: string) {
+  return key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 // Relative time ("5m ago", "2h ago"), falling back to a date.
 export function formatRelativeTime(iso: string | null | undefined): string {
   if (!iso) return "never";

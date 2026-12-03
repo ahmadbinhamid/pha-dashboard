@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipContentProps } from "recharts";
+import { ChartTooltipCard } from "@/components/ui/ChartTooltipCard";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { DashboardSectionLabel } from "@/components/dashboard/DashboardSectionLabel";
@@ -35,40 +36,22 @@ function formatDayLong(dateStr: string) {
   });
 }
 
-function ChartTooltip({ active, payload }: TooltipContentProps) {
+function renderTooltip({ active, payload }: TooltipContentProps) {
   if (!active || !payload?.length) return null;
   const point = payload[0].payload as OrderVolumePoint & { label: string };
-  const channelKeys = Object.keys(point.byChannel);
-
   return (
-    <div className="rounded-md border border-border bg-card px-3 py-2.5 text-xs shadow-lg">
-      <div className="mb-1.5 font-semibold text-fg">{formatDayLong(point.date)}</div>
-      <div className="flex items-center justify-between gap-4 text-fg/60">
-        <span>Gross revenue</span>
-        <span className="font-medium tabular-nums text-fg">{formatCurrencyFromCents(point.revenueCents)}</span>
-      </div>
-      <div className="flex items-center justify-between gap-4 text-fg/60">
-        <span>Orders</span>
-        <span className="font-medium tabular-nums text-fg">{point.orders}</span>
-      </div>
-      {channelKeys.length > 0 && (
-        <div className="mt-1.5 space-y-1 border-t border-border pt-1.5">
-          {channelKeys.map((key, i) => (
-            <div key={key} className="flex items-center justify-between gap-4">
-              <span className="flex items-center gap-1.5 text-fg/60">
-                <span
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: CHANNEL_COLOR_VARS[i % CHANNEL_COLOR_VARS.length] }}
-                  aria-hidden="true"
-                />
-                {channelLabel(key)}
-              </span>
-              <span className="font-medium tabular-nums text-fg">{formatCurrencyFromCents(point.byChannel[key])}</span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+    <ChartTooltipCard
+      title={formatDayLong(point.date)}
+      rows={[
+        { label: "Gross revenue", value: formatCurrencyFromCents(point.revenueCents) },
+        { label: "Orders", value: point.orders },
+      ]}
+      detailRows={Object.keys(point.byChannel).map((key, i) => ({
+        label: channelLabel(key),
+        value: formatCurrencyFromCents(point.byChannel[key]),
+        color: CHANNEL_COLOR_VARS[i % CHANNEL_COLOR_VARS.length],
+      }))}
+    />
   );
 }
 
@@ -212,7 +195,7 @@ export function RevenueTrendChart({
                 tickFormatter={(v: number) => `$${formatCompactNumber(v / 100)}`}
                 width={44}
               />
-              <Tooltip content={ChartTooltip} />
+              <Tooltip content={renderTooltip} />
               <Legend
                 verticalAlign="top"
                 align="right"

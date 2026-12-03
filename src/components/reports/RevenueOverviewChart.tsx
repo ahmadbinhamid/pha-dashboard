@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Bar, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipContentProps } from "recharts";
+import { ChartTooltipCard } from "@/components/ui/ChartTooltipCard";
 import { SingleSelect } from "@/components/ui/SingleSelect";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatCurrencyFromCents } from "@/utils/format";
@@ -128,27 +129,17 @@ function seriesDomains(data: Bucket[]): { revenue: [number, number]; orders: [nu
   };
 }
 
-function ChartTooltip({ active, payload }: TooltipContentProps) {
+function renderTooltip({ active, payload }: TooltipContentProps) {
   if (!active || !payload?.length) return null;
   const point = payload[0].payload as Bucket;
   return (
-    <div className="min-w-40 rounded-lg border border-border bg-card px-3 py-2.5 text-xs shadow-lg">
-      <div className="mb-1.5 border-b border-border pb-1.5 font-semibold text-fg">{point.rangeLabel}</div>
-      <div className="flex items-center justify-between gap-4">
-        <span className="flex items-center gap-1.5 text-fg/60">
-          <span className="h-2 w-2 rounded-full bg-accent" />
-          Revenue
-        </span>
-        <span className="font-medium tabular-nums text-fg">{formatCurrencyFromCents(point.revenueCents)}</span>
-      </div>
-      <div className="mt-1 flex items-center justify-between gap-4">
-        <span className="flex items-center gap-1.5 text-fg/60">
-          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--color-cat-1)" }} />
-          Orders
-        </span>
-        <span className="font-medium tabular-nums text-fg">{point.orders}</span>
-      </div>
-    </div>
+    <ChartTooltipCard
+      title={point.rangeLabel}
+      rows={[
+        { label: "Revenue", value: formatCurrencyFromCents(point.revenueCents), color: "var(--color-accent)" },
+        { label: "Orders", value: point.orders, color: "var(--color-cat-1)" },
+      ]}
+    />
   );
 }
 
@@ -215,7 +206,7 @@ export function RevenueOverviewChart({
               {/* Axes hidden: they only carry the banded domains. */}
               <YAxis yAxisId="revenue" hide domain={domains.revenue} />
               <YAxis yAxisId="orders" hide domain={domains.orders} />
-              <Tooltip content={ChartTooltip} cursor={{ fill: "var(--color-border)", opacity: 0.25 }} />
+              <Tooltip content={renderTooltip} cursor={{ fill: "var(--color-border)", opacity: 0.25 }} />
               <Bar
                 yAxisId="revenue"
                 dataKey="revenueCents"

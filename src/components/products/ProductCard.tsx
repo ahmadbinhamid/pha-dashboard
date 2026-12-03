@@ -13,6 +13,7 @@ import { Package, ChevronDown, Globe, EyeOff } from "lucide-react";
 import { STOCK_STATUS_CONFIG } from "@/config/stockStatus";
 import { cn } from "@/utils/cn";
 import { ProductImagePreview, isImagePreviewClick } from "@/components/products/ProductImagePreview";
+import { StatusDot } from "@/components/products/StatusDot";
 
 const STOCK_TEXT_CLASS: Record<string, string> = {
   ok: "text-tag-success-fg",
@@ -26,10 +27,6 @@ interface ProductCardProps {
   onEdit: () => void;
   onDelete: () => void;
   onTogglePublish: (published: boolean) => void;
-}
-
-function StatusDot({ on }: { on: boolean }) {
-  return <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", on ? "bg-accent" : "bg-fg/30")} />;
 }
 
 export function ProductCard({

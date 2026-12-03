@@ -1,6 +1,7 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Columns3, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Switch } from "@/components/ui/Switch";
 import { cn } from "@/utils/cn";
 import type { ColumnDef } from "@/hooks/useColumnVisibility";
 
@@ -10,29 +11,6 @@ interface ManageColumnsProps {
   onToggle: (key: string) => void;
 }
 
-function MiniToggle({ checked, disabled, onClick }: { checked: boolean; disabled?: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      disabled={disabled}
-      onClick={onClick}
-      className={cn(
-        "relative h-4 w-7 shrink-0 rounded-full transition-colors duration-150",
-        "disabled:pointer-events-none disabled:opacity-50",
-        checked ? "bg-accent" : "bg-fg/20",
-      )}
-    >
-      <span
-        className={cn(
-          "absolute left-0.5 top-0.5 h-3 w-3 rounded-full bg-white transition-transform duration-150",
-          checked ? "translate-x-3" : "translate-x-0",
-        )}
-      />
-    </button>
-  );
-}
 
 /** Toolbar popover to show/hide optional table columns, saved per table. */
 export function ManageColumns({ columns, visibility, onToggle }: ManageColumnsProps) {
@@ -65,10 +43,12 @@ export function ManageColumns({ columns, visibility, onToggle }: ManageColumnsPr
               return (
                 <div key={col.key} className="flex items-center justify-between gap-3 px-3 py-2">
                   <span className="text-xs text-fg/80">{col.label}</span>
-                  <MiniToggle
+                  <Switch
+                    bare
+                    size="sm"
                     checked={checked}
                     disabled={col.alwaysVisible}
-                    onClick={() => onToggle(col.key)}
+                    onCheckedChange={() => onToggle(col.key)}
                   />
                 </div>
               );

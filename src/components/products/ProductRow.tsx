@@ -7,7 +7,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/ui/ActionsMenu";
-import { ProductChannelDots, ProductChannelDetail } from "@/components/products/ProductChannelStatus";
+import { ProductChannelDots } from "@/components/products/ProductChannelStatus";
+import { ProductChannelDetail } from "@/components/products/ProductChannelDetail";
 import type { Product } from "@/types/product";
 import type { ChannelSummary } from "@/types/channel";
 import type { AnyMarketplaceListing } from "@/types/marketplace";

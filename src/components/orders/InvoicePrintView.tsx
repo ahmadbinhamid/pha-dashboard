@@ -15,71 +15,15 @@ import { getTotalPaid, getBalanceDue, getTotalRefunded } from "@/utils/paymentTo
 import { CHARGES_SHIPPING, DELIVERY_METHOD_LABEL } from "@/config/deliveryMethods";
 import { PAYMENT_TERMS_LABEL } from "@/config/businessOptions";
 import { GST_LABEL, GST_RATE_PERCENT } from "@/config/tax";
+import { INVOICE_COLORS } from "@/config/invoicePrint";
 import type { OrderDetail } from "@/types/orders";
+import { InvoiceSectionLabel } from "@/components/orders/InvoiceSectionLabel";
+import { InvoiceMetaCell } from "@/components/orders/InvoiceMetaCell";
+import { InvoiceFieldBlock } from "@/components/orders/InvoiceFieldBlock";
+import { InvoiceTotalRow } from "@/components/orders/InvoiceTotalRow";
+import { InvoiceFigure } from "@/components/orders/InvoiceFigure";
 
 // Print invoice mirroring invoicePdf.js, fixed colours ignore dark mode.
-
-const INK = "#000000";
-const ACCENT = "#c2790b";
-const BORDER = "#e2e0da";
-const GREEN = "#15803d";
-
-// Small-caps, wide-tracked section label (e.g. "SHIP TO").
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="text-[8.5px] font-bold uppercase tracking-[0.16em]">
-      {children}
-    </div>
-  );
-}
-
-// One header meta cell, hairline-divided from its neighbour.
-function MetaCell({ label, value, first }: { label: string; value: string; first?: boolean }) {
-  return (
-    <div className={first ? "" : "border-l pl-5"} style={first ? undefined : { borderColor: BORDER }}>
-      <div className="text-[8px] font-bold uppercase tracking-[0.12em]">
-        {label}
-      </div>
-      <div className="mt-1.5 text-[12px]">
-        {value}
-      </div>
-    </div>
-  );
-}
-
-// Caps label over a value, for the bank-details grid.
-function FieldBlock({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <div className="text-[8px] font-bold uppercase tracking-[0.12em]">
-        {label}
-      </div>
-      <div className="mt-1 text-[10.5px]">
-        {value}
-      </div>
-    </div>
-  );
-}
-
-// One totals-ledger line: label left, figure right.
-function TotalRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 py-[5px]">
-      <span className="text-[11px]">{label}</span>
-      <span className="whitespace-nowrap text-[11px] tabular-nums">{value}</span>
-    </div>
-  );
-}
-
-// A table cell's right-aligned figure, for every numeric column.
-function Figure({ children, bold }: { children: React.ReactNode; bold?: boolean }) {
-  return (
-    <span className={`text-[11px] tabular-nums ${bold ? "font-bold" : ""}`}>
-      {children}
-    </span>
-  );
-}
-
 export function InvoicePrintView({ order }: { order: OrderDetail }) {
   const { data: tenantSettingsData } = useQuery({
     queryKey: ["tenant-settings"],
@@ -138,7 +82,7 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
     <div
       // Flex column in print keeps the mt-auto footer at the A4 page foot.
       className="flex min-h-[296mm] flex-col p-10"
-      style={{ color: INK, background: "#ffffff", fontFamily: "Arial, Helvetica, sans-serif" }}
+      style={{ color: INVOICE_COLORS.ink, background: "#ffffff", fontFamily: "Arial, Helvetica, sans-serif" }}
     >
       {/* Letterhead never wraps: invoice number stays beside the company name. */}
       <div className="flex items-start justify-between gap-8">
@@ -162,13 +106,13 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
       </div>
 
       {/* Heavy rule closing the letterhead, then the four transaction facts. */}
-      <div className="mt-5 border-t-[3px]" style={{ borderColor: INK }} />
+      <div className="mt-5 border-t-[3px]" style={{ borderColor: INVOICE_COLORS.ink }} />
       <div
         className={`grid gap-5 border-b py-3.5 ${metaCells.length === 4 ? "grid-cols-4" : "grid-cols-3"}`}
-        style={{ borderColor: BORDER }}
+        style={{ borderColor: INVOICE_COLORS.border }}
       >
         {metaCells.map((cell, i) => (
-          <MetaCell key={cell.label} label={cell.label} value={cell.value} first={i === 0} />
+          <InvoiceMetaCell key={cell.label} label={cell.label} value={cell.value} first={i === 0} />
         ))}
       </div>
 
@@ -176,7 +120,7 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
       <div className="flex flex-wrap items-start justify-between gap-10 py-6">
         {billingAddress && (
           <div className="max-w-[46%]">
-            <SectionLabel>Bill To</SectionLabel>
+            <InvoiceSectionLabel>Bill To</InvoiceSectionLabel>
             <div className="mt-2 text-[12.5px] font-black uppercase leading-tight tracking-tight">{displayName}</div>
             <div className="mt-2 space-y-0.5 text-[10px] leading-relaxed">
               <div>{stripEbayAddressPrefix(billingAddress.address)}</div>
@@ -191,7 +135,7 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
         )}
 
         <div className="ml-auto w-[46%]">
-          <SectionLabel>Ship To</SectionLabel>
+          <InvoiceSectionLabel>Ship To</InvoiceSectionLabel>
           <div className="mt-2 text-[12.5px] font-black uppercase leading-tight tracking-tight">{displayName}</div>
           <div className="mt-2 space-y-0.5 text-[10px] leading-relaxed">
             {isPickup || !order.shipping_address ? (
@@ -213,25 +157,25 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
         {/* table-header-group repeats this row on every printed page. */}
         <thead style={{ display: "table-header-group" }}>
           <tr className="text-[8.5px] font-bold uppercase tracking-[0.1em]">
-            <th className="w-9 border-t border-b-2 py-2.5 text-left whitespace-nowrap" style={{ borderTopColor: BORDER, borderBottomColor: INK }}>
+            <th className="w-9 border-t border-b-2 py-2.5 text-left whitespace-nowrap" style={{ borderTopColor: INVOICE_COLORS.border, borderBottomColor: INVOICE_COLORS.ink }}>
               #
             </th>
-            <th className="border-t border-b-2 py-2.5 pr-4 text-left whitespace-nowrap" style={{ borderTopColor: BORDER, borderBottomColor: INK }}>
+            <th className="border-t border-b-2 py-2.5 pr-4 text-left whitespace-nowrap" style={{ borderTopColor: INVOICE_COLORS.border, borderBottomColor: INVOICE_COLORS.ink }}>
               Description
             </th>
-            <th className="border-t border-b-2 py-2.5 pr-4 text-right whitespace-nowrap" style={{ borderTopColor: BORDER, borderBottomColor: INK }}>
+            <th className="border-t border-b-2 py-2.5 pr-4 text-right whitespace-nowrap" style={{ borderTopColor: INVOICE_COLORS.border, borderBottomColor: INVOICE_COLORS.ink }}>
               Unit ex GST
             </th>
-            <th className="border-t border-b-2 py-2.5 pr-4 text-right whitespace-nowrap" style={{ borderTopColor: BORDER, borderBottomColor: INK }}>
+            <th className="border-t border-b-2 py-2.5 pr-4 text-right whitespace-nowrap" style={{ borderTopColor: INVOICE_COLORS.border, borderBottomColor: INVOICE_COLORS.ink }}>
               GST {GST_RATE_PERCENT}%
             </th>
-            <th className="border-t border-b-2 py-2.5 pr-4 text-right whitespace-nowrap" style={{ borderTopColor: BORDER, borderBottomColor: INK }}>
+            <th className="border-t border-b-2 py-2.5 pr-4 text-right whitespace-nowrap" style={{ borderTopColor: INVOICE_COLORS.border, borderBottomColor: INVOICE_COLORS.ink }}>
               Qty
             </th>
-            <th className="border-t border-b-2 py-2.5 pr-4 text-right whitespace-nowrap" style={{ borderTopColor: BORDER, borderBottomColor: INK }}>
+            <th className="border-t border-b-2 py-2.5 pr-4 text-right whitespace-nowrap" style={{ borderTopColor: INVOICE_COLORS.border, borderBottomColor: INVOICE_COLORS.ink }}>
               Discount
             </th>
-            <th className="border-t border-b-2 py-2.5 text-right whitespace-nowrap" style={{ borderTopColor: BORDER, borderBottomColor: INK }}>
+            <th className="border-t border-b-2 py-2.5 text-right whitespace-nowrap" style={{ borderTopColor: INVOICE_COLORS.border, borderBottomColor: INVOICE_COLORS.ink }}>
               Total inc GST
             </th>
           </tr>
@@ -246,10 +190,10 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
                 key={i}
                 className="border-b"
                 // Stops print pagination slicing a row (pageBreakInside for old engines).
-                style={{ borderColor: BORDER, breakInside: "avoid", pageBreakInside: "avoid" }}
+                style={{ borderColor: INVOICE_COLORS.border, breakInside: "avoid", pageBreakInside: "avoid" }}
               >
                 <td className="py-3 align-top">
-                  <Figure>{String(i + 1).padStart(2, "0")}</Figure>
+                  <InvoiceFigure>{String(i + 1).padStart(2, "0")}</InvoiceFigure>
                 </td>
                 <td className="py-3 pr-4 align-top">
                   <div className="text-[13px] font-normal leading-snug">
@@ -259,23 +203,23 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
                   </div>
                 </td>
                 <td className="py-3 pr-4 text-right align-top">
-                  <Figure>{formatCurrencyFromCents(getExclusiveUnitPrice(item.unit_price))}</Figure>
+                  <InvoiceFigure>{formatCurrencyFromCents(getExclusiveUnitPrice(item.unit_price))}</InvoiceFigure>
                 </td>
                 <td className="py-3 pr-4 text-right align-top">
-                  <Figure>{formatCurrencyFromCents(lineGst)}</Figure>
+                  <InvoiceFigure>{formatCurrencyFromCents(lineGst)}</InvoiceFigure>
                 </td>
                 <td className="py-3 pr-4 text-right align-top">
-                  <Figure>{item.quantity}</Figure>
+                  <InvoiceFigure>{item.quantity}</InvoiceFigure>
                 </td>
                 <td className="py-3 pr-4 text-right align-top">
                   {item.discount_amount > 0 ? (
-                    <Figure>−{formatCurrencyFromCents(item.discount_amount)}</Figure>
+                    <InvoiceFigure>−{formatCurrencyFromCents(item.discount_amount)}</InvoiceFigure>
                   ) : (
-                    <Figure>{formatCurrencyFromCents(0)}</Figure>
+                    <InvoiceFigure>{formatCurrencyFromCents(0)}</InvoiceFigure>
                   )}
                 </td>
                 <td className="py-3 text-right align-top">
-                  <Figure bold>{formatCurrencyFromCents(lineTotal)}</Figure>
+                  <InvoiceFigure bold>{formatCurrencyFromCents(lineTotal)}</InvoiceFigure>
                 </td>
               </tr>
             );
@@ -288,19 +232,18 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
           className="flex-1 print:inline-block print:w-[56%] print:align-top"
           style={{ breakInside: "avoid", pageBreakInside: "avoid" }}
         >
-          <SectionLabel>Payment Details</SectionLabel>
+          <InvoiceSectionLabel>Payment Details</InvoiceSectionLabel>
           <div className="mt-3 grid max-w-[420px] grid-cols-2 gap-x-6 gap-y-3.5">
-            <FieldBlock label="Bank Name" value={tenant?.bank_details.bank_name || "—"} />
-            <FieldBlock label="Account Name" value={tenant?.bank_details.account_name || tenant?.company_name || "—"} />
-            <FieldBlock label="BSB" value={tenant?.bank_details.bsb || "—"} />
-            <FieldBlock label="Account No" value={tenant?.bank_details.account_number || "—"} />
+            <InvoiceFieldBlock label="Bank Name" value={tenant?.bank_details.bank_name || "—"} />
+            <InvoiceFieldBlock label="Account Name" value={tenant?.bank_details.account_name || tenant?.company_name || "—"} />
+            <InvoiceFieldBlock label="BSB" value={tenant?.bank_details.bsb || "—"} />
+            <InvoiceFieldBlock label="Account No" value={tenant?.bank_details.account_number || "—"} />
           </div>
-
 
           {/* Status stamp: paid/unpaid plus the sales channel. */}
           <div
             className="mt-4 inline-flex items-baseline gap-2.5 rounded-sm border px-3.5 py-2"
-            style={{ borderColor: amountPaid > 0 ? GREEN : ACCENT }}
+            style={{ borderColor: amountPaid > 0 ? INVOICE_COLORS.green : INVOICE_COLORS.accent }}
           >
             <span className="text-[15px] font-black uppercase tracking-tight">
               {amountPaid > 0 ? "Paid" : "Unpaid"}
@@ -318,18 +261,18 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
           {/* Pre-discount subtotal and discount lines only when discounted. */}
           {totalDiscount > 0 && (
             <>
-              <TotalRow label="Subtotal" value={formatCurrencyFromCents(order.subtotal + totalDiscount)} />
-              <TotalRow label="Discount" value={`−${formatCurrencyFromCents(totalDiscount)}`} />
+              <InvoiceTotalRow label="Subtotal" value={formatCurrencyFromCents(order.subtotal + totalDiscount)} />
+              <InvoiceTotalRow label="Discount" value={`−${formatCurrencyFromCents(totalDiscount)}`} />
             </>
           )}
-          <TotalRow label="Subtotal (ex GST)" value={formatCurrencyFromCents(exGstSubtotal)} />
-          <TotalRow
+          <InvoiceTotalRow label="Subtotal (ex GST)" value={formatCurrencyFromCents(exGstSubtotal)} />
+          <InvoiceTotalRow
             label={order.gst_includes_shipping ? `${shippingLabel} (ex GST)` : shippingLabel}
             value={formatCurrencyFromCents(order.shipping_cost - freightGst)}
           />
-          <TotalRow label={GST_LABEL} value={formatCurrencyFromCents(totalGst)} />
+          <InvoiceTotalRow label={GST_LABEL} value={formatCurrencyFromCents(totalGst)} />
 
-          <div className="mt-3 flex items-center justify-between gap-4 px-4 py-3.5" style={{ background: INK }}>
+          <div className="mt-3 flex items-center justify-between gap-4 px-4 py-3.5" style={{ background: INVOICE_COLORS.ink }}>
             <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-white">Total inc GST</span>
             <span className="whitespace-nowrap text-[13px] font-black" style={{ color: "#e0a83a" }}>
               {formatCurrencyFromCents(order.total)}
@@ -337,14 +280,14 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
           </div>
 
           <div className="mt-3">
-            <TotalRow label="Total paid" value={formatCurrencyFromCents(amountPaid)} />
-            {totalRefunded > 0 && <TotalRow label="Total refunded" value={formatCurrencyFromCents(totalRefunded)} />}
-            <TotalRow label="Total due" value={formatCurrencyFromCents(amountDue)} />
+            <InvoiceTotalRow label="Total paid" value={formatCurrencyFromCents(amountPaid)} />
+            {totalRefunded > 0 && <InvoiceTotalRow label="Total refunded" value={formatCurrencyFromCents(totalRefunded)} />}
+            <InvoiceTotalRow label="Total due" value={formatCurrencyFromCents(amountDue)} />
           </div>
 
           {/* Any channel can owe a balance, since prices can change post-payment. */}
           {amountDue > 0 && (
-            <div className="mt-3 flex items-center justify-between gap-4 px-4 py-3" style={{ background: ACCENT }}>
+            <div className="mt-3 flex items-center justify-between gap-4 px-4 py-3" style={{ background: INVOICE_COLORS.accent }}>
               <span className="whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.12em] text-white">
                 Balance Outstanding
               </span>
@@ -363,14 +306,14 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
         <div
           // Inline-block columns in print so each can avoid breaking inside itself.
           className="grid grid-cols-2 gap-10 border-t pt-5 print:block"
-          style={{ borderColor: BORDER }}
+          style={{ borderColor: INVOICE_COLORS.border }}
         >
           <div
             className="print:inline-block print:w-[48%] print:align-top"
             // Keeps the column from splitting across a page boundary.
             style={{ breakInside: "avoid", pageBreakInside: "avoid" }}
           >
-            <SectionLabel>Warranty &amp; Returns</SectionLabel>
+            <InvoiceSectionLabel>Warranty &amp; Returns</InvoiceSectionLabel>
             <InvoiceRichText
               value={tenant?.warranty_text}
               className="mt-2 text-[9.5px] leading-relaxed"
@@ -380,7 +323,7 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
             className="print:inline-block print:w-[48%] print:ml-[4%] print:align-top"
             style={{ breakInside: "avoid", pageBreakInside: "avoid" }}
           >
-            <SectionLabel>Legal Disclaimer</SectionLabel>
+            <InvoiceSectionLabel>Legal Disclaimer</InvoiceSectionLabel>
             <InvoiceRichText
               value={tenant?.legal_disclaimer_text}
               className="mt-2 text-[9.5px] leading-relaxed"
@@ -389,7 +332,7 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
         </div>
 
         {/* Closing rule under the footer columns: the sheet's bottom edge. */}
-        <div className="mt-5 border-t" style={{ borderColor: BORDER }} />
+        <div className="mt-5 border-t" style={{ borderColor: INVOICE_COLORS.border }} />
       </div>
     </div>
   );

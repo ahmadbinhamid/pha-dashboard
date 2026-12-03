@@ -264,3 +264,6 @@ export const EBAY_LISTING_FORM_INITIAL: EbayListingFormState = {
   item_location_zip: "",
   package: { length: "", width: "", height: "", weight: "" },
 };
+
+// Fields shared by a full listing and a grouped summary, for status UI.
+export type ListingLike = Pick<AnyMarketplaceListing | GroupedListingSummary, "platform" | "sync_status" | "synced_at" | "external_url">;

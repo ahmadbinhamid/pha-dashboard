@@ -17,16 +17,8 @@ import {
 } from "@/components/ui/ActionsMenu";
 import { cn } from "@/utils/cn";
 import { TENANT_ADMIN_ROLE_NAMES } from "@/config/access";
+import { personInitials } from "@/utils/initials";
 import type { Member } from "@/types/access";
-
-// Initials avatar, same fallback shape as TenantLogo's no-logo state.
-function Initials({ first, last }: { first: string; last: string }) {
-  return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-2xs font-bold text-accent">
-      {`${first?.[0] ?? ""}${last?.[0] ?? ""}`.toUpperCase() || "?"}
-    </span>
-  );
-}
 
 function relativeTime(iso: string | null) {
   if (!iso) return "Never";
@@ -75,10 +67,9 @@ export function MemberRow({
     <TableRow className={cn(suspended && "opacity-60")}>
       <TableCell>
         <div className="flex items-center gap-3">
-          <Initials
-            first={user?.first_name ?? ""}
-            last={user?.last_name ?? ""}
-          />
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-2xs font-bold text-accent">
+            {personInitials(user?.first_name, user?.last_name, "?")}
+          </span>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="truncate text-sm font-semibold text-fg">
