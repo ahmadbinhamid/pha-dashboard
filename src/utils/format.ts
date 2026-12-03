@@ -53,6 +53,11 @@ export function stripEbayAddressPrefix(address: string) {
   return address.replace(/^ebay:[^,]*,\s*/i, "");
 }
 
+/** "2 Dec 2026, 8:00 pm": short enough for a phone header. */
+export function formatDateTime(iso: string) {
+  return new Date(iso).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" });
+}
+
 // Relative time ("5m ago", "2h ago"), falling back to a date.
 export function formatRelativeTime(iso: string | null | undefined): string {
   if (!iso) return "never";

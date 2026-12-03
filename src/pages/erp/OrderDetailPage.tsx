@@ -34,7 +34,7 @@ import { getOrderDetail, downloadInvoicePdf, updateOrderShippingCost, updateOrde
 import { useToast } from "@/context";
 import { PERMISSIONS } from "@/config/permissions";
 import { useMyAccess } from "@/hooks/useMyAccess";
-import { formatCurrencyFromCents, formatOrderNumber } from "@/utils/format";
+import { formatCurrencyFromCents, formatDateTime, formatOrderNumber, formatRelativeTime } from "@/utils/format";
 import { getTotalPaid, getBalanceDue, getTotalRefunded } from "@/utils/paymentTotals";
 import type { OrderAddress } from "@/types/orders";
 import { MetricGrid } from "@/components/dashboard/MetricGrid";
@@ -173,17 +173,25 @@ export default function OrderDetailPage() {
               <OrderChannelBadge channel={order.channel} />
             </div>
             <p className="mt-1 text-sm text-fg/55">
-              Placed {new Date(order.created_at).toLocaleString()}
+              Placed {formatDateTime(order.created_at)}
               {order.updated_at !== order.created_at && (
-                <span className="text-fg/40"> · Last updated {new Date(order.updated_at).toLocaleString()}</span>
+                <span className="text-fg/40" title={formatDateTime(order.updated_at)}>
+                  {" "}
+                  · Updated {formatRelativeTime(order.updated_at)}
+                </span>
               )}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 self-start">
-            {canUpdate ? <OrderStatusSelect order={order} /> : <OrderStatusBadge status={order.fulfillment_status} />}
+          {/* One full-width row on phones: status grows, Actions stays compact. */}
+          <div className="flex items-center gap-2 max-sm:w-full sm:self-start">
+            {canUpdate ? (
+              <OrderStatusSelect order={order} className="max-sm:min-w-0 max-sm:flex-1" />
+            ) : (
+              <OrderStatusBadge status={order.fulfillment_status} />
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="secondary" size="md" className="gap-2">
+                <Button variant="secondary" size="sm" className="shrink-0 gap-2 max-sm:ml-auto">
                   Actions
                   <ChevronDown className="h-4 w-4" />
                 </Button>

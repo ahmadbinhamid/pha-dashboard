@@ -52,7 +52,7 @@ export function OrderItemsTable({ items, orderId, version, editable, canEditDeta
               <StickyTableCell size={48} width={itemColWidth ?? undefined} onResize={setItemColWidth}>
                 <OrderItemDetails item={item} orderId={orderId} version={version} canEditDetails={canEditDetails} />
               </StickyTableCell>
-              <TableCell className="text-fg/60">{item.sku ?? "—"}</TableCell>
+              <TableCell className="whitespace-nowrap text-fg/60">{item.sku ?? "—"}</TableCell>
               <TableCell className="text-right text-fg">
                 {editable ? (
                   <EditableUnitPrice orderId={orderId} version={version} itemIndex={i} item={item} />

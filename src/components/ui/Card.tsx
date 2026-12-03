@@ -35,7 +35,7 @@ export function CardHeader({
         className,
       )}
     >
-      <div className="min-w-48 flex-1">
+      <div className="min-w-36 flex-1">
         <div className="text-sm font-semibold">{title}</div>
         {description ? <div className="mt-1 text-xs text-fg/65">{description}</div> : null}
       </div>

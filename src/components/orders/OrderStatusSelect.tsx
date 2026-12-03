@@ -26,7 +26,12 @@ const STATUS_OPTIONS = ORDER_STATUSES.map((status) => ({
 }));
 
 // Lifecycle only; payment status (OrderPaymentStatusBadge) is separate.
-export function OrderStatusSelect({ order }: { order: { _id: string; fulfillment_status: OrderFulfillmentStatus } }) {
+interface OrderStatusSelectProps {
+  order: { _id: string; fulfillment_status: OrderFulfillmentStatus };
+  className?: string;
+}
+
+export function OrderStatusSelect({ order, className }: OrderStatusSelectProps) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -43,10 +48,11 @@ export function OrderStatusSelect({ order }: { order: { _id: string; fulfillment
   });
 
   return (
-    <div className="flex items-center gap-2">
+    <div className={cn("flex items-center gap-2", className)}>
       <span className="text-sm text-fg/50">Status</span>
       <SingleSelect
         size="sm"
+        className="max-sm:min-w-0 max-sm:flex-1"
         options={STATUS_OPTIONS}
         value={order.fulfillment_status}
         onChange={(value) => mutation.mutate(value as OrderFulfillmentStatus)}

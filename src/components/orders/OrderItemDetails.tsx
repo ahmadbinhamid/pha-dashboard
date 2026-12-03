@@ -37,7 +37,11 @@ export function OrderItemDetails({ item, orderId, version, canEditDetails }: Ord
           )}
         </div>
       )}
-      {item.note && <div className="mt-1 rounded-xs bg-bg-2 px-2 py-1 text-xs text-fg/55"><p className="line-clamp-3">{item.note}</p></div>}
+      {item.note && (
+        <div className="mt-1 rounded-xs bg-bg-2 px-2 py-1 text-xs text-fg/55" title={item.note}>
+          <p className="line-clamp-2 wrap-anywhere">{item.note}</p>
+        </div>
+      )}
     </>
   );
 }
