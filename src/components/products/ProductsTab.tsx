@@ -149,6 +149,15 @@ export function ProductsTab({ channels }: { channels: ChannelSummary[] }) {
     [setSearchParams],
   );
 
+  const clearFilters = useCallback(() => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      for (const key of ["status", "stock", "categories"]) next.delete(key);
+      next.set("p_page", "1");
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+
   const setVehicle = useCallback(
     (next: ProductVehicleSearch) => {
       setSearchParams((prev) => {
@@ -294,7 +303,7 @@ export function ProductsTab({ channels }: { channels: ChannelSummary[] }) {
   return (
     <div className="space-y-4">
       <Card>
-        <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2 border-b border-border px-5 py-4 sm:justify-between">
           <ProductSearchField
             value={inputValue}
             onChange={setInputValue}
@@ -302,22 +311,32 @@ export function ProductsTab({ channels }: { channels: ChannelSummary[] }) {
             onOpenFilters={() => setVehicleFiltersOpen(true)}
           />
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:flex-wrap sm:gap-3">
             {isFetching && !isLoading && (
-              <span className="text-xs text-fg/40">Updating…</span>
+              <span className="text-xs text-fg/40 max-sm:hidden">Updating…</span>
             )}
-            <FilterGroup className="max-sm:w-full">
-              <SingleSelect size="sm" options={STATUS_FILTERS} value={status} onChange={setStatus} />
-              <SingleSelect size="sm" options={STOCK_FILTERS} value={stock} onChange={setStock} />
-              <MultiSelect
-                options={categoryOptions}
-                value={selectedCategories}
-                onChange={setCategories}
-                placeholder="All categories"
-                searchPlaceholder="Search categories…"
-                className="sm:w-48"
-              />
-            </FilterGroup>
+            <FilterGroup
+              activeCount={[status, stock, categories].filter(Boolean).length}
+              onClear={clearFilters}
+              filters={[
+                { id: "status", label: "Status", control: <SingleSelect size="sm" options={STATUS_FILTERS} value={status} onChange={setStatus} /> },
+                { id: "stock", label: "Stock", control: <SingleSelect size="sm" options={STOCK_FILTERS} value={stock} onChange={setStock} /> },
+                {
+                  id: "categories",
+                  label: "Categories",
+                  control: (
+                    <MultiSelect
+                      options={categoryOptions}
+                      value={selectedCategories}
+                      onChange={setCategories}
+                      placeholder="All categories"
+                      searchPlaceholder="Search categories…"
+                      className="sm:w-48"
+                    />
+                  ),
+                },
+              ]}
+            />
             {view === "list" && (
               <ManageColumns columns={PRODUCT_COLUMNS} visibility={visibility} onToggle={toggleColumn} />
             )}

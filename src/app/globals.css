@@ -109,6 +109,8 @@
   --animate-slide-up: slide-up 0.5s ease-out forwards;
   --animate-sheet-in: sheet-slide-in 0.25s ease-out forwards;
   --animate-sheet-out: sheet-slide-out 0.2s ease-in forwards;
+  --animate-sheet-up-in: sheet-up-in 0.25s ease-out forwards;
+  --animate-sheet-up-out: sheet-up-out 0.2s ease-in forwards;
 }
 
 /* Keyframes */
@@ -135,6 +137,16 @@
 @keyframes sheet-slide-out {
   from { transform: translateX(0); }
   to { transform: translateX(100%); }
+}
+
+@keyframes sheet-up-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes sheet-up-out {
+  from { transform: translateY(0); }
+  to { transform: translateY(100%); }
 }
 
 @keyframes slide-up {

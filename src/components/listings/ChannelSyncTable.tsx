@@ -137,12 +137,12 @@ export function ChannelSyncTable({ channels }: { channels: ChannelSummary[] }) {
 
       <Card>
         <div className="flex flex-col gap-3 border-b border-border px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="relative w-full max-w-xs">
+          <div className="relative w-full lg:max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg/40" />
             <Input placeholder="Search listings…" value={inputValue} onChange={(e) => setInputValue(e.target.value)} className="pl-9" />
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            {isFetching && !isLoading && <span className="text-xs text-fg/40">Updating…</span>}
+            {isFetching && !isLoading && <span className="text-xs text-fg/40 max-sm:hidden">Updating…</span>}
             <Can permission={PERMISSIONS.listings.update}>
               <Button
                 type="button"
@@ -156,15 +156,29 @@ export function ChannelSyncTable({ channels }: { channels: ChannelSummary[] }) {
                 {retryMutation.isPending ? "Retrying…" : `Retry selected${selectedListings.length ? ` (${selectedListings.length})` : ""}`}
               </Button>
             </Can>
-            <FilterGroup className="max-sm:w-full">
-              <SingleSelect size="sm" options={platformFilters} value={platform} onChange={(v) => updateParams({ platform: v || null })} />
-              <SingleSelect
-                size="sm"
-                options={STATUS_FILTERS}
-                value={syncStatus}
-                onChange={(v) => updateParams({ status: v === LISTING_FAILURES_STATUS ? null : v || LISTING_STATUS_FILTER_ALL })}
-              />
-            </FilterGroup>
+            <FilterGroup
+              activeCount={(platform ? 1 : 0) + (syncStatus !== LISTING_FAILURES_STATUS ? 1 : 0)}
+              onClear={() => updateParams({ platform: null, status: null })}
+              filters={[
+                {
+                  id: "platform",
+                  label: "Channel",
+                  control: <SingleSelect size="sm" options={platformFilters} value={platform} onChange={(v) => updateParams({ platform: v || null })} />,
+                },
+                {
+                  id: "status",
+                  label: "Sync status",
+                  control: (
+                    <SingleSelect
+                      size="sm"
+                      options={STATUS_FILTERS}
+                      value={syncStatus}
+                      onChange={(v) => updateParams({ status: v === LISTING_FAILURES_STATUS ? null : v || LISTING_STATUS_FILTER_ALL })}
+                    />
+                  ),
+                },
+              ]}
+            />
           </div>
         </div>
 

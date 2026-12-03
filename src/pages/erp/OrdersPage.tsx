@@ -27,6 +27,7 @@ import type { Order, OrderFulfillmentStatus, OrderPaymentStatus, OrderChannel, O
 import { Search, ShoppingCart, Banknote, Clock, CreditCard } from "lucide-react";
 import { MetricGrid } from "@/components/dashboard/MetricGrid";
 import { FilterGroup } from "@/components/shared/FilterGroup";
+import { OrdersEmptyState } from "@/components/orders/OrdersEmptyState";
 
 // Order lifecycle, independent of payment status.
 const STATUS_FILTERS: { label: string; value: OrderFulfillmentStatus | "" }[] = [
@@ -53,6 +54,9 @@ const CHANNEL_FILTERS: { label: string; value: OrderChannel | "" }[] = [
   { label: "Storefront", value: "storefront" },
   { label: "eBay", value: "ebay" },
 ];
+
+const ORDER_FILTER_KEYS = ["fulfillment_status", "payment_status", "channel", "delivery_method"] as const;
+type OrderFilterKey = (typeof ORDER_FILTER_KEYS)[number];
 
 const MODE_FILTERS: { label: string; value: OrderDeliveryMethod | "" }[] = [
   { label: "All Modes", value: "" },
@@ -102,12 +106,15 @@ export default function OrdersPage() {
     return () => clearTimeout(timer);
   }, [inputValue, setSearchParams]);
 
-  const setFulfillmentStatus = useCallback(
-    (val: string) => {
+  // Any filter change sends the list back to its first page.
+  const setFilterParams = useCallback(
+    (changes: Partial<Record<OrderFilterKey, string>>) => {
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
-        if (val) next.set("fulfillment_status", val);
-        else next.delete("fulfillment_status");
+        for (const [key, val] of Object.entries(changes)) {
+          if (val) next.set(key, val);
+          else next.delete(key);
+        }
         next.set("page", "1");
         return next;
       }, { replace: true });
@@ -115,44 +122,12 @@ export default function OrdersPage() {
     [setSearchParams],
   );
 
-  const setPaymentStatus = useCallback(
-    (val: string) => {
-      setSearchParams((prev) => {
-        const next = new URLSearchParams(prev);
-        if (val) next.set("payment_status", val);
-        else next.delete("payment_status");
-        next.set("page", "1");
-        return next;
-      }, { replace: true });
-    },
-    [setSearchParams],
-  );
-
-  const setChannel = useCallback(
-    (val: string) => {
-      setSearchParams((prev) => {
-        const next = new URLSearchParams(prev);
-        if (val) next.set("channel", val);
-        else next.delete("channel");
-        next.set("page", "1");
-        return next;
-      }, { replace: true });
-    },
-    [setSearchParams],
-  );
-
-  const setDeliveryMethod = useCallback(
-    (val: string) => {
-      setSearchParams((prev) => {
-        const next = new URLSearchParams(prev);
-        if (val) next.set("delivery_method", val);
-        else next.delete("delivery_method");
-        next.set("page", "1");
-        return next;
-      }, { replace: true });
-    },
-    [setSearchParams],
-  );
+  const setFulfillmentStatus = useCallback((val: string) => setFilterParams({ fulfillment_status: val }), [setFilterParams]);
+  const setPaymentStatus = useCallback((val: string) => setFilterParams({ payment_status: val }), [setFilterParams]);
+  const setChannel = useCallback((val: string) => setFilterParams({ channel: val }), [setFilterParams]);
+  const setDeliveryMethod = useCallback((val: string) => setFilterParams({ delivery_method: val }), [setFilterParams]);
+  const clearFilters = () => setFilterParams(Object.fromEntries(ORDER_FILTER_KEYS.map((key) => [key, ""])));
+  const activeFilterCount = [fulfillmentStatus, paymentStatus, channel, deliveryMethod].filter(Boolean).length;
 
   const setPage = useCallback(
     (p: number) => {
@@ -246,9 +221,9 @@ export default function OrdersPage() {
 
       <Card className="overflow-hidden">
         {/* Filter bar */}
-        <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-1 flex-wrap items-center gap-2">
-            <div className="relative w-full sm:min-w-48 sm:max-w-xs sm:flex-1">
+        <div className="flex items-center gap-2 border-b border-border px-4 py-3 sm:justify-between">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-wrap">
+            <div className="relative min-w-0 flex-1 sm:min-w-48 sm:max-w-xs">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg/40" />
               <Input
                 placeholder="Search order #, name, email…"
@@ -258,13 +233,17 @@ export default function OrdersPage() {
                 size="sm"
               />
             </div>
-            <FilterGroup className="max-sm:w-full">
-              <SingleSelect size="sm" options={CHANNEL_FILTERS} value={channel} onChange={setChannel} />
-              <SingleSelect size="sm" options={STATUS_FILTERS} value={fulfillmentStatus} onChange={setFulfillmentStatus} />
-              <SingleSelect size="sm" options={PAYMENT_STATUS_FILTERS} value={paymentStatus} onChange={setPaymentStatus} />
-              <SingleSelect size="sm" options={MODE_FILTERS} value={deliveryMethod} onChange={setDeliveryMethod} />
-            </FilterGroup>
-            {isFetching && !isLoading && <span className="text-xs text-fg/40">Updating…</span>}
+            <FilterGroup
+              activeCount={activeFilterCount}
+              onClear={clearFilters}
+              filters={[
+                { id: "channel", label: "Channel", control: <SingleSelect size="sm" options={CHANNEL_FILTERS} value={channel} onChange={setChannel} /> },
+                { id: "status", label: "Fulfilment", control: <SingleSelect size="sm" options={STATUS_FILTERS} value={fulfillmentStatus} onChange={setFulfillmentStatus} /> },
+                { id: "payment", label: "Payment", control: <SingleSelect size="sm" options={PAYMENT_STATUS_FILTERS} value={paymentStatus} onChange={setPaymentStatus} /> },
+                { id: "mode", label: "Delivery", control: <SingleSelect size="sm" options={MODE_FILTERS} value={deliveryMethod} onChange={setDeliveryMethod} /> },
+              ]}
+            />
+            {isFetching && !isLoading && <span className="text-xs text-fg/40 max-sm:hidden">Updating…</span>}
           </div>
 
           <ManageColumns columns={ORDER_COLUMNS} visibility={visibility} onToggle={toggleColumn} />
@@ -273,7 +252,7 @@ export default function OrdersPage() {
         {isLoading ? (
           <LoadingSkeleton />
         ) : orders.length === 0 ? (
-          <EmptyState search={search} />
+          <OrdersEmptyState search={search} filtered={activeFilterCount > 0} onClearFilters={clearFilters} />
         ) : (
           <div className="overflow-x-auto">
             <Table className="min-w-200">
@@ -384,22 +363,6 @@ function LoadingSkeleton() {
           <div className="ml-auto h-5 w-16 animate-pulse rounded-xs bg-bg-2" />
         </div>
       ))}
-    </div>
-  );
-}
-
-function EmptyState({ search }: { search: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-xs border border-border bg-bg-2">
-        <ShoppingCart className="h-8 w-8 text-fg/30" />
-      </div>
-      <div>
-        <p className="font-medium text-fg">{search ? "No orders found" : "No orders yet"}</p>
-        <p className="mt-1 text-sm text-fg/50">
-          {search ? `No results for "${search}" — try a different term` : "Orders will appear here once customers check out."}
-        </p>
-      </div>
     </div>
   );
 }

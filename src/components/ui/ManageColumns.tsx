@@ -34,15 +34,16 @@ function MiniToggle({ checked, disabled, onClick }: { checked: boolean; disabled
   );
 }
 
-// Toolbar action for show/hide of optional table columns, persisted per-table via useColumnVisibility.
+/** Toolbar popover to show/hide optional table columns, saved per table. */
 export function ManageColumns({ columns, visibility, onToggle }: ManageColumnsProps) {
   return (
     <PopoverPrimitive.Root>
       <PopoverPrimitive.Trigger asChild>
-        <Button variant="secondary" size="sm" className="gap-1.5 whitespace-nowrap">
+        <Button variant="secondary" size="sm" className="shrink-0 gap-1.5 max-sm:w-9 max-sm:px-0" title="Manage columns">
           <Columns3 className="h-3.5 w-3.5" />
-          Manage Columns
-          <ChevronDown className="h-3 w-3 opacity-60" />
+          {/* Icon-only on phones, where the toolbar is a single row. */}
+          <span className="max-sm:sr-only">Manage Columns</span>
+          <ChevronDown className="h-3 w-3 opacity-60 max-sm:hidden" />
         </Button>
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
