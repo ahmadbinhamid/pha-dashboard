@@ -1,5 +1,7 @@
 # Deployment Runbook
 
+`./deploy.sh` on the server runs steps 1 to 4 and the smoke-test URLs in order. Run steps 5 and 6 yourself when a release needs them.
+
 ## 1. Back up the database
 
 ```bash
@@ -35,11 +37,15 @@ ALERTS_TO=<inbox paged on a MongoDB connection failure>
 ## 4. Rebuild and restart
 
 ```bash
-docker compose build backend dashboard-web
-docker compose up -d
+docker compose build backend
+docker compose build dashboard-web
+docker compose up -d --remove-orphans --wait --wait-timeout 180
 ```
 
 - **Build order:** build `backend` first. `worker-channels`, `worker-stripe` and `worker-platform` reuse its `pha-backend:latest` image.
+- **One build at a time:** both builds at once, beside the running stack, can run the server out of memory.
+- **`--wait`:** returns once every healthcheck passes, and fails if one doesn't within 3 minutes. If it fails, check `docker compose ps` and that service's logs.
+- **Build cache:** never run `docker builder prune -a`. It deletes the npm cache, so the next build downloads everything again.
 - **Storefront:** `pha-storefront` is a separate repo and deploy.
 
 ## 5. Sync indexes

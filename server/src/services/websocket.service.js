@@ -67,4 +67,10 @@ function emitToUsers(userIds, event, payload) {
   }
 }
 
-module.exports = { initialize, emitToUsers };
+// io.close also closes the HTTP server it is attached to.
+function close() {
+  if (!io) return Promise.resolve();
+  return new Promise((resolve) => io.close(() => resolve()));
+}
+
+module.exports = { initialize, emitToUsers, close };

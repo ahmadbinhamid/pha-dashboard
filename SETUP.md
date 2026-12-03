@@ -85,8 +85,10 @@ On a server, every service runs in Docker from `docker-compose.yml`, and the con
 2. Create `server/.env.production` from `server/.env.example` with production values. Check the list in step 3 of the runbook.
 3. Build and start everything:
    ```bash
-   docker compose build backend dashboard-web
-   docker compose up -d
+   docker network inspect pha-net >/dev/null 2>&1 || docker network create pha-net
+   docker compose build backend
+   docker compose build dashboard-web
+   docker compose up -d --wait
    ```
 4. Run the same one-time steps inside the backend container:
    ```bash

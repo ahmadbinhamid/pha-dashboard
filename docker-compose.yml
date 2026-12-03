@@ -1,3 +1,33 @@
+# Docker's json-file logs never rotate by default and slowly fill the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Shared by the API and every worker: one image, one env file.
+x-backend-common: &backend-common
+  image: pha-backend:latest
+  env_file: ./server/.env.production
+  # tini as PID 1 forwards SIGTERM to node and reaps zombie children.
+  init: true
+  volumes:
+    - uploads:/app/uploads
+    - logs:/app/logs
+  restart: unless-stopped
+  logging: *logging
+
+# Workers drain in-flight jobs on SIGTERM; Docker's 10s default cut that short.
+x-worker: &worker
+  <<: *backend-common
+  pull_policy: never
+  stop_grace_period: 30s
+  depends_on:
+    mongo:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
 services:
   dashboard-web:
     build:
@@ -5,80 +35,84 @@ services:
       dockerfile: Dockerfile.frontend
     hostname: dashboard-web
     restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
     networks:
       - pha-net
 
   # Built once here; every worker below reuses this image.
   backend:
+    <<: *backend-common
     build:
       context: ./server
       dockerfile: Dockerfile
-    image: pha-backend:latest
     hostname: backend
-    env_file: ./server/.env.production
-    volumes:
-      - uploads:/app/uploads
-      - logs:/app/logs
+    stop_grace_period: 20s
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:7000/api/v1/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
     depends_on:
-      - mongo
-      - redis
-      - typesense
-    restart: unless-stopped
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      typesense:
+        condition: service_started
     networks:
       - default
       - pha-net
 
   # Every marketplace adapter; see server/docs/channel-architecture.md.
   worker-channels:
-    image: pha-backend:latest
-    pull_policy: never
+    <<: *worker
     command: node --max-old-space-size=256 src/workers/channel.worker.js
-    env_file: ./server/.env.production
-    volumes:
-      - uploads:/app/uploads
-      - logs:/app/logs
-    depends_on:
-      - mongo
-      - redis
-    restart: unless-stopped
 
   worker-stripe:
-    image: pha-backend:latest
-    pull_policy: never
+    <<: *worker
     command: node --max-old-space-size=256 src/workers/stripe.worker.js
-    env_file: ./server/.env.production
-    volumes:
-      - uploads:/app/uploads
-      - logs:/app/logs
-    depends_on:
-      - mongo
-      - redis
-    restart: unless-stopped
 
   # Email, search and order sweeps share one low-volume process.
   worker-platform:
-    image: pha-backend:latest
-    pull_policy: never
+    <<: *worker
     command: node --max-old-space-size=256 src/workers/platform.worker.js
-    env_file: ./server/.env.production
-    volumes:
-      - uploads:/app/uploads
-      - logs:/app/logs
     depends_on:
-      - mongo
-      - redis
-      - typesense
-    restart: unless-stopped
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      typesense:
+        condition: service_started
 
   mongo:
     image: mongo:7
     volumes:
       - mongo_data:/data/db
     restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
 
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
 
   typesense:
     image: typesense/typesense:27.1
@@ -88,6 +122,7 @@ services:
     volumes:
       - typesense_data:/data
     restart: unless-stopped
+    logging: *logging
 
 volumes:
   mongo_data:
