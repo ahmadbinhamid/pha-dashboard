@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/Tooltip";
-import { QuantityStepper } from "@/components/pos/QuantityStepper";
+import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import { useCart } from "@/context/cart";
 import { formatCurrency } from "@/utils/format";
 import type { CartItem } from "@/types/cart";

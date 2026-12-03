@@ -22,7 +22,7 @@ export function OrderConfirmationStep({ order, paymentMethod, onStartNewOrder }:
   const { toast } = useToast();
   const [paymentLink, setPaymentLink] = useState<string | null>(null);
 
-  // Only shown when staff explicitly chose "Payment Link (Stripe)" at checkout — ties the button to the actual method picked, not just any unpaid manual order (order.service.js#createManualOrder).
+  // Only for an explicit Stripe link choice, not any unpaid manual order
   const canSendPaymentLink =
     order.channel === "manual" && order.payment_status === "pending_payment" && paymentMethod === "payment_link";
   const hasCustomerEmail = !!order.customer.email;
@@ -50,8 +50,8 @@ export function OrderConfirmationStep({ order, paymentMethod, onStartNewOrder }:
     <div className="mx-auto max-w-2xl space-y-5">
       <Card>
         <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[hsl(var(--ok))]/10">
-            <CheckCircle2 className="h-7 w-7 text-[hsl(var(--ok))]" />
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-ok/10">
+            <CheckCircle2 className="h-7 w-7 text-ok" />
           </div>
           <div>
             <h2 className="text-xl font-semibold text-fg">Order {formatOrderNumber(order.order_number_prefix, order.order_number)} created</h2>

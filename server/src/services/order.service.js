@@ -1044,12 +1044,19 @@ function cursorOrdersDueForFollowUp({ tenantId, channels, since, shippedBefore, 
     .cursor();
 }
 
+// Guest routes resolve the tenant from the order itself; id-only lookup.
+async function getOrderTenantId(orderId) {
+  const order = await Order.findById(orderId).select("tenant_id").lean();
+  return order?.tenant_id ?? null;
+}
+
 /** What a follow-up email needs from one order, null if it's gone. */
 async function getOrderForFollowUp(orderId) {
   return Order.findById(orderId).select(FOLLOW_UP_ORDER_FIELDS).populate("items.product", "slug attachments").lean();
 }
 
 module.exports = {
+  getOrderTenantId,
   cursorOrdersDueForFollowUp,
   getOrderForFollowUp,
   createOrder,

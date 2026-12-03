@@ -224,15 +224,17 @@ export function EbayItemSpecificsSection({ form, onChange, productMpn }: Props) 
                   ))}
                 </div>
               )}
-              <button
+              <Button
                 type="button"
+                variant="link"
+                size="inline"
+                className="font-normal text-fg/50 hover:text-fg"
                 onClick={() => setShowAllOptional((v) => !v)}
-                className="text-xs text-fg/50 underline-offset-2 hover:text-fg hover:underline"
               >
                 {showAllOptional
                   ? "Hide optional aspects"
                   : `Show ${optionalAspects.length} optional aspect${optionalAspects.length !== 1 ? "s" : ""}`}
-              </button>
+              </Button>
             </div>
           )}
 

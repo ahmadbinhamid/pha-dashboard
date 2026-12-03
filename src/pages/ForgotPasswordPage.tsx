@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import Link from "@/components/ui/Link";
+import { InlineNotice } from "@/components/ui/InlineNotice";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -25,8 +26,7 @@ export default function ForgotPasswordPage() {
     <div className="grid min-h-dvh place-items-center bg-bg px-4">
       <div className="w-full max-w-105">
         <div className="mb-6 flex flex-col items-center justify-center gap-2">
-          {/* The lockup already spells out the app name — no separate text label
-              beside it, or the name would show up twice. */}
+          {/* Lockup already shows the app name, so no separate label */}
           <AppLogoMark className="h-12" />
           <div className="text-xs text-fg/60">Inventory &amp; Listings</div>
         </div>
@@ -68,9 +68,9 @@ export default function ForgotPasswordPage() {
                   </FormField>
 
                   {mutation.isError && (
-                    <p className="rounded-lg border border-[hsl(var(--danger)/0.3)] bg-[hsl(var(--danger)/0.08)] px-3 py-2 text-xs text-[hsl(var(--danger))]">
+                    <InlineNotice variant="danger" className="text-xs">
                       {(mutation.error as Error).message}
-                    </p>
+                    </InlineNotice>
                   )}
 
                   <Button type="submit" className="w-full" disabled={mutation.isPending}>

@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import Link from "@/components/ui/Link";
 import { registerFormSchema, type RegisterFormValues } from "@/lib/validation/register";
+import { InlineNotice } from "@/components/ui/InlineNotice";
 
 export function RegisterCard() {
   const navigate = useNavigate();
@@ -60,7 +61,7 @@ export function RegisterCard() {
   return (
     <div className="w-full max-w-105">
       <div className="mb-6 flex flex-col items-center justify-center gap-2">
-        {/* Lockup already spells out the app name — no separate label, or it'd show twice. */}
+        {/* Lockup already shows the app name, so no separate label */}
         <AppLogoMark className="h-12" />
         <div className="text-xs text-fg/60">Inventory &amp; Listings</div>
       </div>
@@ -129,9 +130,9 @@ export function RegisterCard() {
             </FormField>
 
             {errorMsg && (
-              <p className="rounded-lg border border-[hsl(var(--danger)/0.3)] bg-[hsl(var(--danger)/0.08)] px-3 py-2 text-xs text-[hsl(var(--danger))]">
+              <InlineNotice variant="danger" className="text-xs">
                 {errorMsg}
-              </p>
+              </InlineNotice>
             )}
 
             <Button type="submit" className="w-full" disabled={isLoading}>

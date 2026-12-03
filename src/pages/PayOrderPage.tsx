@@ -8,6 +8,7 @@ import { GuestCheckoutForm } from "@/components/payments/GuestCheckoutForm";
 import { getGuestOrder, createGuestPaymentIntent } from "@/lib/api/guestPayment";
 import { formatCurrencyFromCents, formatOrderNumber } from "@/utils/format";
 import type { GuestOrder } from "@/types/orders";
+import { PayOrderStatusShell } from "@/components/payments/PayOrderStatusShell";
 
 // Query params Stripe appends when a redirect method returns here.
 const STRIPE_RETURN_PARAMS = ["payment_intent", "payment_intent_client_secret", "redirect_status"];
@@ -67,19 +68,19 @@ export default function PayOrderPage() {
   };
 
   if (!orderId || !token) {
-    return <StatusShell message="This payment link is missing required information." />;
+    return <PayOrderStatusShell message="This payment link is missing required information." />;
   }
 
   if (isLoading) {
     return (
-      <StatusShell>
+      <PayOrderStatusShell>
         <SkeletonText lines={3} />
-      </StatusShell>
+      </PayOrderStatusShell>
     );
   }
 
   if (error || !order) {
-    return <StatusShell message={payLinkErrorMessage(error)} />;
+    return <PayOrderStatusShell message={payLinkErrorMessage(error)} />;
   }
 
   // Server value: order.payment is the latest attempt, possibly a cancelled one.
@@ -87,7 +88,7 @@ export default function PayOrderPage() {
   const alreadyPaid = isOrderPaid(order);
 
   return (
-    <StatusShell>
+    <PayOrderStatusShell>
       <Card>
         <CardHeader
           title={`Order ${formatOrderNumber(order.order_number_prefix, order.order_number)}`}
@@ -123,24 +124,7 @@ export default function PayOrderPage() {
           )}
         </CardContent>
       </Card>
-    </StatusShell>
+    </PayOrderStatusShell>
   );
 }
 
-function StatusShell({ message, children }: { message?: string; children?: React.ReactNode }) {
-  return (
-    <div className="flex min-h-dvh items-center justify-center bg-bg p-4">
-      <div className="w-full max-w-md">
-        {message ? (
-          <Card>
-            <CardContent>
-              <p className="text-sm text-fg/65">{message}</p>
-            </CardContent>
-          </Card>
-        ) : (
-          children
-        )}
-      </div>
-    </div>
-  );
-}

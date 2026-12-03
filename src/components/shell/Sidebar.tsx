@@ -9,10 +9,9 @@ import { NavItemsList } from "@/components/shell/NavItemsList";
 
 type SidebarProps = {
   collapsed: boolean;
-  onToggleCollapse: () => void;
 };
 
-export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
+export function Sidebar({ collapsed }: SidebarProps) {
   const { settings, isLoading } = useOrgSettings();
 
   return (
@@ -29,7 +28,7 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
         ) : (
           <div
             className={cn(
-              "relative shrink-0 overflow-hidden rounded-xl ring-1 ring-[hsl(var(--accent)/0.28)]",
+              "relative shrink-0 overflow-hidden rounded-xl ring-1 ring-accent/28",
               collapsed ? "h-7 w-7" : "h-8 w-8",
             )}
           >

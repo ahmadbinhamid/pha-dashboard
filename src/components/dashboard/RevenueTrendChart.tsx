@@ -6,17 +6,17 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { DashboardSectionLabel } from "@/components/dashboard/DashboardSectionLabel";
 import { DashboardStatTile } from "@/components/dashboard/DashboardStatTile";
 import { ORDER_CHANNEL_LABEL } from "@/config/orderChannels";
-import { cn } from "@/utils/cn";
 import { formatCurrencyFromCents, formatCompactNumber } from "@/utils/format";
 import { CATEGORICAL_COLOR_VARS as CHANNEL_COLOR_VARS } from "@/config/categoricalColors";
 import type { OrderVolumePoint } from "@/types/dashboard";
 import type { OrderChannel } from "@/types/orders";
+import { SegmentedControl, type SegmentedOption } from "@/components/ui/SegmentedControl";
 
 type ViewMode = "total" | "channels";
 
-const VIEW_TABS: { key: ViewMode; label: string }[] = [
-  { key: "total", label: "Total" },
-  { key: "channels", label: "Channels" },
+const VIEW_TABS: SegmentedOption<ViewMode>[] = [
+  { value: "total", label: "Total" },
+  { value: "channels", label: "Channels" },
 ];
 
 function channelLabel(key: string) {
@@ -144,21 +144,7 @@ export function RevenueTrendChart({
             Revenue Trends &amp; Channel Analytics
           </DashboardSectionLabel>
         </div>
-        <div className="inline-flex shrink-0 rounded-md border border-border bg-bg-2/40 p-0.5">
-          {VIEW_TABS.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setViewMode(tab.key)}
-              className={cn(
-                "rounded-sm px-2.5 py-1 text-2xs font-semibold uppercase tracking-wide transition-colors",
-                viewMode === tab.key ? "bg-card text-fg shadow-sm" : "text-fg/50 hover:text-fg",
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl size="sm" ariaLabel="Revenue view" options={VIEW_TABS} value={viewMode} onChange={setViewMode} className="shrink-0" />
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">

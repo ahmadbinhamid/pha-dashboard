@@ -1,9 +1,10 @@
 import { formatCurrencyFromCents } from "@/utils/format";
+import { InlineNotice } from "@/components/ui/InlineNotice";
 
 export function BalanceDueBanner({ amount }: { amount: number }) {
   return (
-    <div className="rounded-lg border border-[hsl(var(--warn))]/30 bg-[hsl(var(--warn))]/10 px-3 py-2 text-sm font-semibold text-[hsl(var(--warn))]">
+    <InlineNotice variant="warn" className="font-semibold">
       Balance Due: {formatCurrencyFromCents(amount)}
-    </div>
+    </InlineNotice>
   );
 }

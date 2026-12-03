@@ -22,6 +22,8 @@ import { useColumnVisibility, type ColumnDef } from "@/hooks/useColumnVisibility
 import { DEFAULT_PAGE_SIZE } from "@/config/pagination";
 import type { InventoryRecord } from "@/types/inventory";
 import { Search, Boxes, Settings } from "lucide-react";
+import { ListSkeleton } from "@/components/ui/ListSkeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 // Product and Actions always show; the rest toggle per browser.
 const INVENTORY_COLUMNS: ColumnDef[] = [
@@ -139,9 +141,14 @@ export default function InventoryPage() {
 
         {/* Table */}
         {isLoading ? (
-          <LoadingSkeleton />
+          <ListSkeleton />
         ) : records.length === 0 ? (
-          <EmptyState search={search} />
+          <EmptyState
+            icon={Boxes}
+            title={search ? "No inventory found" : "No inventory yet"}
+            description={search ? `No results for "${search}". Try a different term.` : "Stock records appear here once products start tracking inventory."}
+            className="py-20"
+          />
         ) : (
           <div className="overflow-x-auto">
             <Table className="min-w-200">
@@ -212,41 +219,3 @@ export default function InventoryPage() {
   );
 }
 
-const SKEL_WIDTHS = [140, 180, 120, 160, 130];
-
-function LoadingSkeleton() {
-  return (
-    <div className="divide-y divide-border">
-      {SKEL_WIDTHS.map((w, i) => (
-        <div key={i} className="flex items-center gap-4 px-5 py-3.5">
-          <div className="flex-1 space-y-2">
-            <div className="h-3.5 animate-pulse rounded-xs bg-bg-2" style={{ width: w }} />
-            <div className="h-3 w-16 animate-pulse rounded-xs bg-bg-2" />
-          </div>
-          <div className="h-5 w-24 animate-pulse rounded-xs bg-bg-2" />
-          <div className="h-5 w-10 animate-pulse rounded-xs bg-bg-2" />
-          <div className="h-5 w-20 animate-pulse rounded-xs bg-bg-2" />
-          <div className="h-7 w-7 animate-pulse rounded-xs bg-bg-2" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function EmptyState({ search }: { search: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-xs border border-border bg-bg-2">
-        <Boxes className="h-8 w-8 text-fg/30" />
-      </div>
-      <div>
-        <p className="font-medium text-fg">{search ? "No inventory found" : "No inventory yet"}</p>
-        <p className="mt-1 text-sm text-fg/50">
-          {search
-            ? `No results for "${search}" — try a different term`
-            : "Stock records appear here once products start tracking inventory"}
-        </p>
-      </div>
-    </div>
-  );
-}

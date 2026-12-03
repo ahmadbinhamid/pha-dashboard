@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
 import { TableCell, TableRow } from "@/components/ui/Table";
-import { QuantityStepper } from "@/components/pos/QuantityStepper";
+import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import { MAX_TAG_COPIES } from "@/config/productTag";
 import { cn } from "@/utils/cn";
 import type { TagQueueItem } from "@/types/tags";

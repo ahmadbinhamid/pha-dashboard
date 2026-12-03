@@ -35,6 +35,8 @@ import { DEFAULT_PAGE_SIZE } from "@/config/pagination";
 import type { Category } from "@/types/product";
 import { categoryFormSchema, type CategoryFormValues } from "@/lib/validation/category";
 import { Plus, Layers, Pencil, Trash2, AlertTriangle, Search } from "lucide-react";
+import { ListSkeleton } from "@/components/ui/ListSkeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 const EMPTY_FORM: CategoryFormValues = { name: "", description: "", thumbnail: null };
 
@@ -131,7 +133,7 @@ export default function CategoriesPage() {
     mutationFn: createCategory,
     onSuccess: () => {
       toast({ title: "Category created", tone: "success" });
-      invalidate();
+      void invalidate();
       setFormOpen(false);
     },
     onError: (err: Error) => {
@@ -144,7 +146,7 @@ export default function CategoriesPage() {
       updateCategory(id, payload),
     onSuccess: () => {
       toast({ title: "Category updated", tone: "success" });
-      invalidate();
+      void invalidate();
       setFormOpen(false);
     },
     onError: (err: Error) => {
@@ -156,7 +158,7 @@ export default function CategoriesPage() {
     mutationFn: (id: string) => deleteCategory(id),
     onSuccess: () => {
       toast({ title: "Category deleted", tone: "success" });
-      invalidate();
+      void invalidate();
       setDeleteTarget(null);
     },
     onError: (err: Error) => {
@@ -220,9 +222,24 @@ export default function CategoriesPage() {
         </div>
 
         {isLoading ? (
-          <LoadingSkeleton />
+          <ListSkeleton thumb />
         ) : categories.length === 0 ? (
-          <EmptyState search={search} onNew={openCreate} />
+          <EmptyState
+            icon={Layers}
+            title={search ? "No categories found" : "No categories yet"}
+            description={search ? `No results for "${search}". Try a different term.` : "Create your first category to get started."}
+            action={
+              !search && (
+                <Can permission={PERMISSIONS.categories.create}>
+                  <Button variant="primary" size="sm" className="gap-1.5" onClick={openCreate}>
+                    <Plus className="h-3.5 w-3.5" />
+                    New Category
+                  </Button>
+                </Can>
+              )
+            }
+            className="py-20"
+          />
         ) : (
           <div className="overflow-x-auto">
             <Table className="min-w-160">
@@ -391,45 +408,3 @@ export default function CategoriesPage() {
   );
 }
 
-function LoadingSkeleton() {
-  return (
-    <div className="divide-y divide-border">
-      {[1, 2, 3, 4, 5].map((i) => (
-        <div key={i} className="flex items-center gap-4 px-5 py-3.5">
-          <div className="h-10 w-10 shrink-0 animate-pulse rounded-xs bg-bg-2" />
-          <div className="h-4 w-40 animate-pulse rounded-xs bg-bg-2" />
-          <div className="h-4 w-24 animate-pulse rounded-xs bg-bg-2" />
-          <div className="ml-auto h-4 w-10 animate-pulse rounded-xs bg-bg-2" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function EmptyState({ search, onNew }: { search: string; onNew: () => void }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-xs border border-border bg-bg-2">
-        <Layers className="h-8 w-8 text-fg/30" />
-      </div>
-      <div>
-        <p className="font-medium text-fg">
-          {search ? "No categories found" : "No categories yet"}
-        </p>
-        <p className="mt-1 text-sm text-fg/50">
-          {search
-            ? `No results for "${search}" — try a different term`
-            : "Create your first category to get started"}
-        </p>
-      </div>
-      {!search && (
-        <Can permission={PERMISSIONS.categories.create}>
-          <Button variant="primary" size="sm" className="mt-1 gap-1.5" onClick={onNew}>
-            <Plus className="h-3.5 w-3.5" />
-            New Category
-          </Button>
-        </Can>
-      )}
-    </div>
-  );
-}

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { Button } from "@/components/ui/Button";
 
 type ToastTone = "default" | "success" | "warning" | "danger";
 type Toast = { id: string; title: string; description?: string; tone: ToastTone };
@@ -14,11 +15,11 @@ const ToastContext = createContext<ToastApi | null>(null);
 function toneClass(tone: ToastTone) {
   switch (tone) {
     case "success":
-      return "border-[hsl(var(--ok))]/25 bg-[hsl(var(--ok))]/10";
+      return "border-ok/25 bg-ok/10";
     case "warning":
-      return "border-[hsl(var(--warn))]/25 bg-[hsl(var(--warn))]/10";
+      return "border-warn/25 bg-warn/10";
     case "danger":
-      return "border-[hsl(var(--danger))]/25 bg-[hsl(var(--danger))]/10";
+      return "border-danger/25 bg-danger/10";
     default:
       return "border-border bg-bg";
   }
@@ -58,14 +59,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <div className="text-sm font-semibold">{t.title}</div>
               {t.description ? <div className="mt-1 text-sm text-fg/70">{t.description}</div> : null}
             </div>
-            <button
-              type="button"
-              onClick={() => dismiss(t.id)}
-              aria-label="Dismiss"
-              className="shrink-0 rounded-md p-0.5 text-fg/40 transition-colors hover:bg-bg-2 hover:text-fg"
-            >
+            <Button type="button" variant="ghost" size="icon" aria-label="Dismiss" className="h-6 w-6 shrink-0 rounded-md text-fg/40 hover:text-fg" onClick={() => dismiss(t.id)}>
               <X className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
         ))}
       </div>

@@ -15,6 +15,8 @@ import { DEFAULT_PAGE_SIZE } from "@/config/pagination";
 import { formatCurrencyFromCents, formatInvoiceNumber } from "@/utils/format";
 import type { Payment, PaymentStatus } from "@/types/payment";
 import { CreditCard } from "lucide-react";
+import { ListSkeleton } from "@/components/ui/ListSkeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 const STATUS_FILTERS: { label: string; value: PaymentStatus | "" }[] = [
   { label: "All", value: "" },
@@ -91,9 +93,9 @@ export default function PaymentsPage() {
         </div>
 
         {isLoading ? (
-          <LoadingSkeleton />
+          <ListSkeleton />
         ) : payments.length === 0 ? (
-          <EmptyState />
+          <EmptyState icon={CreditCard} title="No payments yet" description="Payments will appear here once customers check out." className="py-20" />
         ) : (
           <div className="overflow-x-auto">
             <Table className="min-w-180">
@@ -165,29 +167,3 @@ export default function PaymentsPage() {
   );
 }
 
-function LoadingSkeleton() {
-  return (
-    <div className="divide-y divide-border">
-      {[180, 220, 140, 160, 120, 150].map((w, i) => (
-        <div key={i} className="flex items-center gap-4 px-5 py-3.5">
-          <div className="h-3.5 animate-pulse rounded-xs bg-bg-2" style={{ width: w }} />
-          <div className="ml-auto h-5 w-16 animate-pulse rounded-xs bg-bg-2" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function EmptyState() {
-  return (
-    <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-xs border border-border bg-bg-2">
-        <CreditCard className="h-8 w-8 text-fg/30" />
-      </div>
-      <div>
-        <p className="font-medium text-fg">No payments yet</p>
-        <p className="mt-1 text-sm text-fg/50">Payments will appear here once customers check out.</p>
-      </div>
-    </div>
-  );
-}

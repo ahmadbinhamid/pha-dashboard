@@ -16,6 +16,8 @@ import { DEFAULT_PAGE_SIZE } from "@/config/pagination";
 import type { DateRangeValue } from "@/utils/dateRange";
 import type { ActivityEventType } from "@/types/dashboard";
 import { MetricGrid } from "@/components/dashboard/MetricGrid";
+import { ListSkeleton } from "@/components/ui/ListSkeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 const TYPE_FILTERS: { label: string; value: ActivityEventType | "" }[] = [
   { label: "All Activity", value: "" },
@@ -201,9 +203,9 @@ export default function ActivityLogPage() {
         </div>
 
         {isLoading ? (
-          <LoadingSkeleton />
+          <ListSkeleton />
         ) : events.length === 0 ? (
-          <EmptyState />
+          <EmptyState icon={History} title="No activity found" description="Try widening your filters or date range." className="py-20" />
         ) : (
           <ActivityLogTable events={events} />
         )}
@@ -222,30 +224,3 @@ export default function ActivityLogPage() {
   );
 }
 
-function LoadingSkeleton() {
-  return (
-    <div className="divide-y divide-border/60">
-      {[220, 260, 180, 240, 200, 150].map((w, i) => (
-        <div key={i} className="flex items-center gap-3 px-5 py-3.5">
-          <div className="h-3.5 w-28 animate-pulse rounded-xs bg-bg-2" />
-          <div className="h-7 w-7 shrink-0 animate-pulse rounded-lg bg-bg-2" />
-          <div className="h-3.5 animate-pulse rounded-xs bg-bg-2" style={{ width: w }} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function EmptyState() {
-  return (
-    <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-xs border border-border bg-bg-2">
-        <History className="h-8 w-8 text-fg/30" />
-      </div>
-      <div>
-        <p className="font-medium text-fg">No activity found</p>
-        <p className="mt-1 text-sm text-fg/50">Try widening your filters or date range.</p>
-      </div>
-    </div>
-  );
-}

@@ -1,6 +1,7 @@
 import { Upload, X, Loader2 } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { useImageUpload } from "@/hooks/useImageUpload";
+import { Button } from "@/components/ui/Button";
 
 export function LogoUploadField({
   shape = "circle",
@@ -53,14 +54,10 @@ export function LogoUploadField({
           ))}
         </ul>
         {value && onRemove ? (
-          <button
-            type="button"
-            onClick={onRemove}
-            className="mt-2 flex items-center gap-1 text-xs font-medium text-danger hover:underline"
-          >
+          <Button type="button" variant="link" size="inline" className="mt-2 text-danger" onClick={onRemove}>
             <X className="h-3 w-3" />
             Remove {title.toLowerCase()}
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>

@@ -20,14 +20,10 @@ export function CriticalStockCard({ items, loading }: { items: CriticalStockItem
         <DashboardSectionLabel badge={`${items.length} Urgent`} badgeVariant="danger">
           Low Stock Alert
         </DashboardSectionLabel>
-        <button
-          type="button"
-          onClick={() => navigate("/inventory")}
-          className="flex shrink-0 items-center gap-1 text-xs font-semibold text-accent transition hover:text-accent/80"
-        >
+        <Button type="button" variant="link" size="inline" className="shrink-0" onClick={() => navigate("/inventory")}>
           View inventory
           <ChevronRight className="h-3.5 w-3.5" />
-        </button>
+        </Button>
       </div>
 
       <CardContent className="flex-1 px-0 pt-3">

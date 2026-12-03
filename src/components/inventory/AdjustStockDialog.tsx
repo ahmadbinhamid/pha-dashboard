@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
+import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import { SingleSelect } from "@/components/ui/SingleSelect";
 import { Badge } from "@/components/ui/Badge";
 import {
@@ -85,10 +86,10 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
       }),
     onSuccess: () => {
       toast({ title: "Stock adjusted", tone: "success" });
-      queryClient.invalidateQueries({ queryKey: ["inventory"] });
+      void queryClient.invalidateQueries({ queryKey: ["inventory"] });
       // Product.stock_count is a separate cache (list, preview); refresh it too.
-      queryClient.invalidateQueries({ queryKey: ["product"] });
-      queryClient.invalidateQueries({ queryKey: ["products"] });
+      void queryClient.invalidateQueries({ queryKey: ["product"] });
+      void queryClient.invalidateQueries({ queryKey: ["products"] });
       onOpenChange(false);
     },
     onError: (err: Error) => {
@@ -130,48 +131,22 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
                 next={adjustment !== 0 ? resultingStock : undefined}
               />
 
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-fg">
-                  Adjustment <span className="text-danger">*</span>
-                </label>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setValue("adjustment", adjustment - 1, { shouldValidate: true })}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-card text-fg/70 transition hover:border-accent/50 hover:text-fg"
-                  >
-                    <Minus className="h-4 w-4" />
-                  </button>
-                  <Controller
-                    control={control}
-                    name="adjustment"
-                    render={({ field }) => (
-                      <Input
-                        type="number"
-                        value={field.value === 0 ? "0" : String(field.value)}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          if (val === "" || val === "-") {
-                            field.onChange(0);
-                            return;
-                          }
-                          const n = parseInt(val, 10);
-                          if (!Number.isNaN(n)) field.onChange(n);
-                        }}
-                        className="h-10 flex-1 text-center text-base font-semibold"
-                        autoFocus
-                      />
-                    )}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setValue("adjustment", adjustment + 1, { shouldValidate: true })}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-card text-fg/70 transition hover:border-accent/50 hover:text-fg"
-                  >
-                    <Plus className="h-4 w-4" />
-                  </button>
-                </div>
-
+              <FormField label="Adjustment" required error={errors.adjustment?.message}>
+                <Controller
+                  control={control}
+                  name="adjustment"
+                  render={({ field }) => (
+                    <QuantityStepper
+                      value={field.value}
+                      onChange={field.onChange}
+                      min={-item.stock_count}
+                      editable
+                      size="md"
+                      fullWidth
+                      autoFocus
+                    />
+                  )}
+                />
                 {adjustment !== 0 && (
                   <div className="flex items-center justify-between pt-0.5">
                     <span className={isPositive ? "text-sm font-medium text-ok" : "text-sm font-medium text-danger"}>
@@ -180,8 +155,7 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
                     {statusConfig && <Badge variant={statusConfig.variant}>{statusConfig.label}</Badge>}
                   </div>
                 )}
-                {errors.adjustment?.message && <p className="text-xs text-danger">{errors.adjustment.message}</p>}
-              </div>
+              </FormField>
 
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-fg">Reason</label>

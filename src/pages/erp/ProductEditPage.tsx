@@ -1,53 +1,9 @@
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { ProductForm } from "@/components/products/ProductForm";
 import { getProduct } from "@/lib/api/products";
 import { getCategories } from "@/lib/api/categories";
-
-function ProductEditSkeleton() {
-  return (
-    <div className="space-y-5 pb-24">
-      {/* Header */}
-      <div className="space-y-2">
-        <Skeleton className="h-3 w-32" />
-        <div className="flex items-center justify-between">
-          <div className="space-y-1.5">
-            <Skeleton className="h-6 w-48" />
-            <Skeleton className="h-3 w-24" />
-          </div>
-          <div className="flex gap-2">
-            <Skeleton className="h-8 w-20" />
-            <Skeleton className="h-8 w-16" />
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        {/* Main column */}
-        <div className="space-y-5 lg:col-span-2">
-          {[180, 120, 100].map((h, i) => (
-            <div key={i} className="rounded-xs border border-border bg-card p-5 space-y-4">
-              <Skeleton className="h-4 w-36" />
-              <Skeleton className={`h-${h === 180 ? 10 : 10} w-full`} />
-              {h === 180 && <Skeleton className="h-32 w-full" />}
-            </div>
-          ))}
-        </div>
-        {/* Sidebar */}
-        <div className="space-y-5">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="rounded-xs border border-border bg-card p-5 space-y-3">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-9 w-full" />
-              <Skeleton className="h-9 w-full" />
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
+import { ProductEditSkeleton } from "@/components/products/ProductEditSkeleton";
 
 // Loads the product first, so form defaults are real data on first render.
 export default function ProductEditPage() {

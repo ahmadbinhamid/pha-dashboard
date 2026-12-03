@@ -18,6 +18,7 @@ import { formatCurrency, formatCurrencyFromCents, formatOrderNumber } from "@/ut
 import { cn } from "@/utils/cn";
 import { Search, Package, ShoppingCart, Users, ArrowRight, X } from "lucide-react";
 import type { Product } from "@/types/product";
+import { Button } from "@/components/ui/Button";
 
 const RESULT_LIMIT = { pages: 4, products: 5, orders: 4, customers: 4 };
 const DEBOUNCE_MS = 350;
@@ -203,14 +204,9 @@ export function CommandPalette({
                 placeholder="Search products, SKUs, orders, customers…"
                 className="h-auto w-full flex-1 rounded-none border-0 bg-transparent px-0 py-0 text-sm text-fg shadow-none placeholder:text-fg/40 hover:bg-transparent focus-visible:border-transparent focus-visible:shadow-none"
               />
-              <button
-                type="button"
-                onClick={close}
-                aria-label="Close"
-                className="shrink-0 rounded-md p-1 text-fg/40 transition-colors hover:bg-bg-2 hover:text-fg"
-              >
+              <Button type="button" variant="ghost" size="icon" aria-label="Close" className="h-7 w-7 shrink-0 rounded-md text-fg/40 hover:text-fg" onClick={close}>
                 <X className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
           </div>
 

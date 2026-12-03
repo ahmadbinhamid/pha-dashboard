@@ -4,7 +4,6 @@ import { useMutation } from "@tanstack/react-query";
 
 import { login, verifyOtp, resendOtp } from "@/lib/api/auth";
 import { useAuth } from "@/context/auth";
-import { cn } from "@/utils/cn";
 
 import { ArrowRight } from "lucide-react";
 import { Card, CardHeader, CardContent } from "@/components/ui/Card";
@@ -14,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { OtpInput } from "@/components/auth/OtpInput";
+import { InlineNotice } from "@/components/ui/InlineNotice";
 
 type Step = "credentials" | "otp";
 
@@ -121,24 +121,13 @@ export function LoginCard() {
 
   return (
     <div className="w-full lg:max-w-105">
-      {/* No border or shadow at any size, matching the reference — the form
-          reads as plain page content, not a floating bordered card. Below
-          `lg` it's LoginPage's full-bleed sheet (rounded top only, pulled up
-          over its own compact brand header); at `lg` and up the rounding
-          stays for the corners but there's nothing drawing a boundary
-          around it. `bg-bg` (not Card's default `bg-card`) so it matches the
-          page background exactly — `--card` is lighter than `--bg` in dark
-          mode, which otherwise reads as a boundary even with the border and
-          shadow stripped. */}
+      {/* bg-bg not bg-card: --card is lighter than --bg in dark mode */}
       <Card className="overflow-hidden rounded-b-none rounded-t-3xl border-0 bg-bg shadow-none lg:rounded-2xl">
         {step === "credentials" && (
           <>
-            {/* A bespoke header instead of the shared CardHeader — that one's
-                built for compact in-app panels (small title, divider
-                underneath); a sign-in form reads better as a proper page
-                headline: bigger, bolder, no divider line crowding it. */}
+            {/* Not CardHeader: that suits compact panels, not a page headline */}
             <div className="px-6 pb-2 pt-8 lg:pt-6">
-              <h1 className="text-3xl font-extrabold tracking-tight text-fg lg:text-[2rem]">
+              <h1 className="text-3xl font-extrabold tracking-tight text-fg">
                 Welcome back
               </h1>
               <p className="mt-2 text-base text-fg/60">
@@ -197,9 +186,9 @@ export function LoginCard() {
                 />
 
                 {errorMsg && (
-                  <p className="rounded-lg border border-[hsl(var(--danger)/0.3)] bg-[hsl(var(--danger)/0.08)] px-3 py-2 text-xs text-[hsl(var(--danger))]">
+                  <InlineNotice variant="danger" className="text-xs">
                     {errorMsg}
-                  </p>
+                  </InlineNotice>
                 )}
 
                 <Button
@@ -212,13 +201,6 @@ export function LoginCard() {
                     <ArrowRight className="h-4 w-4" />
                   </span>
                 </Button>
-
-                {/* Public signup is disabled — see App.tsx's commented-out
-                    /register route for why. Nothing routes here today, so
-                    this link isn't shown. SSO is likewise skipped: there's
-                    no SSO backend behind this app, so a "Continue with
-                    company SSO" button (seen in the reference design) would
-                    be decorative rather than functional. */}
 
                 <div className="text-center text-xs text-fg/55">
                   By signing in you agree to the{" "}
@@ -252,9 +234,9 @@ export function LoginCard() {
                   <OtpInput id="otp" value={otp} onChange={setOtp} disabled={isLoadingVerify} autoFocus />
                 </div>
                 {errorMsg && (
-                  <p className="rounded-lg border border-[hsl(var(--danger)/0.3)] bg-[hsl(var(--danger)/0.08)] px-3 py-2 text-xs text-[hsl(var(--danger))]">
+                  <InlineNotice variant="danger" className="text-xs">
                     {errorMsg}
-                  </p>
+                  </InlineNotice>
                 )}
                 <Button type="submit" className="w-full" disabled={isLoadingVerify || otp.length < 6}>
                   {isLoadingVerify ? "Verifying…" : "Verify & Sign in"}
@@ -263,20 +245,19 @@ export function LoginCard() {
                   </span>
                 </Button>
                 <div className="flex items-center justify-between pt-1 text-xs text-fg/55">
-                  <button type="button" onClick={handleBack} className="hover:text-fg transition-colors">
+                  <Button type="button" variant="link" size="inline" className="font-normal text-fg/55 hover:text-fg" onClick={handleBack}>
                     ← Back
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="link"
+                    size="inline"
+                    className="font-normal"
                     onClick={handleResend}
                     disabled={resendCooldown > 0 || isLoadingResend}
-                    className={cn(
-                      "transition-colors",
-                      resendCooldown > 0 || isLoadingResend ? "cursor-not-allowed opacity-40" : "text-accent hover:underline",
-                    )}
                   >
                     {isLoadingResend ? "Sending…" : resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
-                  </button>
+                  </Button>
                 </div>
               </form>
             </CardContent>

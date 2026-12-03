@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { DashboardSectionLabel } from "@/components/dashboard/DashboardSectionLabel";
 import { RecentActivityRow } from "@/components/dashboard/RecentActivityRow";
 import type { ActivityEvent } from "@/types/dashboard";
+import { Button } from "@/components/ui/Button";
 
 function eventHref(event: ActivityEvent) {
   return event.type === "order" ? "/orders" : "/inventory";
@@ -17,14 +18,10 @@ export function RecentActivityCard({ events, loading }: { events: ActivityEvent[
     <Card className="flex h-full flex-col p-3 shadow-card transition-shadow duration-300 hover:shadow-md sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-y-1.5 border-b border-border pb-1.5">
         <DashboardSectionLabel badge="Audit Trail">Recent Activity</DashboardSectionLabel>
-        <button
-          type="button"
-          onClick={() => navigate("/activity-log")}
-          className="flex shrink-0 items-center gap-1 text-xs font-semibold text-accent transition hover:text-accent/80"
-        >
+        <Button type="button" variant="link" size="inline" className="shrink-0" onClick={() => navigate("/activity-log")}>
           View all
           <ChevronRight className="h-3.5 w-3.5" />
-        </button>
+        </Button>
       </div>
 
       <CardContent className="flex-1 space-y-2 px-0 pt-3">

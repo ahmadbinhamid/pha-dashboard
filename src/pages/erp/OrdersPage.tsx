@@ -28,6 +28,7 @@ import { Search, ShoppingCart, Banknote, Clock, CreditCard } from "lucide-react"
 import { MetricGrid } from "@/components/dashboard/MetricGrid";
 import { FilterGroup } from "@/components/shared/FilterGroup";
 import { OrdersEmptyState } from "@/components/orders/OrdersEmptyState";
+import { ListSkeleton } from "@/components/ui/ListSkeleton";
 
 // Order lifecycle, independent of payment status.
 const STATUS_FILTERS: { label: string; value: OrderFulfillmentStatus | "" }[] = [
@@ -250,7 +251,7 @@ export default function OrdersPage() {
         </div>
 
         {isLoading ? (
-          <LoadingSkeleton />
+          <ListSkeleton />
         ) : orders.length === 0 ? (
           <OrdersEmptyState search={search} filtered={activeFilterCount > 0} onClearFilters={clearFilters} />
         ) : (
@@ -354,15 +355,3 @@ export default function OrdersPage() {
   );
 }
 
-function LoadingSkeleton() {
-  return (
-    <div className="divide-y divide-border">
-      {[180, 220, 100, 140, 120, 150].map((w, i) => (
-        <div key={i} className="flex items-center gap-4 px-5 py-3.5">
-          <div className="h-3.5 animate-pulse rounded-xs bg-bg-2" style={{ width: w }} />
-          <div className="ml-auto h-5 w-16 animate-pulse rounded-xs bg-bg-2" />
-        </div>
-      ))}
-    </div>
-  );
-}

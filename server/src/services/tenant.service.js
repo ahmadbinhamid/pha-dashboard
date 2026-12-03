@@ -8,6 +8,7 @@ const { USER_ROLE, USER_STATUS } = require("../constants/user.constants");
 const { seedSystemRoles } = require("./role.service");
 const { addMember } = require("./membership.service");
 const { SYSTEM_ROLE } = require("../constants/access.constants");
+const { TENANT_STATUS } = require("../constants/tenant.constants");
 
 function httpError(message, status) {
   return Object.assign(new Error(message), { status });
@@ -25,6 +26,15 @@ async function findTenantById(id) {
 // Emails are unique per tenant, so joining a tenant resolves it by slug first.
 async function findTenantBySlug(slug) {
   return Tenant.findOne({ slug });
+}
+
+// Guest (no-JWT) routes may only act on an active tenant.
+async function findActiveTenantBySlug(slug) {
+  return Tenant.findOne({ slug, status: TENANT_STATUS.ACTIVE });
+}
+
+async function findActiveTenantById(id) {
+  return Tenant.findOne({ _id: id, status: TENANT_STATUS.ACTIVE });
 }
 
 // Order/invoice prefix (e.g. "PHA-00001"); fixed fallback when no letters.
@@ -97,4 +107,11 @@ async function registerTenantWithAdmin({ company_name, first_name, last_name, em
   }
 }
 
-module.exports = { registerTenantWithAdmin, findTenantsByIds, findTenantById, findTenantBySlug };
+module.exports = {
+  registerTenantWithAdmin,
+  findTenantsByIds,
+  findTenantById,
+  findTenantBySlug,
+  findActiveTenantBySlug,
+  findActiveTenantById,
+};

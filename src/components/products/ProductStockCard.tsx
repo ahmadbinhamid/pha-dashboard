@@ -3,6 +3,7 @@ import { SetStockDialogFull } from "@/components/inventory/SetStockDialog";
 import { MAIN_WAREHOUSE_NAME } from "@/config/locations";
 import { useProductStockRecord } from "@/hooks/useProductStockRecord";
 import type { InventoryRecord } from "@/types/inventory";
+import { Button } from "@/components/ui/Button";
 
 // Edit twin of CreateStockSection: live Main Warehouse count + Set stock.
 export function ProductStockCard({ productId }: { productId: string }) {
@@ -29,9 +30,9 @@ export function ProductStockCard({ productId }: { productId: string }) {
           <span className="text-3xs font-semibold uppercase tracking-wide text-fg/40">In stock</span>
           <div className="flex items-center gap-3">
             <span className="text-sm font-semibold tabular-nums text-fg">{record.stock_count}</span>
-            <button type="button" onClick={() => setTarget(record)} className="text-xs font-medium text-accent hover:underline">
+            <Button type="button" variant="link" size="inline" onClick={() => setTarget(record)}>
               Set stock
-            </button>
+            </Button>
           </div>
         </div>
       </div>

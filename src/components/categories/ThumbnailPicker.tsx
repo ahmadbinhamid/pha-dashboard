@@ -59,14 +59,10 @@ export function ThumbnailPicker({
           {value ? "Replace image" : "Upload image"}
         </Button>
         {value && (
-          <button
-            type="button"
-            className="flex items-center gap-1 text-xs text-fg/50 hover:text-danger"
-            onClick={() => onChange(null)}
-          >
+          <Button type="button" variant="link" size="inline" className="font-normal text-fg/50 hover:text-danger" onClick={() => onChange(null)}>
             <X className="h-3 w-3" />
             Remove
-          </button>
+          </Button>
         )}
       </div>
       <input

@@ -56,7 +56,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           collapsed ? "w-18" : "w-65",
         )}
       >
-        <Sidebar collapsed={collapsed} onToggleCollapse={toggleSidebar} />
+        <Sidebar collapsed={collapsed} />
       </aside>
 
       <div className="print:hidden">

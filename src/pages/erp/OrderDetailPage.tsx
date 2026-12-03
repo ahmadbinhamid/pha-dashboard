@@ -6,7 +6,6 @@ import { Printer, Mail, Pencil, PackageX, Download, ChevronDown, Banknote, Credi
 import { Card, CardHeader, CardContent } from "@/components/ui/Card";
 import { StatCard } from "@/components/ui/StatCard";
 import { OrderPaymentStatusBadge } from "@/components/orders/OrderPaymentStatusBadge";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { Button } from "@/components/ui/Button";
 import { BreadcrumbNav } from "@/components/ui/BreadcrumbNav";
 import {
@@ -36,63 +35,11 @@ import { PERMISSIONS } from "@/config/permissions";
 import { useMyAccess } from "@/hooks/useMyAccess";
 import { formatCurrencyFromCents, formatDateTime, formatOrderNumber, formatRelativeTime } from "@/utils/format";
 import { getTotalPaid, getBalanceDue, getTotalRefunded } from "@/utils/paymentTotals";
-import type { OrderAddress } from "@/types/orders";
 import { MetricGrid } from "@/components/dashboard/MetricGrid";
 import { InlineNotice } from "@/components/ui/InlineNotice";
-
-function AddressBlock({ address }: { address: OrderAddress }) {
-  return (
-    <div className="text-sm text-fg/70">
-      <div>{address.address}</div>
-      <div>
-        {address.suburb} {address.state} {address.postcode}
-      </div>
-    </div>
-  );
-}
-
-function OrderDetailSkeleton() {
-  return (
-    <div className="space-y-5 pb-24">
-      <Skeleton className="h-3 w-32" />
-      <div className="flex items-center justify-between">
-        <div className="space-y-1.5">
-          <Skeleton className="h-6 w-48" />
-          <Skeleton className="h-3 w-32" />
-        </div>
-        <Skeleton className="h-9 w-32" />
-      </div>
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <div className="space-y-5 lg:col-span-2">
-          <div className="rounded-xs border border-border bg-card p-5 space-y-4">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-32 w-full" />
-          </div>
-          <div className="rounded-xs border border-border bg-card p-5 space-y-4">
-            <Skeleton className="h-4 w-40" />
-            <Skeleton className="h-16 w-full" />
-          </div>
-        </div>
-        <div className="rounded-xs border border-border bg-card p-5 space-y-3">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-24 w-full" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function NotFoundState() {
-  return (
-    <div className="py-20 text-center">
-      <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xs border border-border bg-bg-2">
-        <PackageX className="h-8 w-8 text-fg/30" />
-      </div>
-      <p className="font-medium text-fg">Order not found</p>
-      <p className="mt-1 text-sm text-fg/50">This order may have been removed, or the link is incorrect.</p>
-    </div>
-  );
-}
+import { OrderAddressBlock } from "@/components/orders/OrderAddressBlock";
+import { OrderDetailSkeleton } from "@/components/orders/OrderDetailSkeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 export default function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -147,7 +94,14 @@ export default function OrderDetailPage() {
   });
 
   if (isLoading) return <OrderDetailSkeleton />;
-  if (isError || !order) return <NotFoundState />;
+  if (isError || !order) return (
+      <EmptyState
+        icon={PackageX}
+        title="Order not found"
+        description="This order may have been removed, or the link is incorrect."
+        className="py-20"
+      />
+    );
 
   const itemCount = order.items.reduce((sum, i) => sum + i.quantity, 0);
   // Line discounts plus any legacy order-level discount, shown even at $0.
@@ -342,7 +296,7 @@ export default function OrderDetailPage() {
                     {order.delivery_method === "pickup" ? "Collection" : "Shipping Address"}
                   </div>
                   {order.shipping_address ? (
-                    <AddressBlock address={order.shipping_address} />
+                    <OrderAddressBlock address={order.shipping_address} />
                   ) : (
                     <div className="text-sm text-fg/70">Customer will collect this order in-store.</div>
                   )}
@@ -375,7 +329,7 @@ export default function OrderDetailPage() {
                     <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg/45">
                       Billing Address
                     </div>
-                    <AddressBlock address={order.billing_address} />
+                    <OrderAddressBlock address={order.billing_address} />
                   </div>
                 )}
               </CardContent>

@@ -3,17 +3,18 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Building2, CheckCircle2, MailX, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Badge } from "@/components/ui/Badge";
+import { InlineNotice } from "@/components/ui/InlineNotice";
 import { useAuth, useToast } from "@/context";
 import { acceptInvitation, declineInvitation, getInvitationByToken, registerFromInvitation } from "@/lib/api/access";
 import { setToken } from "@/lib/api/client";
+import { InviteShell } from "@/components/auth/InviteShell";
 
-/** Where an invite link lands. Public — the token is the credential; no account signs up here (joining in one step), an existing account signs in then accepts. */
+/** Public invite landing: the token is the credential. */
 export default function InvitePage() {
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
@@ -66,7 +67,7 @@ export default function InvitePage() {
 
   const orgName = invite?.organisation?.company_name || invite?.organisation?.name || "the organisation";
 
-  /** Send them to sign in and back afterwards; /login's GuestRoute redirects an already-authenticated user, so a "wrong account" switch must log out first. LoginCard reads `state.from.pathname` to return here. */
+  // GuestRoute bounces signed-in users, so switching accounts must log out
   const goSignIn = ({ switchAccount }: { switchAccount: boolean }) => {
     if (switchAccount) logout();
     navigate("/login", {
@@ -77,7 +78,7 @@ export default function InvitePage() {
 
   if (!token || isError || (!isLoading && !invite)) {
     return (
-      <Shell>
+      <InviteShell>
         <div className="flex flex-col items-center gap-4 text-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-fg/40">
             <MailX className="h-6 w-6" />
@@ -92,28 +93,28 @@ export default function InvitePage() {
             Go to sign in
           </Button>
         </div>
-      </Shell>
+      </InviteShell>
     );
   }
 
   if (isLoading || !invite) {
     return (
-      <Shell>
+      <InviteShell>
         <div className="space-y-4">
           <Skeleton className="h-14 w-14 rounded-2xl" />
           <Skeleton className="h-6 w-3/4" />
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-10 w-full" />
         </div>
-      </Shell>
+      </InviteShell>
     );
   }
 
-  // Signed in as someone else — the link is bound to one address, so the only options are switch accounts or walk away.
+  // The link is bound to one address, so another account can only switch
   const signedInAsOther = user && user.email?.toLowerCase() !== invite.email.toLowerCase();
 
   return (
-    <Shell>
+    <InviteShell>
       <div className="space-y-6">
         <div className="flex flex-col items-center gap-3 text-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 text-accent">
@@ -130,7 +131,7 @@ export default function InvitePage() {
           </div>
         </div>
 
-        {error ? <p className="rounded-lg bg-danger/10 px-3 py-2 text-center text-sm text-danger">{error}</p> : null}
+        {error ? <InlineNotice variant="danger">{error}</InlineNotice> : null}
 
         {signedInAsOther ? (
           <div className="space-y-3 text-center">
@@ -201,14 +202,7 @@ export default function InvitePage() {
           </form>
         )}
       </div>
-    </Shell>
+    </InviteShell>
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex min-h-dvh items-center justify-center bg-bg p-4">
-      <Card className="w-full max-w-md p-6 sm:p-8">{children}</Card>
-    </div>
-  );
-}

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { QuantityStepper } from "@/components/pos/QuantityStepper";
+import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import { formatCurrencyFromCents } from "@/utils/format";
 import type { RefundableLine } from "@/types/refund";
 
@@ -18,7 +18,7 @@ interface RefundLineItemsSectionProps {
   restockDefault: boolean;
 }
 
-// refund-redesign-spec.md §7: searchable checkbox list of refundable lines; per line, a quantity stepper capped at refundable_quantity and a restock checkbox (defaulted from reason, disabled with a tooltip if no inventory record). Fully-refunded lines show struck through, not hidden.
+// Fully-refunded lines stay visible (struck through) for context
 export function RefundLineItemsSection({ lines, selection, onChange, restockDefault }: RefundLineItemsSectionProps) {
   const [search, setSearch] = useState("");
 

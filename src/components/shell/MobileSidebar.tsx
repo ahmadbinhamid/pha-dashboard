@@ -38,7 +38,7 @@ export function MobileSidebar({ open, onClose }: { open: boolean; onClose: () =>
             {isLoading ? (
               <Skeleton className="h-11 w-11 shrink-0 rounded-xl" />
             ) : (
-              <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl ring-1 ring-[hsl(var(--accent)/0.28)]">
+              <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl ring-1 ring-accent/28">
                 <TenantLogo
                   logoUrl={settings.logoUrl}
                   name={settings.storeName}

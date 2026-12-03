@@ -1,4 +1,4 @@
-import { QuantityStepper } from "@/components/pos/QuantityStepper";
+import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import { useOrderEdit } from "@/hooks/useOrderEdit";
 import { updateOrderItemQuantity } from "@/lib/api/orders";
 import type { OrderItem } from "@/types/orders";

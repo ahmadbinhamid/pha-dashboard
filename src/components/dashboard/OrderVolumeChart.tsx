@@ -5,14 +5,14 @@ import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { DashboardSectionLabel } from "@/components/dashboard/DashboardSectionLabel";
 import { DashboardStatTile } from "@/components/dashboard/DashboardStatTile";
-import { cn } from "@/utils/cn";
 import { formatCurrencyFromCents } from "@/utils/format";
 import type { OrderVolumeMetric, OrderVolumePoint } from "@/types/dashboard";
+import { SegmentedControl, type SegmentedOption } from "@/components/ui/SegmentedControl";
 
-const METRIC_TABS: { key: OrderVolumeMetric; label: string }[] = [
-  { key: "orders", label: "Orders" },
-  { key: "revenueCents", label: "Revenue" },
-  { key: "items", label: "Items" },
+const METRIC_TABS: SegmentedOption<OrderVolumeMetric>[] = [
+  { value: "orders", label: "Orders" },
+  { value: "revenueCents", label: "Revenue" },
+  { value: "items", label: "Items" },
 ];
 
 function formatDateLabel(dateStr: string) {
@@ -75,21 +75,7 @@ export function OrderVolumeChart({ points, loading }: { points: OrderVolumePoint
             Order Volume &amp; Fulfillment
           </DashboardSectionLabel>
         </div>
-        <div className="inline-flex shrink-0 rounded-md border border-border bg-bg-2/40 p-0.5">
-          {METRIC_TABS.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setMetric(tab.key)}
-              className={cn(
-                "rounded-sm px-2.5 py-1 text-2xs font-semibold uppercase tracking-wide transition-colors",
-                metric === tab.key ? "bg-card text-fg shadow-sm" : "text-fg/50 hover:text-fg",
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl size="sm" ariaLabel="Order metric" options={METRIC_TABS} value={metric} onChange={setMetric} className="shrink-0" />
       </div>
 
       <div className="mt-4 h-64 w-full">

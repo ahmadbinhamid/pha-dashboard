@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Minus, Plus } from "lucide-react";
-import { Input } from "@/components/ui/Input";
+import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import { MAIN_WAREHOUSE_NAME } from "@/config/locations";
 import { PERMISSIONS } from "@/config/permissions";
 import { useMyAccess } from "@/hooks/useMyAccess";
@@ -47,31 +46,7 @@ export function CreateStockSection({ entries, onChange }: CreateStockSectionProp
 
       <div className="flex shrink-0 flex-col items-end gap-1">
         <span className="text-3xs font-semibold uppercase tracking-wide text-fg/40">Opening quantity</span>
-        <div className="flex items-center rounded-md border border-border bg-card">
-          <button
-            type="button"
-            onClick={() => setQty(qty - 1)}
-            disabled={qty <= 0}
-            className="flex h-8 w-8 items-center justify-center text-fg/60 transition hover:text-fg disabled:opacity-40"
-          >
-            <Minus className="h-3.5 w-3.5" />
-          </button>
-          <Input
-            type="number"
-            variant="ghost"
-            min={0}
-            value={qty}
-            onChange={(e) => setQty(Number(e.target.value) || 0)}
-            className="h-auto w-14 rounded-none border-0 border-x border-border bg-transparent px-0 text-center text-sm tabular-nums shadow-none hover:bg-transparent focus-visible:border-border focus-visible:shadow-none"
-          />
-          <button
-            type="button"
-            onClick={() => setQty(qty + 1)}
-            className="flex h-8 w-8 items-center justify-center text-fg/60 transition hover:text-fg disabled:opacity-40"
-          >
-            <Plus className="h-3.5 w-3.5" />
-          </button>
-        </div>
+        <QuantityStepper value={qty} onChange={setQty} min={0} editable />
       </div>
     </div>
   );
