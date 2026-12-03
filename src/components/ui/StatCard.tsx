@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
+import { useInStatGroup } from "@/context/statGroup";
 import { cn } from "@/utils/cn";
 
 interface StatCardProps {
@@ -23,13 +24,21 @@ function StatIcon({ icon: Icon, className }: { icon: StatCardProps["icon"]; clas
 
 // Icon + label + value tile. A clickable tile stacks, so text summaries fit.
 export function StatCard({ icon, label, children, aside, onClick, active = false, className }: StatCardProps) {
+  // A cell of MetricGrid's phone panel: stacked, no chrome or icon.
+  const cell = useInStatGroup();
   if (!onClick) {
     return (
-      <div className={cn("flex items-center gap-3 rounded-xl border border-border bg-card p-4", className)}>
-        <StatIcon icon={icon} className="h-10 w-10" />
+      <div
+        className={cn(
+          "flex items-center gap-3 rounded-xl border border-border bg-card p-4",
+          cell && "max-sm:rounded-none max-sm:border-0 max-sm:p-3",
+          className,
+        )}
+      >
+        <StatIcon icon={icon} className={cn("h-10 w-10", cell && "max-sm:hidden")} />
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-medium text-fg/55">{label}</div>
-          <div className="mt-0.5 text-base font-semibold text-fg">{children}</div>
+          <div className={cn("text-xs font-medium text-fg/55", cell && "max-sm:truncate max-sm:text-2xs")}>{label}</div>
+          <div className={cn("mt-0.5 text-base font-semibold text-fg", cell && "max-sm:truncate max-sm:text-sm")}>{children}</div>
         </div>
         {aside ? <div className="shrink-0">{aside}</div> : null}
       </div>

@@ -1,6 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useInStatGroup } from "@/context/statGroup";
 import { cn } from "@/utils/cn";
 
 export type MetricCardTone = "accent" | "danger" | "warn" | "ok";
@@ -45,9 +46,9 @@ export type MetricCardSize = "sm" | "md";
 // md: hero rows (Dashboard); sm: where numbers are context (Activity Log).
 const SIZE_STYLES: Record<MetricCardSize, { card: string; icon: string; value: string; gap: string; footer: string }> = {
   md: {
-    card: "p-3.5 sm:p-5",
-    icon: "h-8 w-8 sm:h-9 sm:w-9",
-    value: "text-lg sm:text-2xl lg:text-3xl",
+    card: "p-5",
+    icon: "h-9 w-9",
+    value: "text-2xl lg:text-3xl",
     gap: "mt-3",
     footer: "mt-3 pt-2.5",
   },
@@ -91,6 +92,8 @@ export function MetricCard({
 }) {
   const toneStyles = TONE_STYLES[tone];
   const sizeStyles = SIZE_STYLES[size];
+  // A cell of MetricGrid's phone panel: no chrome, icon or footer rule.
+  const cell = useInStatGroup();
 
   return (
     <Card
@@ -110,6 +113,7 @@ export function MetricCard({
       className={cn(
         "group relative flex min-w-0 flex-col overflow-hidden transition-all duration-300",
         sizeStyles.card,
+        cell && "max-sm:rounded-none max-sm:border-0 max-sm:p-3 max-sm:shadow-none",
         onClick &&
           cn(
             "cursor-pointer hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
@@ -125,10 +129,18 @@ export function MetricCard({
         aria-hidden="true"
       />
       <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 text-xs font-medium text-fg/55 transition-colors group-hover:text-fg/70">{label}</span>
+        <span
+          className={cn(
+            "min-w-0 text-xs font-medium text-fg/55 transition-colors group-hover:text-fg/70",
+            cell && "max-sm:truncate max-sm:text-2xs",
+          )}
+        >
+          {label}
+        </span>
         <span
           className={cn(
             "flex shrink-0 items-center justify-center rounded-full transition-all duration-300",
+            cell && "max-sm:hidden",
             sizeStyles.icon,
             toneStyles.icon,
             toneStyles.iconHover,
@@ -142,14 +154,17 @@ export function MetricCard({
         <Skeleton className={cn("h-7 w-20", sizeStyles.gap)} />
       ) : (
         // Wraps rather than clipping a long value plus badge.
-        <div className={cn("flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1", sizeStyles.gap)}>
-          <span className={cn("min-w-0 truncate font-bold tracking-tight text-fg tabular-nums", sizeStyles.value)}>
+        <div className={cn("flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1", sizeStyles.gap, cell && "max-sm:mt-1")}>
+          <span
+            className={cn("min-w-0 truncate font-bold tracking-tight text-fg tabular-nums", sizeStyles.value, cell && "max-sm:text-lg")}
+          >
             {value}
           </span>
           {badge ? (
             <span
               className={cn(
                 "shrink-0 whitespace-nowrap rounded-lg px-2 py-0.5 text-xs font-semibold",
+                cell && "max-sm:px-1.5 max-sm:text-2xs",
                 BADGE_TONE[tone],
               )}
             >
@@ -166,6 +181,7 @@ export function MetricCard({
           className={cn(
             "flex items-center justify-between gap-2 border-t border-border text-xs text-fg/50 transition-colors duration-300",
             sizeStyles.footer,
+            cell && "max-sm:mt-0.5 max-sm:border-0 max-sm:pt-0 max-sm:text-2xs",
             toneStyles.caption,
           )}
         >

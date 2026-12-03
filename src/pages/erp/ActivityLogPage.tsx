@@ -128,7 +128,7 @@ export default function ActivityLogPage() {
         description="Every order and inventory change across your store, newest first"
       />
 
-      <MetricGrid columns={3}>
+      <MetricGrid columns={3} phoneColumns={3}>
         <MetricCard
           label="Total Events"
           value={analytics?.totalEvents ?? 0}

@@ -19,6 +19,7 @@ import { queuePrintItem, tagContent } from "@/lib/tags/tagPdf";
 import type { TagContent, TagQueueItem } from "@/types/tags";
 import { PrintTagsModal } from "@/components/tags/PrintTagsModal";
 import { formatRelativeTime } from "@/utils/format";
+import { MetricGrid } from "@/components/dashboard/MetricGrid";
 
 const TABS = [
   "products",
@@ -80,7 +81,7 @@ export default function TagManagerPage() {
         description="Queue, print and track shelf tags for your whole inventory."
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <MetricGrid columns={3} phoneColumns={3}>
         <StatCard icon={Tags} label="Tags to print">
           {pendingTags}
         </StatCard>
@@ -92,7 +93,7 @@ export default function TagManagerPage() {
             ? `${formatRelativeTime(lastPrint.created_at)} · ${lastPrint.total_tags} tags`
             : "Never"}
         </StatCard>
-      </div>
+      </MetricGrid>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>

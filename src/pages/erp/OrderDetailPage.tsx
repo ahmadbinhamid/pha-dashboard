@@ -37,6 +37,8 @@ import { useMyAccess } from "@/hooks/useMyAccess";
 import { formatCurrencyFromCents, formatOrderNumber } from "@/utils/format";
 import { getTotalPaid, getBalanceDue, getTotalRefunded } from "@/utils/paymentTotals";
 import type { OrderAddress } from "@/types/orders";
+import { MetricGrid } from "@/components/dashboard/MetricGrid";
+import { InlineNotice } from "@/components/ui/InlineNotice";
 
 function AddressBlock({ address }: { address: OrderAddress }) {
   return (
@@ -212,7 +214,7 @@ export default function OrderDetailPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <MetricGrid columns={3} phoneColumns={3}>
           <StatCard icon={Banknote} label="Order Total">
             {formatCurrencyFromCents(order.total)}
           </StatCard>
@@ -222,12 +224,12 @@ export default function OrderDetailPage() {
           <StatCard icon={Package} label="Items">
             {itemCount} item{itemCount !== 1 ? "s" : ""}
           </StatCard>
-        </div>
+        </MetricGrid>
 
         {order.has_stock_issue && (
-          <div className="rounded-lg border border-[hsl(var(--warn))]/30 bg-[hsl(var(--warn))]/10 px-4 py-3 text-sm text-[hsl(var(--warn))]">
+          <InlineNotice variant="warn">
             Stock issue — {order.stock_issue_note ?? "insufficient stock was available at the time this order was paid."}
-          </div>
+          </InlineNotice>
         )}
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
