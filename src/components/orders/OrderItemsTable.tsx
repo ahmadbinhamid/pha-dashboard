@@ -4,7 +4,6 @@ import { StickyTableHead, StickyTableCell } from "@/components/ui/StickyTableCol
 import { Badge } from "@/components/ui/Badge";
 import { EditableItemDiscount } from "@/components/orders/EditableItemDiscount";
 import { EditableUnitPrice } from "@/components/orders/EditableUnitPrice";
-import { OrderItemCard } from "@/components/orders/OrderItemCard";
 import { OrderItemDetails } from "@/components/orders/OrderItemDetails";
 import { OrderItemQuantityStepper } from "@/components/orders/OrderItemQuantityStepper";
 import { RemoveOrderItemButton } from "@/components/orders/RemoveOrderItemButton";
@@ -26,22 +25,7 @@ export function OrderItemsTable({ items, orderId, version, editable, canEditDeta
   const [itemColWidth, setItemColWidth] = useState<number | null>(null);
 
   return (
-    <>
-      <ul className="divide-y divide-border/60 sm:hidden">
-        {items.map((item, i) => (
-          <OrderItemCard
-            key={item._id ?? i}
-            item={item}
-            itemIndex={i}
-            orderId={orderId}
-            version={version}
-            editable={editable}
-            canEditDetails={canEditDetails}
-            removable={items.length > 1}
-          />
-        ))}
-      </ul>
-    <div className="hidden max-h-140 overflow-auto sm:block">
+    <div className="max-h-140 overflow-auto">
       <Table className="min-w-140">
         <TableHeader>
           <TableRow>
@@ -115,6 +99,5 @@ export function OrderItemsTable({ items, orderId, version, editable, canEditDeta
         </TableBody>
       </Table>
     </div>
-    </>
   );
 }

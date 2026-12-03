@@ -27,7 +27,6 @@ import type { Order, OrderFulfillmentStatus, OrderPaymentStatus, OrderChannel, O
 import { Search, ShoppingCart, Banknote, Clock, CreditCard } from "lucide-react";
 import { MetricGrid } from "@/components/dashboard/MetricGrid";
 import { FilterGroup } from "@/components/shared/FilterGroup";
-import { OrderListCard } from "@/components/orders/OrderListCard";
 
 // Order lifecycle, independent of payment status.
 const STATUS_FILTERS: { label: string; value: OrderFulfillmentStatus | "" }[] = [
@@ -268,9 +267,7 @@ export default function OrdersPage() {
             {isFetching && !isLoading && <span className="text-xs text-fg/40">Updating…</span>}
           </div>
 
-          <div className="hidden sm:block">
-            <ManageColumns columns={ORDER_COLUMNS} visibility={visibility} onToggle={toggleColumn} />
-          </div>
+          <ManageColumns columns={ORDER_COLUMNS} visibility={visibility} onToggle={toggleColumn} />
         </div>
 
         {isLoading ? (
@@ -278,13 +275,7 @@ export default function OrdersPage() {
         ) : orders.length === 0 ? (
           <EmptyState search={search} />
         ) : (
-          <>
-          <ul className="divide-y divide-border/60 sm:hidden">
-            {orders.map((order) => (
-              <OrderListCard key={order._id} order={order} />
-            ))}
-          </ul>
-          <div className="hidden overflow-x-auto sm:block">
+          <div className="overflow-x-auto">
             <Table className="min-w-200">
               <TableHeader>
                 <TableRow>
@@ -368,7 +359,6 @@ export default function OrdersPage() {
               </TableBody>
             </Table>
           </div>
-          </>
         )}
 
         <Pagination
