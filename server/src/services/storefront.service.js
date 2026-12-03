@@ -8,6 +8,7 @@ const { httpError } = require("../utils/http/httpError");
 const { toUploadUrl } = require("../utils/uploadUrl");
 const { DISCOUNT_STATUS } = require("../constants/discount.constants");
 const signupOffer = require("./signup-offer.service");
+const { getCompanyProfile } = require("./tenant-settings.service");
 
 const ANNOUNCEMENT_FIELDS = [
   "enabled",
@@ -213,11 +214,21 @@ function isInWindow({ starts_at, ends_at }, now = new Date()) {
   return (!starts_at || new Date(starts_at) <= now) && (!ends_at || new Date(ends_at) > now);
 }
 
+/** Business identity safe to publish (invoice header, footer); no bank data. */
+async function publicCompany(tenantId) {
+  const { company_name, abn, phone, email } = await getCompanyProfile(tenantId);
+  return { company_name, abn, phone, email };
+}
+
 /** What the storefront renders: live content only, nothing switched off. */
 async function getPublicStorefront(tenantId) {
-  const { hero_slides, hero_settings, announcement, flash_sale, signup_popup } = await findSettings(tenantId);
+  const [{ hero_slides, hero_settings, announcement, flash_sale, signup_popup }, company] = await Promise.all([
+    findSettings(tenantId),
+    publicCompany(tenantId),
+  ]);
   const showBanner = announcement.enabled && announcement.message && isInWindow(announcement);
   return {
+    company,
     hero_slides: hero_slides.filter((s) => s.active && isInWindow(s)),
     hero_settings,
     announcement: showBanner ? announcement : null,

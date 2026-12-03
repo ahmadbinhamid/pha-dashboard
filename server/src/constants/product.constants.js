@@ -53,10 +53,14 @@ const STOCK_STATUS = Object.freeze({
   OUT_OF_STOCK: "out_of_stock",
 });
 
+// Staff-only product fields, stripped from guest (storefront) responses.
+const PRODUCT_PRIVATE_FIELDS = ["cost_price", "internal_notes", "bay"];
+
 // Display-only; InventorySettings.low_stock_threshold drives restock emails.
 const STOCK_LOW_THRESHOLD = 3;
 
 module.exports = {
+  PRODUCT_PRIVATE_FIELDS,
   PRODUCT_TYPE,
   PRODUCT_STATUS,
   PRODUCT_CONDITION,

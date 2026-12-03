@@ -16,7 +16,8 @@ const locationService = require("./location.service");
 const { getTotalStockForProduct } = inventoryService;
 const { getCompanyProfile } = require("./tenant-settings.service");
 const emailService = require("./email/email.service");
-const { STOCK_STATUS, STOCK_LOW_THRESHOLD } = require("../constants/product.constants");
+const { omit } = require("lodash");
+const { PRODUCT_PRIVATE_FIELDS, STOCK_STATUS, STOCK_LOW_THRESHOLD } = require("../constants/product.constants");
 const { LISTING_STATE } = require("../constants/marketplace.constants");
 const { ADJUSTMENT_TYPE } = require("../constants/inventory.constants");
 
@@ -548,7 +549,13 @@ async function getProductSuggestions(ids) {
     .map((p) => ({ ...p, attachments: withAttachmentUrls(p.attachments) }));
 }
 
+/** Product without staff-only fields, for unauthenticated callers. */
+function toPublicProduct(product) {
+  return omit(product, PRODUCT_PRIVATE_FIELDS);
+}
+
 module.exports = {
+  toPublicProduct,
   cartesian,
   generateNextSku,
   generateVariantsForProduct,

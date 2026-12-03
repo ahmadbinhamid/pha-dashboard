@@ -31,6 +31,8 @@ import OrderDetailPage from "@/pages/erp/OrderDetailPage";
 import CreateOrderPage from "@/pages/erp/CreateOrderPage";
 import PaymentsPage from "@/pages/erp/PaymentsPage";
 import ReportsPage from "@/pages/erp/ReportsPage";
+import HelpCenterPage from "@/pages/erp/HelpCenterPage";
+import HelpArticlePage from "@/pages/erp/HelpArticlePage";
 import ListingCreatePage from "@/pages/erp/ListingCreatePage";
 import ListingEditPage from "@/pages/erp/ListingEditPage";
 import TagManagerPage from "@/pages/erp/TagManagerPage";
@@ -141,6 +143,8 @@ export default function App() {
             <Route path="/listings/:id/edit" element={<RequirePermission permission={PERMISSIONS.listings.update}><ListingEditPage /></RequirePermission>} />
             <Route path="/activity-log" element={<RequirePermission permission={PERMISSIONS.activity.view}><ActivityLogPage /></RequirePermission>} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/help" element={<HelpCenterPage />} />
+            <Route path="/help/:slug" element={<HelpArticlePage />} />
 
             {/* URL-driven settings tabs, pre-redesign URLs redirect to their new tab. */}
             <Route path="/settings" element={<Navigate to="/settings/store" replace />} />

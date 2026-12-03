@@ -92,24 +92,24 @@ export function CampaignSendCard({ campaign, dirty }: CampaignSendCardProps) {
           <div className="flex flex-col gap-2">
             {canStartOneTime ? (
               <>
-                <Button variant="primary" disabled={dirty || !campaign.audience_count} onClick={() => setConfirmSend(true)}>
+                <Button type="button" variant="primary" disabled={dirty || !campaign.audience_count} onClick={() => setConfirmSend(true)}>
                   <Send className="h-4 w-4" />
                   Send now
                 </Button>
-                <Button variant="secondary" disabled={dirty} onClick={() => setScheduleOpen(true)}>
+                <Button type="button" variant="secondary" disabled={dirty} onClick={() => setScheduleOpen(true)}>
                   <CalendarClock className="h-4 w-4" />
                   {status === "scheduled" ? "Change time" : "Schedule"}
                 </Button>
               </>
             ) : null}
             {canActivate ? (
-              <Button variant="primary" disabled={dirty || scheduleMutation.isPending} onClick={() => scheduleMutation.mutate(undefined)}>
+              <Button type="button" variant="primary" disabled={dirty || scheduleMutation.isPending} onClick={() => scheduleMutation.mutate(undefined)}>
                 <Play className="h-4 w-4" />
                 {status === "paused" ? "Resume newsletter" : "Start newsletter"}
               </Button>
             ) : null}
             {pausable ? (
-              <Button variant="secondary" disabled={pauseMutation.isPending} onClick={() => pauseMutation.mutate()}>
+              <Button type="button" variant="secondary" disabled={pauseMutation.isPending} onClick={() => pauseMutation.mutate()}>
                 <Pause className="h-4 w-4" />
                 {recurring ? "Pause newsletter" : "Unschedule"}
               </Button>
@@ -117,7 +117,7 @@ export function CampaignSendCard({ campaign, dirty }: CampaignSendCardProps) {
           </div>
         ) : null}
         {canTest && status !== "sent" ? (
-          <Button variant="ghost" className="w-full" disabled={dirty} onClick={() => setTestOpen(true)}>
+          <Button type="button" variant="ghost" className="w-full" disabled={dirty} onClick={() => setTestOpen(true)}>
             <FlaskConical className="h-4 w-4" />
             Send a test
           </Button>

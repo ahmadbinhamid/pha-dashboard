@@ -15,6 +15,7 @@ import {
   Store,
   Megaphone,
   SearchCheck,
+  LifeBuoy,
 } from "lucide-react";
 import { PERMISSIONS, type Permission } from "@/config/permissions";
 
@@ -45,6 +46,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Channel sync", href: "/channel-sync", icon: (p) => <RefreshCw {...p} />, permission: PERMISSIONS.listings.view },
   { label: "Activity Log", href: "/activity-log", icon: (p) => <History {...p} />, permission: PERMISSIONS.activity.view },
   { label: "Settings", href: "/settings", icon: (p) => <Settings {...p} /> },
+  { label: "Help Centre", href: "/help", icon: (p) => <LifeBuoy {...p} /> },
 ];
 
 // Sidebar layout: hrefs point into NAV_ITEMS, so permissions stay in one place.
