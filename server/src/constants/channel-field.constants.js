@@ -16,7 +16,7 @@ const FIELD_TYPE = Object.freeze({
   CUSTOM: "custom",
 });
 
-// Static options by optionsSource; dynamic ones (eBay policies) are fetched by the UI.
+// Static options by optionsSource; dynamic ones (eBay policies) UI-fetched.
 const STATIC_FIELD_OPTIONS = Object.freeze({
   "ebay.conditions": [
     { value: PRODUCT_CONDITION.NEW, label: "New" },
@@ -34,7 +34,7 @@ const STATIC_FIELD_OPTIONS = Object.freeze({
   "google.productCategories": GOOGLE_AUTO_PARTS_CATEGORIES.map(({ id, name }) => ({ value: id, label: name })),
 });
 
-// Closed sets the server enforces. NOTE: not ebay.conditions (legacy raw eBay enums).
+// NOTE: ebay.conditions not enforced; it holds legacy raw eBay enums.
 const ENFORCED_OPTION_SOURCES = Object.freeze(["ebay.formats", "google.conditions"]);
 
 module.exports = { FIELD_TYPE, STATIC_FIELD_OPTIONS, ENFORCED_OPTION_SOURCES };

@@ -8,8 +8,7 @@ const validate = require("../middlewares/validate");
 const v = require("../validators/vehicle-model.validation");
 const ctrl = require("../controllers/vehicle-model.controller");
 
-// No hard auth requirement, but tenant context still matters: the global catalog is always
-// visible, but a tenant's own custom entries stay scoped to that tenant. Same pattern as product.routes.js.
+// Optional auth: shared catalog is public, tenant entries need tenant context.
 router.use(auth(false), resolveGuestTenant());
 
 router.get("/makes", asyncHandler(ctrl.getMakes));

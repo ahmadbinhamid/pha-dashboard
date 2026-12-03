@@ -1,9 +1,5 @@
 // workers/channel.worker.midflight.test.js
-// Regression guard: while a sync_listing job is ACTIVE, a stock-change fan-out under the same
-// debounced jobId is silently swallowed by Bull, so the active job's push reflects a stale
-// quantity. recoverMidFlightChange fixes this by re-enqueuing after completion if push_seq moved.
-// Uses a real Bull queue (Redis) since this tests Bull's own same-jobId/event-ordering semantics.
-// Run: node --test src/workers/channel.worker.midflight.test.js
+// Re-enqueue after an active job if push_seq moved mid-flight. Needs Redis.
 
 const test = require("node:test");
 const { mock } = require("node:test");
@@ -14,7 +10,7 @@ const marketplaceSync = require("../services/marketplace/sync.service");
 const { enqueueChannelJob } = require("../queues/channel.queue");
 const { attachSyncListingProcessor } = require("./channel.worker");
 
-// Waits `ms` to give a wrongful async side effect a fair chance to show up before asserting it didn't.
+// Gives a wrongful async side effect time to show up before asserting.
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -34,8 +30,7 @@ test("a stock change arriving while a job is active results in a second job that
   mock.method(marketplaceSync, "syncListing", async (id, seq) => {
     appliedSeqs.push(seq);
     if (seq === 1) {
-      // Simulate the race: while job 1 is active, a fan-out call bumps push_seq and enqueues
-      // under the same debounced jobId — confirm it's swallowed before this job completes.
+      // Bull swallows a same-jobId enqueue while job 1 is still active.
       pushSeq = 2;
       const before = await queue.getJobCounts();
       await enqueueChannelJob(platform, "sync_listing", { listingId, seq: 2 });
@@ -88,7 +83,6 @@ test("no re-enqueue when push_seq equals the applied seq", async (t) => {
   await enqueueChannelJob(platform, "sync_listing", { listingId, seq: 7 }, { delay: 0 });
   await firstCompleted;
 
-  // Nothing should happen after this; give a wrongful re-enqueue a chance to show up first.
   await wait(300);
 
   assert.deepEqual(appliedSeqs, [7], "an unchanged push_seq must never trigger a recovery re-enqueue");
@@ -97,8 +91,7 @@ test("no re-enqueue when push_seq equals the applied seq", async (t) => {
 test("a failed job does not trigger a re-enqueue", async (t) => {
   const platform = `test-midflight-failed-${crypto.randomUUID()}`;
   const listingId = `listing-${crypto.randomUUID()}`;
-  // Even though push_seq moved past what this failed job would have applied, a failure must
-  // never trigger recovery — retries/circuit breaker own that instead.
+  // push_seq moved, but retries/breaker own failures, not recovery.
   mockListingPushSeq(() => 99);
 
   const appliedSeqs = [];

@@ -1,6 +1,6 @@
 // models/plugins/softDelete.plugin.js
 
-// Reusable soft-delete plugin: adds deleted_at and hides soft-deleted docs by default
+// Adds deleted_at and hides soft-deleted docs unless `withDeleted` is set.
 module.exports = function softDeletePlugin(schema) {
   schema.add({ deleted_at: { type: Date, default: null } });
 

@@ -1,8 +1,7 @@
 // utils/duplicateKey.js
-// A blanket `err.code === 11000` check throws away which unique index rejected the write;
-// Mongo puts that in keyPattern/keyValue, so a duplicate SKU reports as SKU, not slug.
+// Names the unique field that collided (keyPattern), not a generic 11000.
 
-// Every unique index is compound with the tenant scope, so tenant_id never actually collided.
+// Unique indexes are tenant-compound, so tenant_id is never the collision.
 const SCOPE_KEYS = new Set(["tenant_id"]);
 
 function duplicateKeyField(err) {
@@ -11,7 +10,7 @@ function duplicateKeyField(err) {
   return fields[0] || null;
 }
 
-// Returns null for anything that isn't a duplicate-key error, usable as both test and message.
+// Null for non-duplicate errors, so it doubles as test and message.
 function duplicateKeyMessage(err, entity, labels = {}) {
   const field = duplicateKeyField(err);
   if (!field) return null;

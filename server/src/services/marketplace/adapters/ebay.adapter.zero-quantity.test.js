@@ -1,5 +1,5 @@
 // services/marketplace/adapters/ebay.adapter.zero-quantity.test.js
-// A stock correction to 0 must reach eBay (it used to be skipped). No Mongo.
+// A stock correction to 0 must still reach eBay. No Mongo.
 
 const test = require("node:test");
 const { mock } = require("node:test");

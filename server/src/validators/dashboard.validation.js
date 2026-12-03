@@ -5,8 +5,7 @@ const Joi = require("joi");
 const getOrderVolume = {
   query: Joi.object({
     days: Joi.number().integer().min(1).max(90).default(7),
-    // Custom range, an alternative to `days`. .and() requires either both or neither;
-    // to >= from stops an inverted range from producing an empty bucket series.
+    // to >= from: an inverted range would yield an empty bucket series.
     from: Joi.date().iso(),
     to: Joi.date().iso().min(Joi.ref("from")),
   }).and("from", "to"),

@@ -13,7 +13,7 @@ exports.listRoles = async (req, res) => {
   }
 };
 
-/** The permission catalogue the matrix in Settings renders from, served not duplicated. */
+/** Permission catalogue for the Settings matrix, so the FE needn't copy it */
 exports.listPermissions = async (req, res) => {
   try {
     return success(res, PERMISSION_GROUPS);

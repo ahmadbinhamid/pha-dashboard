@@ -1,4 +1,4 @@
-// Thin HTTP layer for the Google OAuth connect flow; DB/API work lives in services/google/*.
+// Thin HTTP layer for Google OAuth connect; DB/API work is in services/google.
 
 const oauthService = require("../services/google/google.oauth.service");
 const channelService = require("../services/marketplace/channel.service");
@@ -6,7 +6,7 @@ const { logger } = require("../loaders/logging");
 const config = require("../config");
 const { success, badRequest, systemfailure } = require("../utils/http/response");
 
-// Returns Google's OAuth consent URL; blocks tenants without a verified storefront domain, which Merchant Center requires.
+// Merchant Center requires a verified storefront domain, so gate on it first.
 exports.getConnectUrl = async (req, res) => {
   try {
     const storefrontCheck = await channelService.checkStorefrontRequirement(req.tenantId, "google");
@@ -19,10 +19,10 @@ exports.getConnectUrl = async (req, res) => {
   }
 };
 
-// Public OAuth redirect target; trust comes from the signed `state`, not a JWT. Exchanges the code and saves a PENDING connection.
+// Public OAuth redirect target: trust comes from the signed `state`, not a JWT.
 exports.oauthCallback = async (req, res) => {
   const dashboardUrl = config.emailBrand.clientUrl;
-  // Redirects to /settings/google specifically — bare /settings drops the query string before GoogleConnectCard sees it.
+  // Bare /settings drops the query string before GoogleConnectCard sees it.
   const redirect = (params) => res.redirect(`${dashboardUrl}/settings/google?${new URLSearchParams(params).toString()}`);
 
   try {
@@ -35,7 +35,7 @@ exports.oauthCallback = async (req, res) => {
 
     return redirect({ google_connect: "choose_account" });
   } catch (err) {
-    // err.cause holds Node fetch's real network failure reason (DNS/timeout/TLS), else it just logs as generic "fetch failed".
+    // err.cause has fetch's real network failure (DNS/timeout/TLS).
     logger.error("[google.controller] oauthCallback error", {
       error: err.message,
       cause: err.cause ? String(err.cause) : undefined,
@@ -45,7 +45,7 @@ exports.oauthCallback = async (req, res) => {
   }
 };
 
-// Populates the account-picker dropdown; never hard-fails — returns listSupported: false so the frontend can fall back to manual entry.
+// Never hard-fails: listSupported=false lets the UI fall back to manual entry.
 exports.getAccounts = async (req, res) => {
   try {
     const accounts = await oauthService.listAccessibleAccounts(req.tenantId);
@@ -60,7 +60,7 @@ exports.getAccounts = async (req, res) => {
   }
 };
 
-// Finishes connect once the tenant picks/types a Merchant Center account; feedLabel/contentLanguage default server-side too.
+// Finishes connect once the tenant picks or types a Merchant Center account.
 exports.completeConnect = async (req, res) => {
   try {
     const { merchantId, targetCountry } = req.body;
@@ -69,7 +69,7 @@ exports.completeConnect = async (req, res) => {
     const feedLabel = req.body.feedLabel || targetCountry;
     const contentLanguage = req.body.contentLanguage || "en";
 
-    // Re-verifies which accounts this token can reach, rejecting a mismatched merchantId before ensureDataSource, when possible.
+    // Best-effort: reject a mismatched merchantId before ensureDataSource.
     let verifiedAccountIds;
     try {
       const accounts = await oauthService.listAccessibleAccounts(req.tenantId);
@@ -91,13 +91,13 @@ exports.completeConnect = async (req, res) => {
       return badRequest(res, "No pending Google OAuth session found for this tenant — start the connect flow again.");
     }
 
-    // Kicks off the tenant's first full-catalogue sync now that the data source is ready.
+    // Kick off the first full-catalogue sync now the data source is ready.
     try {
       const { enqueueChannelJob } = require("../queues/channel.queue");
-      // Longer timeout than the queue's 60s default since a full sync runs much longer than a single push.
+      // A full sync far outlasts the queue's 60s default timeout.
       await enqueueChannelJob("google", "sync_batch", { tenantId: String(req.tenantId) }, { timeout: 30 * 60_000 });
     } catch (err) {
-      // A queue enqueue failure shouldn't turn an already-saved connection into an error response.
+      // An enqueue failure must not turn a saved connection into an error.
       logger.warn("[google.controller] failed to enqueue initial sync_batch after connect", {
         tenantId: String(req.tenantId),
         error: err.message,
@@ -107,7 +107,7 @@ exports.completeConnect = async (req, res) => {
     logger.info("[google.controller] Tenant finished connecting via OAuth", { tenantId: String(req.tenantId) });
     return success(res, { connected: true });
   } catch (err) {
-    // Surfaces known err.code values as a `reason` field so the frontend shows its existing friendly copy; badRequest() has no such slot.
+    // badRequest() has no `reason` slot; the frontend maps reason to its copy.
     const KNOWN_REASONS = {
       GCP_REGISTRATION_PENDING: "registration_pending",
       GCP_REGISTRATION_CONFLICT: "registration_conflict",

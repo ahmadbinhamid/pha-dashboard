@@ -20,8 +20,7 @@ async function ensureUniqueSlug(Model, baseSlug, excludeId = null, tenantId = nu
     if (excludeId) query._id = { $ne: excludeId };
     if (tenantId) query.tenant_id = tenantId;
 
-    // withDeleted: the unique index covers soft-deleted docs too, so a slug one holds is
-    // genuinely taken even though the default filter hides it, or the retry below never converges.
+    // withDeleted: the unique index also covers soft-deleted docs.
     const exists = await Model.findOne(query).setOptions({ withDeleted: true });
     if (!exists) return slug;
 
@@ -30,8 +29,7 @@ async function ensureUniqueSlug(Model, baseSlug, excludeId = null, tenantId = nu
   }
 }
 
-// check-then-insert isn't atomic, so two near-simultaneous creates can both pass the check
-// before either commits; retry the whole cycle on a genuine conflict so the loser converges.
+// Check-then-insert isn't atomic; retry so a racing loser converges.
 async function createWithUniqueSlug(Model, baseSlug, buildDoc, { maxAttempts = 5, tenantId = null } = {}) {
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const slug = await ensureUniqueSlug(Model, baseSlug, null, tenantId);
@@ -44,8 +42,7 @@ async function createWithUniqueSlug(Model, baseSlug, buildDoc, { maxAttempts = 5
   }
 }
 
-// Same race as createWithUniqueSlug, but for renaming an existing document; retries the
-// slug-then-save cycle instead of surfacing a confusing "slug already exists" error.
+// Same check-then-save race as createWithUniqueSlug, for renames.
 async function saveWithUniqueSlug(doc, Model, baseSlug, excludeId, { maxAttempts = 5, tenantId = null } = {}) {
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     doc.slug = await ensureUniqueSlug(Model, baseSlug, excludeId, tenantId);

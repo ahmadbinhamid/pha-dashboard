@@ -1,11 +1,10 @@
 // services/ebay/ebay.policies.service.js
-// eBay Sell Account API — business policies (fulfillment/payment/return), tenant-scoped via sell.account OAuth scope.
-// Reference: https://developer.ebay.com/api-docs/sell/account/resources/
+// eBay Sell Account business policies (fulfillment/payment/return) per tenant.
 
 const { getAccessToken, ebayHeaders, apiBaseUrlFor } = require("./ebay.api.service");
 const { logger } = require("../../loaders/logging");
 
-const TTL_MS = 10 * 60 * 1000; // 10 minutes
+const TTL_MS = 10 * 60 * 1000;
 const _cache = new Map(); // tenantId -> { data, expiry }
 
 async function fetchPolicies(token, settings, resource, listKey, idKey) {

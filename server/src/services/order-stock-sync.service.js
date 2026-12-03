@@ -1,8 +1,5 @@
 // services/order-stock-sync.service.js
-// Keeps local inventory and eBay's listed quantity in sync on payment success (deduct) or
-// refund/cancellation (restock), shared by stripe.webhook.service.js and stripe.refund.service.js.
-// Does not enqueue its own eBay push — reads adjustStockForSku's marketplaceResults instead of
-// making a second, separately-fenced push.
+// Deducts/restocks stock on payment or refund; reuses adjustStockForSku's push.
 
 const { adjustStockForSku, resolveSkuToIds, fanOutMarketplaceInventory } = require("./inventory.service");
 const { logger } = require("../loaders/logging");
@@ -11,7 +8,7 @@ const { formatOrderNumber } = require("../utils/orderNumberFormat");
 
 const DIRECTION = { DEDUCT: "deduct", RESTOCK: "restock" };
 
-// Derives ebay_sync_status/ebay_sync_error from a fanOutMarketplaceInventory result.
+// Maps fanOutMarketplaceInventory results to ebay_sync_status/error.
 function statusFromMarketplaceResults(marketplaceResults) {
   if (!marketplaceResults || marketplaceResults.length === 0) {
     return { ebay_sync_status: "not_applicable", ebay_sync_error: null };
@@ -23,21 +20,15 @@ function statusFromMarketplaceResults(marketplaceResults) {
   return { ebay_sync_status: "pending", ebay_sync_error: null };
 }
 
-// Mutates each order.items[i] in the default (lines: null) mode only — caller saves the order.
-// Returns whether any line couldn't be fully covered locally, so the caller can flag the order.
-// `lines` (an array of {order_item_id, sku, quantity}) lets a refund restock only specific items
-// at partial quantities; when given, results come back per-line in `lineResults` instead of
-// being written onto order.items[i].ebay_sync_status, since a second partial refund on the
-// same line would otherwise overwrite the first one's sync trail.
+// Mutates order.items (caller saves) unless `lines` restocks a partial refund.
 async function syncOrderStock(order, direction, { reasonPrefix, saleType, refundType, lines = null, refundId = null } = {}) {
   let hasShortfall = false;
   const notes = [];
   const lineResults = [];
-  const partial = lines !== null;
+  const partial = lines !== null; // per-line: a 2nd partial refund keeps the 1st's trail
   const iterable = partial ? lines : order.items;
 
   for (const entry of iterable) {
-    // Normalize the two shapes (partial restock vs full order.items[i] subdocument).
     const sku = partial ? entry.sku : entry.sku;
     const quantity = partial ? entry.quantity : entry.quantity;
     const orderItemId = partial ? entry.order_item_id : null;
@@ -67,7 +58,7 @@ async function syncOrderStock(order, direction, { reasonPrefix, saleType, refund
     });
 
     if (!result) {
-      // No inventory record for this SKU — flag for manual attention rather than silently skipping.
+      // No inventory record: flag for manual attention, don't skip silently.
       hasShortfall = true;
       notes.push(`No inventory record found for SKU ${sku}`);
       if (!partial) entry.ebay_sync_status = "not_applicable";
@@ -98,9 +89,7 @@ async function syncOrderStock(order, direction, { reasonPrefix, saleType, refund
   return { hasShortfall, note: notes.join("; ") || null, lineResults };
 }
 
-// POST /refunds/:id/retry-restock. Deliberately not another syncOrderStock call — the local
-// stock adjustment already succeeded, so re-running it would double-deduct/restock. Just
-// (re-)queues the push directly; sync_listing resolves quantity fresh from the DB at job-run time.
+// Push only: re-running syncOrderStock would double-adjust local stock.
 async function retryEbayPushForSku(sku, tenantId) {
   const ids = await resolveSkuToIds(sku, tenantId);
   if (!ids) {

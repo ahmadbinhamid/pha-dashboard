@@ -3,7 +3,6 @@
 const Joi = require("joi");
 const { badRequest } = require("../utils/http/response");
 
-// Usage: validate({ body: Joi.object(...), params: Joi.object(...), query: Joi.object(...) })
 module.exports = (schemas = {}, options = {}) => {
   const compiled = {
     body: schemas.body || null,
@@ -37,9 +36,7 @@ module.exports = (schemas = {}, options = {}) => {
       if (value.body) req.body = value.body;
       if (value.params) req.params = value.params;
       if (value.query) {
-        // Express 5's req.query is a getter-only accessor, so a plain assignment silently
-        // no-ops and Joi's coercion (e.g. year: Joi.number()) never took effect. Redefine the
-        // property to replace the getter with a real data property.
+        // Express 5 req.query is getter-only; assigning silently drops Joi coercion
         Object.defineProperty(req, "query", {
           value: value.query,
           writable: true,

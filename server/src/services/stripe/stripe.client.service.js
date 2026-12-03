@@ -1,11 +1,10 @@
 // services/stripe/stripe.client.service.js
-// BYOK: turns a secret key into a pinned-API-version Stripe SDK instance. No DB access, so
-// stripe.keys.service.js can depend on it for key validation without a circular require.
+// BYOK Stripe client factory; no DB access, avoiding a circular require.
 
 const Stripe = require("stripe");
 const { STRIPE_API_VERSION } = require("../../constants/stripe.constants");
 
-// Keyed by tenantId. Cleared on a new secret key save so a revoked/rotated key is never cached.
+// Rebuilt on key change so a revoked/rotated key is never reused.
 const _clientCache = new Map(); // tenantId -> { client, secretKey }
 
 function buildStripeClient(secretKey) {
@@ -17,7 +16,6 @@ function buildStripeClient(secretKey) {
   return new Stripe(secretKey, { apiVersion: STRIPE_API_VERSION });
 }
 
-// Reuses a cached instance only if the secret key hasn't changed since it was built.
 function getStripeClientForTenant(tenantId, secretKey) {
   const key = String(tenantId);
   const cached = _clientCache.get(key);

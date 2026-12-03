@@ -1,5 +1,5 @@
 // services/marketplace/adapters/google.adapter.pure.test.js
-// Google adapter as a pure translator: pre-hydrated data in, API call out. No Mongo.
+// Google adapter as a pure translator: data in, API call out. No Mongo.
 
 const test = require("node:test");
 const { mock, beforeEach } = require("node:test");

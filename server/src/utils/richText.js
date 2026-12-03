@@ -1,6 +1,5 @@
-// Server-side mirror of src/utils/richText.ts. Policy fields are authored as HTML; pdfkit
-// paints strings, so HTML is parsed into styled runs invoicePdf.js draws with font switches.
-// Keep both files in step: same block handling, list markers, and plain-text fallback.
+// utils/richText.js
+// Mirror of src/utils/richText.ts (keep in step): HTML to pdfkit runs.
 
 const HTML_ENTITIES = {
   amp: "&",
@@ -54,14 +53,13 @@ function richTextToBlocks(value) {
 
   const blocks = [];
   let runs = [];
-  // Counters, not booleans: <strong>a <em>b</em> c</strong> stays bold after the inner tag closes.
+  // Counters, not booleans, so nested <strong> stays bold after inner close.
   let bold = 0;
   let italic = 0;
   let heading = 0;
-  // Open <ul>/<ol> elements, so a nested list doesn't disturb its parent's count.
+  // Stack so a nested list doesn't disturb its parent's count.
   const lists = [];
-  // Set by <li>, consumed by the first block with text — must survive the inner <p> opening
-  // the editor writes as <li><p>…</p></li>, which an eager reset got wrong.
+  // Must survive the inner <p> of the editor's <li><p>...</p></li> output.
   let pendingMarker = null;
 
   const endBlock = () => {
@@ -69,7 +67,7 @@ function richTextToBlocks(value) {
     runs = [];
     if (!normalized.length) return;
     blocks.push({ marker: pendingMarker, runs: normalized });
-    // Only the first line of a list item is marked; a second paragraph continues unmarked.
+    // Only an item's first line is marked; later paragraphs continue unmarked.
     pendingMarker = null;
   };
 

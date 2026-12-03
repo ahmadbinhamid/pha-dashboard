@@ -1,5 +1,5 @@
 // models/CategoryMapping.js
-// Tenant's default channel category per product category (taxonomies can't be derived).
+// Tenant's channel category per product category (taxonomies can't be derived)
 
 const { Schema, model } = require("mongoose");
 const { buildSchema } = require("./base.model");

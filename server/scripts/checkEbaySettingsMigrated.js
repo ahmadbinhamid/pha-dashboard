@@ -1,5 +1,4 @@
-// Read-only: tenants with EbaySettings but no eBay ChannelConnection (exit 2 if any).
-// Usage: [--tenant=<id>] [--dry-run (no-op)]
+// Read-only: tenants with EbaySettings but no eBay connection; exit 2 if any.
 
 const { listUnmigratedLegacyTenants } = require("../src/services/ebay/ebay.settings.service");
 

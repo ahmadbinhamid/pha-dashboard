@@ -1,6 +1,6 @@
 // middlewares/pagination.js
 
-/** Pagination middleware: reads page/limit from query, bounds them, attaches req.pagination. */
+/** Bounds page/limit from the query and attaches req.pagination. */
 module.exports = function pagination(options = {}) {
   const defaultLimit = Number.isInteger(options.defaultLimit)
     ? options.defaultLimit

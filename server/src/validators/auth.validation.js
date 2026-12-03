@@ -36,13 +36,12 @@ const register = {
     email: Joi.string().trim().lowercase().email().required(),
     password: Joi.string().min(6).max(128).required(),
     role: Joi.string().valid("user", "admin").default("user"),
-    // Which tenant this staff account joins, required since every User is tenant-scoped.
+    // Required: every User is tenant-scoped.
     tenant_slug: Joi.string().trim().lowercase().required(),
   }),
 };
 
-// Self-service signup: creates a brand new tenant, unlike `register` above. No tenant_slug
-// here since there isn't one yet; registerTenantWithAdmin derives it from company_name.
+// Self-signup creates a new tenant; its slug is derived from company_name.
 const registerTenant = {
   body: Joi.object({
     company_name: Joi.string().trim().min(2).max(100).required(),

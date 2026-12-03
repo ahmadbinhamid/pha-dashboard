@@ -1,8 +1,5 @@
 // services/google/google.environment-invariants.test.js
-// Adapted from ebay.environment-invariants.test.js: Google has no sandbox/production URL split,
-// but the same class of bug applies — a tenant-scoped credential must never be cached in a
-// module-level variable. Statically verifies every token is a function parameter or Map-keyed.
-// Run: node --test src/services/google/google.environment-invariants.test.js
+// No module-level token cache: tenant creds must be params or Map-keyed.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -15,8 +12,7 @@ const FILES = [
   path.join(__dirname, "google.oauth.service.js"),
 ];
 
-// Matches only `let`, not `const` — fixed config values like TOKEN_ENDPOINT legitimately have
-// token-adjacent names, but a `let` is the shape a mutable single-tenant cache slot would take.
+// `let` only: consts like TOKEN_ENDPOINT are fixed config, not cache slots.
 const MODULE_LEVEL_MUTABLE_TOKEN_RE = /^\s*let\s+(_?\w*[Tt]oken\w*)\s*=/gm;
 
 for (const file of FILES) {

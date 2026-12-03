@@ -1,6 +1,5 @@
 // services/ebay/ebay.api.condition.test.js
-// Regression guard: "USED" maps to USED_EXCELLENT not USED_GOOD (a media grade), and falsy condition throws.
-// Pure function, no Mongo/Redis/network. Run: node --test src/services/ebay/ebay.api.condition.test.js
+// "USED" maps to USED_EXCELLENT (USED_GOOD is a media grade); falsy throws.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -1,6 +1,5 @@
 // models/Notification.js
-// One document per (event, recipient), not a shared doc with a recipients array, so per-user
-// read state is a plain field.
+// One doc per (event, recipient), so per-user read state is a plain field.
 
 const { model, Schema } = require("mongoose");
 const { buildSchema } = require("./base.model");
@@ -8,7 +7,6 @@ const { buildSchema } = require("./base.model");
 const notificationSchema = buildSchema({
   tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", required: true, index: true },
   user_id: { type: Schema.Types.ObjectId, ref: "User", required: true },
-  // "order.new" today; other event types can reuse this same shape later without a schema change.
   type: { type: String, required: true },
   title: { type: String, required: true },
   message: { type: String, required: true },

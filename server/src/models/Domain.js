@@ -1,6 +1,5 @@
 // models/Domain.js
-//
-// Tenant's custom hostname, verified via DNS TXT (domain.service.js); used for CORS now (app.js), and later Stripe Payment Method Domain registration. Modeled on flowpos-backend's tenant_domain/DomainService.
+// Tenant's custom hostname, DNS TXT-verified; used for the CORS allowlist.
 
 const { model, Schema } = require("mongoose");
 const crypto = require("crypto");
@@ -9,16 +8,16 @@ const { DOMAIN_STATUS } = require("../constants/domain.constants");
 
 const domainSchema = buildSchema({
   tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", required: true, index: true },
-  // Globally unique hostname (lowercased); enforced via partial index below (not unique:true) so a soft-deleted hostname can be re-registered — same gotcha as MarketplaceListing's external_listing_id index.
+  // Unique via partial index, not unique:true, so soft-deleted names re-register
   hostname: { type: String, required: true, trim: true, lowercase: true },
   status: {
     type: String,
     enum: Object.values(DOMAIN_STATUS),
     default: DOMAIN_STATUS.PENDING,
   },
-  // Only one default per tenant, enforced in domain.service.js (unset old, set new) rather than at schema level.
+  // One default per tenant, enforced in domain.service.js, not the schema.
   is_default: { type: Boolean, default: false },
-  // Secret published as a DNS TXT record at _pha-verify.<hostname> to prove ownership; see domain.service.js#getVerificationRecordName.
+  // Published as a TXT record at _pha-verify.<hostname> to prove ownership.
   verification_token: { type: String, required: true },
   verified_at: { type: Date, default: null },
 });

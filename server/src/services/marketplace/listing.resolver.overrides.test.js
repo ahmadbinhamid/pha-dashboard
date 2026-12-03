@@ -1,5 +1,5 @@
 // services/marketplace/listing.resolver.overrides.test.js
-// Empty overrides fall through to the product/variant value; set ones win. No Mongo.
+// Empty overrides fall back to the product/variant value; set ones win. No I/O.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");

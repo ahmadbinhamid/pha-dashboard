@@ -1,7 +1,5 @@
 // services/marketplace/adapters/google.adapter.contract.test.js
-// Verifies the Google adapter conforms to registry.js's contract and exercises its pure,
-// no-I/O building blocks directly, without Mongo/Redis/network.
-// Run: node --test src/services/marketplace/adapters/google.adapter.contract.test.js
+// Google adapter's registry contract and pure helpers; no Mongo/Redis/network.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");

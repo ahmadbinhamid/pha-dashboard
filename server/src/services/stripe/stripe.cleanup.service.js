@@ -1,5 +1,5 @@
 // services/stripe/stripe.cleanup.service.js
-// Cancels orders that were created but never paid. Run hourly by the stripe worker's repeatable job.
+// Cancels storefront orders that were created but never paid.
 
 const Order = require("../../models/Order");
 const Payment = require("../../models/Payment");
@@ -16,8 +16,7 @@ async function cleanupAbandonedOrders() {
   const orders = await Order.find({
     status: ORDER_STATUS.PENDING_PAYMENT,
     created_at: { $lt: cutoff },
-    // Only storefront orders go through Stripe checkout — a manual/eBay order at pending_payment
-    // is a staff decision, not an abandoned session, and was getting silently re-cancelled. Found live.
+    // Manual/eBay pending_payment is a staff decision, not an abandoned checkout.
     channel: ORDER_CHANNEL.STOREFRONT,
   });
 
@@ -28,7 +27,7 @@ async function cleanupAbandonedOrders() {
     return summary;
   }
 
-  // Cached per run, since many abandoned orders typically belong to the same handful of tenants.
+  // Per-run cache: abandoned orders cluster in a handful of tenants.
   const clientCache = new Map();
   async function getStripeClientCached(tenantId) {
     const key = String(tenantId);
@@ -41,7 +40,7 @@ async function cleanupAbandonedOrders() {
       const payment = await Payment.findOne({ order: order._id }).sort({ created_at: -1 });
 
       if (payment && payment.status === PAYMENT_STATUS.SUCCEEDED) {
-        // A webhook landed but the order's own update never completed — never cancel a paid order.
+        // Webhook landed but order update didn't; never cancel a paid order.
         if (!payment.order_effects_applied_at) {
           logger.warn(
             `[stripe.cleanup] order ${order.order_number}: payment succeeded but order/stock effects were never completed — needs manual check (retry should self-heal via a future webhook redelivery, but Stripe's retry window is finite)`,
@@ -59,13 +58,13 @@ async function cleanupAbandonedOrders() {
           intentStatus = cancelled.status;
         } catch (err) {
           if (err.code !== "payment_intent_unexpected_state") throw err;
-          // Fetch the real status rather than guessing, since succeeded vs. canceled need opposite handling.
+          // Fetch real status: succeeded vs. canceled need opposite handling.
           const intent = await stripe.paymentIntents.retrieve(payment.stripe_payment_intent_id);
           intentStatus = intent.status;
         }
 
         if (intentStatus === "succeeded") {
-          // The charge went through but our local Payment record never caught up (missed webhook).
+          // Charged, but a missed webhook left the local Payment unpaid.
           logger.error(
             `[stripe.cleanup] order ${order.order_number} has a succeeded PaymentIntent but local records show it unpaid — skipping cancellation, needs manual reconciliation.`,
           );
@@ -76,7 +75,7 @@ async function cleanupAbandonedOrders() {
       }
 
       order.status = ORDER_STATUS.CANCELLED;
-      // Keeps the split fulfillment_status field in sync (see order.service.js#sendOrderNotification).
+      // Keep the split fulfillment_status in sync with status.
       order.fulfillment_status = ORDER_FULFILLMENT_STATUS.CANCELLED;
       await order.save();
       summary.cancelled += 1;

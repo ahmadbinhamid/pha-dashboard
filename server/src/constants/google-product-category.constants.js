@@ -1,5 +1,5 @@
 // constants/google-product-category.constants.js
-// Auto-parts subset of Google's taxonomy (2021-09-21); first keyword match wins.
+// Auto-parts subset of Google taxonomy (2021-09-21); first keyword match wins.
 
 const GOOGLE_AUTO_PARTS_CATEGORIES = Object.freeze([
   { id: "5613", name: "Vehicles & Parts > Vehicle Parts & Accessories", keywords: [] },

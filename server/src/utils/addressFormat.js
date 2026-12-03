@@ -1,6 +1,6 @@
 // utils/addressFormat.js
 
-// Strips eBay's internal "ebay:<code>, " address prefix; no-op elsewhere, safe to call unconditionally.
+// Strips eBay's "ebay:<code>, " prefix; no-op otherwise, safe everywhere.
 function stripEbayAddressPrefix(address) {
   return String(address || "").replace(/^ebay:[^,]*,\s*/i, "");
 }

@@ -1,6 +1,6 @@
 // utils/currency.js
 
-// Formats integer cents (GST-inclusive AU convention) for human-facing strings; never interpolate raw cents.
+// Integer GST-inclusive cents to display text; never interpolate raw cents.
 function formatCentsAsDollars(cents) {
   return `A$${(cents / 100).toFixed(2)}`;
 }

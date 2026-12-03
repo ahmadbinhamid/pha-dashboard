@@ -1,5 +1,5 @@
 // services/ebay/ebay.webhook.service.js
-// Multi-tenant: each tenant's own ?wt= token (see ebay.routes.js) resolves the tenant before these functions run.
+// Each tenant's own ?wt= token (ebay.routes.js) resolves the tenant upstream.
 
 const crypto = require("crypto");
 const { getAppToken, apiBaseUrlFor } = require("./ebay.api.service");
@@ -35,8 +35,7 @@ function verifySignature(rawBody, signatureHeader, verificationToken) {
   }
 }
 
-// True if this (orderId, sku, action) is new; false if already claimed (poller race or duplicate
-// delivery). Keyed per-SKU, not per-order, since eBay sends one notification per line item.
+// Per-SKU claim (eBay notifies per line item); false if already claimed.
 async function claimEvent(orderId, sku, action, quantity) {
   try {
     await ChannelProcessedEvent.create({
@@ -63,8 +62,7 @@ async function processNotification(payload, tenant) {
     return { processed: false };
   }
 
-  // Must use eBay's actual orderId, never notificationId (unique per-delivery, not per-order) —
-  // falling back to it let a retried webhook double-deduct stock. Found in the Aug 2026 sync-loop bug.
+  // Never use notificationId: it's per delivery, so a retry would double-deduct.
   const orderId = data.orderId;
 
   if (topic === "ORDER.LINE_ITEMS_CREATED") {
@@ -116,8 +114,7 @@ async function processNotification(payload, tenant) {
 
       await adjustStockBySku(sku, qty, tenant._id);
 
-      // eBay never retries this webhook (we 200 before processNotification runs), so catch here —
-      // the stock correction above already committed and is the critical side effect.
+      // We 200 before processing so eBay won't retry; the restock is committed.
       const localStatus = status === "CANCELLED" ? ORDER_STATUS.CANCELLED : ORDER_STATUS.REFUNDED;
       try {
         await updateEbayOrderStatus(orderId, { sku, quantity: qty, status: localStatus }, tenant._id);

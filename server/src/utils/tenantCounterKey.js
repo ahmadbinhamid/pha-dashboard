@@ -1,6 +1,5 @@
 // utils/tenantCounterKey.js
-//
-// Normalizes tenantId (null vs undefined) to one stable Counter key; avoided a prod numbering-collision bug.
+// Null and undefined tenantId share one Counter key to avoid split sequences.
 function tenantCounterKey(tenantId, name) {
   return `${tenantId ?? "none"}:${name}`;
 }

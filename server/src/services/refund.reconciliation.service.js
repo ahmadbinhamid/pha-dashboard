@@ -1,8 +1,5 @@
 // services/refund.reconciliation.service.js
-// refund.service.js#getReservingRefunds stops counting a stale PENDING/PROCESSING refund as a
-// reservation, but doesn't resolve it — this hourly sweep does. Two stuck states: "pending" is
-// resumed via settleRefund again (safe to call twice); "processing" asks Stripe for the real
-// state and runs it through the same handlers a webhook delivery would use.
+// Hourly sweep resolving stale PENDING/PROCESSING refunds no longer reserved.
 
 const Order = require("../models/Order");
 const Payment = require("../models/Payment");
@@ -14,9 +11,7 @@ const { REFUND_STATUS } = require("../constants/refund.constants");
 const { PAYMENT_PROVIDER } = require("../constants/payment.constants");
 const { logger } = require("../loaders/logging");
 
-// A status: succeeded + effects_applied_at: null sweep was tried and reverted — indistinguishable
-// from an old refund that predates effects_applied_at, and re-running applyRefundEffects on one
-// auto-voided an otherwise-settled real refund in testing. Accepted as a residual gap.
+// Skips succeeded+null effects_applied_at: legacy refunds look identical.
 async function reconcileStuckRefunds() {
   const cutoff = new Date(Date.now() - refundService.RESERVATION_STALE_AFTER_MS);
   const stuck = await Refund.find({
@@ -34,12 +29,12 @@ async function reconcileStuckRefunds() {
   for (const refund of stuck) {
     try {
       if (refund.status === REFUND_STATUS.PENDING) {
-        await refundService.settleRefund(refund);
+        await refundService.settleRefund(refund); // idempotent, safe to resume
         summary.resolved += 1;
         continue;
       }
 
-      // status === PROCESSING
+      // PROCESSING: ask Stripe and replay it through the webhook handlers
       const order = await Order.findById(refund.order);
       const stripe = await stripeKeysService.getStripeClient(refund.tenant_id);
       let unresolved = false;
@@ -55,12 +50,11 @@ async function reconcileStuckRefunds() {
           } else if (sr.status === "failed" || sr.status === "canceled") {
             await handleChargeRefundUpdated(sr);
           } else {
-            // Still genuinely pending at Stripe's end — checked again next sweep, not an error.
+            // Still pending at Stripe; rechecked next sweep, not an error.
             unresolved = true;
           }
         } catch (err) {
-          // Only "resource_missing" legitimately releases the reservation — a transient error
-          // (500, timeout, rate limit) is not proof the refund didn't happen, so leave it PROCESSING.
+          // Only resource_missing proves no refund; transient errors stay PROCESSING.
           if (err.code === "resource_missing") {
             await handleChargeRefundUpdated({ status: "canceled", id: alloc.stripe_refund_id });
           } else {

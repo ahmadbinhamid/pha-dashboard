@@ -1,6 +1,6 @@
 // middlewares/asyncHandler.js
 
 module.exports = (fn) => (req, res, next) => {
-  // NOTE (lint fix): arrow wrapper only satisfies the untyped-JS any-check on next; behavior unchanged.
+  // NOTE: arrow wrapper only satisfies the lint any-check on next.
   Promise.resolve(fn(req, res, next)).catch((err) => next(err));
 };

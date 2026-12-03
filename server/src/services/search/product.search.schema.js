@@ -1,6 +1,5 @@
 // services/search/product.search.schema.js
-// Typesense collection schema for product search; kept separate so scripts/reindexProducts.js
-// can (re)apply schema/synonyms without pulling in the indexing/search functions.
+// Typesense product schema, split out so reindex scripts skip search code.
 
 const { getTypesenseClient } = require("./typesense.client");
 const { logger } = require("../../loaders/logging");
@@ -11,12 +10,11 @@ const PRODUCTS_SCHEMA = {
   name: PRODUCTS_COLLECTION,
   fields: [
     { name: "tenant_id", type: "string", facet: true },
-    // sku/mpn weighted highest (see product.search.service.js) so exact part numbers outrank
-    // title/description hits. infix so a partial number like "169" matches "PHA-000169".
+    // infix so a partial part number like "169" matches "PHA-000169".
     { name: "sku", type: "string", infix: true, optional: true },
     { name: "mpn", type: "string", infix: true, optional: true },
     { name: "title", type: "string" },
-    // Despaced/lowercased copy of `title`, infix-indexed so "taillight" matches "Tail Light".
+    // Despaced/lowercased title so "taillight" matches "Tail Light".
     { name: "title_flat", type: "string", infix: true, optional: true },
     { name: "brand", type: "string", facet: true, optional: true },
     { name: "description", type: "string", optional: true },
@@ -34,7 +32,7 @@ const PRODUCTS_SCHEMA = {
   default_sorting_field: "rating",
 };
 
-// Auto-parts domain synonyms, multi-way so a search on any one term matches the others.
+// Multi-way auto-parts synonyms: any one term matches the others.
 const SYNONYM_SETS = [
   { id: "rim-wheel", synonyms: ["rim", "wheel"] },
   { id: "bonnet-hood", synonyms: ["bonnet", "hood"] },
@@ -42,14 +40,13 @@ const SYNONYM_SETS = [
   { id: "windscreen-windshield", synonyms: ["windscreen", "windshield"] },
 ];
 
-// Typesense can't alter a field's infix/type in place — detects a schema change so drop+recreate
-// happens automatically on next boot, without a manual step.
+// Typesense can't alter infix in place, so a mismatch drops and recreates.
 function schemaMatches(existing) {
   const existingInfix = new Map(existing.fields.map((f) => [f.name, !!f.infix]));
   return PRODUCTS_SCHEMA.fields.every((f) => existingInfix.get(f.name) === !!f.infix);
 }
 
-// Idempotent, safe on every boot. Typesense has no "create if not exists", so we probe first.
+// Idempotent; Typesense has no "create if not exists", so probe first.
 async function ensureProductsCollection() {
   const client = getTypesenseClient();
   try {

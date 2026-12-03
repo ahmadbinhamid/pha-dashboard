@@ -1,26 +1,22 @@
 // services/ebay/ebay.catalog.service.js
-// eBay Taxonomy (category suggestions, app-level token) and Sell Metadata (condition policies, seller token).
+// eBay Taxonomy (app token) and Sell Metadata (seller token) lookups.
 
 const { getAccessToken, getCatalogToken, ebayHeaders, apiBaseUrlFor } = require("./ebay.api.service");
 const { logger } = require("../../loaders/logging");
 
 const TAXONOMY_BASE = `${apiBaseUrlFor(false)}/commerce/taxonomy/v1`;
 
-// Unlike TAXONOMY_BASE (always production), condition policies use the tenant's own environment-specific
-// seller token, so this must be computed per-call — hardcoding production would silently break sandbox tenants.
+// Seller token is env-specific, so unlike TAXONOMY_BASE this isn't prod-only.
 function metadataBaseFor(sandbox) {
   return `${apiBaseUrlFor(sandbox)}/sell/metadata/v1`;
 }
 
-// ── In-memory caches ──────────────────────────────────────────────────────────
-
 let _treeId = null;
 
 const _conditionCache = new Map();
-const CONDITION_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const CONDITION_TTL_MS = 30 * 60 * 1000;
 
-// ── Category tree ID (cached indefinitely — eBay tree IDs are very stable) ────
-
+// Cached indefinitely: eBay category tree IDs are very stable.
 async function getCategoryTreeId(token, marketplaceId) {
   if (_treeId) return _treeId;
 
@@ -40,9 +36,7 @@ async function getCategoryTreeId(token, marketplaceId) {
   return _treeId;
 }
 
-// ── Category suggestions ──────────────────────────────────────────────────────
-// eBay's getCategorySuggestions doesn't work in sandbox; return a { sandbox: true } sentinel instead.
-
+// getCategorySuggestions doesn't work in eBay sandbox; return a sentinel.
 async function getCategorySuggestions(q, settings) {
   if (settings?.sandbox) {
     return { sandbox: true, suggestions: [] };
@@ -83,9 +77,7 @@ async function getCategorySuggestions(q, settings) {
   return { sandbox: false, suggestions };
 }
 
-// ── Condition ID → ConditionEnum mapping ─────────────────────────────────────
-// Sell Metadata returns numeric conditionIds; Sell Inventory expects the string enum — remap here.
-
+// Sell Metadata returns numeric conditionIds; Sell Inventory wants the enum.
 const CONDITION_ID_TO_ENUM = {
   1000: "NEW",
   1500: "NEW_OTHER",
@@ -103,12 +95,9 @@ const CONDITION_ID_TO_ENUM = {
   7000: "FOR_PARTS_OR_NOT_WORKING",
 };
 
-// ── Condition policies ────────────────────────────────────────────────────────
-// Filters to a single categoryId so we never download the full tree.
-
+// Filter to one categoryId so we never download the full tree.
 async function getConditionPolicies(categoryId, settings) {
-  // Cache key must be unique per (tenant, environment, marketplace); an unconnected tenant
-  // has no tenant_id and would collapse onto a shared key, so skip caching for that case.
+  // Key per tenant+env+marketplace; without tenant_id keys collide, so skip.
   const canCache = settings?.tenant_id != null;
   const cacheKey = canCache
     ? `${settings.tenant_id}:${!!settings.sandbox}:${settings.marketplace_id}:${categoryId}`
@@ -123,7 +112,6 @@ async function getConditionPolicies(categoryId, settings) {
   if (!token) throw new Error("Could not obtain eBay access token");
 
   const marketplaceId = settings.marketplace_id;
-  // filter=categoryIds:{id} selects exactly this one category
   const filter = `categoryIds:{${categoryId}}`;
   const url = `${metadataBaseFor(settings.sandbox)}/marketplace/${marketplaceId}/get_item_condition_policies?filter=${encodeURIComponent(filter)}`;
 

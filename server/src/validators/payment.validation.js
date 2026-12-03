@@ -5,8 +5,7 @@ const Joi = require("joi");
 const createIntent = {
   body: Joi.object({
     order_id: Joi.string().hex().length(24).required(),
-    // Same guest_access_token as GET /orders/:id; without it, order_id is guessable and would
-    // leak totals, let a stranger spam PaymentIntents, or pay on someone else's order.
+    // Guest token as in GET /orders/:id; a bare order_id is guessable.
     token: Joi.string().required(),
   }),
 };
@@ -20,7 +19,5 @@ const listPayments = {
     status: Joi.string().allow(""),
   }),
 };
-
-// createRefund/createManualRefund removed — refunds are issued via POST /order/:orderId/refunds now.
 
 module.exports = { createIntent, byIdParam, listPayments };

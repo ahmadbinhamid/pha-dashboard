@@ -7,16 +7,13 @@ const { connectMongo } = require("./loaders/mongoose");
 const { logger } = require("./loaders/logging");
 const webSocketService = require("./services/websocket.service");
 
-// `void` on the IIFE: its own try/catch already routes every failure through process.exit(1),
-// so the promise never actually rejects — this documents the deliberate non-await.
+// `void`: the IIFE's try/catch exits on failure, so it never rejects.
 void (async () => {
   try {
     await connectMongo();
 
-    // Create HTTP server
     const server = http.createServer(app);
 
-    // Initialize WebSocket service
     webSocketService.initialize(server);
 
     server.listen(config.port, () => {

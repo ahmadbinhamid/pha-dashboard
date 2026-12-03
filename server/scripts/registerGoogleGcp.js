@@ -1,53 +1,5 @@
 // scripts/registerGoogleGcp.js
-//
-// TASK 3 — one-off OPERATOR script. Google requires a one-time
-// `developerRegistration.registerGcp` call binding this app's shared Google
-// Cloud project (GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET) to a Merchant Center
-// account before ANY of that project's Merchant API calls are trusted by
-// that account — until this runs once, every productInputs call for that
-// account fails 401 GCP_NOT_REGISTERED (see
-// services/google/google.datasource.service.js#createDataSource, which now
-// auto-recovers from that on a tenant's first connect attempt, but still
-// needs the operator to wait out Google's ~5-minute propagation and retry).
-// This script performs the SAME registration directly, so an operator can
-// register a Merchant Center account ahead of time (or re-verify one) —
-// see https://developers.google.com/merchant/api/guides/quickstart/registration.
-//
-// Deliberately NOT wired into the tenant connect flow (google.controller.js)
-// — that flow already self-heals on first use. This is a standalone tool
-// for an operator who wants to run the registration explicitly (e.g. before
-// a tenant even attempts to connect, or to check what a project is
-// currently registered to).
-//
-// IMPORTANT CONSTRAINT this script cannot get around (see
-// server/docs/channel-architecture.md §9): a single GCP project can be
-// registered with only ONE Merchant Center account at a time. Registering a
-// second, different account fails ALREADY_REGISTERED — as currently built,
-// this app's ONE shared GOOGLE_CLIENT_ID means only one tenant's Merchant
-// Center account can be registered (and therefore connected) at a time.
-//
-// Needs an OAuth access token with the Merchant scope, authorized by a
-// Google account that has access to the target Merchant Center account —
-// there is no pre-existing ChannelConnection to reuse a token from before a
-// tenant has ever successfully connected (the whole reason this script
-// exists), so this performs its own interactive, out-of-band consent
-// exchange: it prints a consent URL, the operator opens it, approves, and
-// pastes back the `code` query-param value from wherever they land
-// (GOOGLE_REDIRECT_URI points at this app's real /api/v1/google/oauth/callback
-// route — the operator will likely land on that route's own success/error
-// page; the `code` is still right there in the browser's address bar
-// regardless of what that page renders). Reuses
-// google.oauth.service.js#exchangeCodeForTokens for the actual token
-// exchange rather than reimplementing it — only the consent URL is built
-// locally here, since buildConsentUrl's own signed state additionally
-// requires feedLabel/contentLanguage/targetCountry (irrelevant to a
-// registration-only session) and this script never needs to verify that
-// state back (no browser redirect is involved — it's a same-terminal,
-// operator-run exchange, not the CSRF-relevant cross-request flow
-// buildConsentUrl's state exists to protect).
-//
-// Usage:
-//   node scripts/registerGoogleGcp.js --account=<merchant center id> --email=<developer email> [--dry-run]
+// Operator registerGcp: binds the shared GCP project to ONE Merchant account.
 
 require("dotenv").config();
 
@@ -81,6 +33,7 @@ function printUsageAndExit() {
   process.exit(1);
 }
 
+// Built locally: buildConsentUrl's signed state needs feed args unused here.
 function buildAdHocConsentUrl() {
   const params = new URLSearchParams({
     client_id: config.google.clientId,
@@ -109,7 +62,7 @@ async function promptForCode() {
       const code = url.searchParams.get("code");
       if (code) return code;
     } catch {
-      // not a URL — treat the whole answer as the raw code below
+      // not a URL - treat the whole answer as the raw code below
     }
     return trimmed;
   } finally {
@@ -117,14 +70,7 @@ async function promptForCode() {
   }
 }
 
-// Best-effort mapping of Google's documented registerGcp restrictions
-// (https://developers.google.com/merchant/api/guides/quickstart/registration)
-// onto whatever this specific failure's error body says. NOTE: matched by
-// keyword against the raw error text, not a confirmed exact error code for
-// each case (this app has only ever seen GCP_NOT_REGISTERED and
-// ALREADY_REGISTERED live — see google.datasource.service.js's own
-// comments) — Google's raw message is always printed alongside this, never
-// replaced by it, so an unmatched restriction is still fully visible.
+// Keyword match on Google's raw error; the raw message is always printed too.
 function explainKnownRestriction(err) {
   const body = `${err.body || ""} ${err.message || ""}`.toLowerCase();
   if (body.includes("test account") || body.includes("test_account")) {
@@ -181,8 +127,7 @@ async function main() {
       const explanation = explainKnownRestriction(err);
       if (explanation) console.error(`\n  -> ${explanation}`);
       process.exitCode = 1;
-      // Still attempt the verification call below — useful even after a
-      // failed register (e.g. to see it's already correctly registered).
+      // Still verify below: a failed register may mean it's already registered.
     }
   } else {
     console.log(`\n[dry-run] Would call registerGcp for account ${account} with developerEmail "${email}" — skipping.`);
@@ -195,10 +140,7 @@ async function main() {
     console.log(`This GCP project is registered to: ${registration?.name ?? "(none)"}${accountId ? ` (account id: ${accountId})` : ""}`);
     console.log(`gcpIds on record: ${JSON.stringify(registration?.gcpIds ?? [])}`);
   } catch (err) {
-    // A brand-new, never-registered project is a real, expected outcome
-    // here (dry-run against an unregistered account, or right after a
-    // failed register) — surface it plainly rather than as a bare stack
-    // trace, but don't mask other failures behind a false "not registered" reading.
+    // Unregistered is expected here (dry run or failed register); say so plainly.
     console.error(`\nCould not verify current registration: ${err.message}`);
     const explanation = explainKnownRestriction(err);
     if (explanation) console.error(`  -> ${explanation}`);

@@ -1,6 +1,5 @@
 // validators/google.oauth.validation.js
-// Validates POST /google/oauth/complete's body. feedLabel/contentLanguage are optional since
-// completeConnect defaults them server-side; only merchantId and targetCountry are required.
+// feedLabel/contentLanguage are optional: completeConnect defaults them.
 
 const Joi = require("joi");
 

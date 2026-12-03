@@ -1,6 +1,5 @@
 // utils/duplicateKey.test.js
-//
-// Regression test: a prod bug once reported every duplicate SKU as a slug conflict.
+// Guards against duplicate SKUs being reported as slug conflicts.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -33,7 +32,7 @@ test("a slug collision still names the slug", () => {
 });
 
 test("the tenant scope is never reported as the colliding field", () => {
-  // Every index leads with tenant_id; naive Object.keys()[0] would wrongly blame it.
+  // Indexes lead with tenant_id; naive Object.keys()[0] would blame it.
   const err = dupKeyError({ tenant_id: 1, sku: 1 }, { tenant_id: "t1", sku: "PHA-000001" });
   assert.notEqual(duplicateKeyField(err), "tenant_id");
 });

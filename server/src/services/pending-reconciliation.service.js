@@ -1,6 +1,5 @@
 // services/pending-reconciliation.service.js
-// CRUD + resolution for PendingReconciliation rows, the human-review queue the eBay inventory-sync
-// poller writes to instead of auto-adjusting stock. See models/PendingReconciliation.js for why.
+// Human-review queue for eBay stock drift the poller won't auto-apply.
 
 const PendingReconciliation = require("../models/PendingReconciliation");
 const MarketplaceListing = require("../models/MarketplaceListing");
@@ -8,8 +7,7 @@ const { adjustStockForSku, fanOutMarketplaceInventory } = require("./inventory.s
 const { logger } = require("../loaders/logging");
 const { ADJUSTMENT_TYPE } = require("../constants/inventory.constants");
 
-// Upserts the single open "pending" row for this listing; a second poll seeing the same drift
-// just refreshes last_seen_at (the model's partial unique index also enforces this).
+// A repeat drift refreshes last_seen_at on the single open row.
 async function upsertPending({ tenantId, listingId, sku, localQty, ebayQty }) {
   const delta = ebayQty - localQty;
   return PendingReconciliation.findOneAndUpdate(
@@ -32,8 +30,7 @@ async function findPendingById(id, tenantId) {
   return PendingReconciliation.findOne({ _id: id, tenant_id: tenantId, status: "pending" });
 }
 
-// Applies eBay's reported quantity to local stock. skipMarketplaceFanOut: true since eBay is
-// the side that changed — pushing here would just re-announce eBay's own number back to itself.
+// Skips fan-out: eBay changed, so pushing would echo eBay's own number back.
 async function acceptReconciliation(id, tenantId, userId) {
   const row = await findPendingById(id, tenantId);
   if (!row) return null;
@@ -50,7 +47,7 @@ async function acceptReconciliation(id, tenantId, userId) {
     { _id: row.listing, tenant_id: tenantId },
     {
       $set: {
-        // TODO(dual-write): remove ebay_synced_quantity after backfill; synced_quantity replaces it.
+        // TODO(dual-write): drop ebay_synced_quantity after backfill.
         ebay_synced_quantity: row.ebay_qty,
         ebay_synced_at: new Date(),
         ebay_pending_reconcile_qty: null,
@@ -58,7 +55,7 @@ async function acceptReconciliation(id, tenantId, userId) {
         synced_at: new Date(),
       },
     },
-    // strict: false, since these are eBay-discriminator-only fields a base-model update would drop.
+    // eBay-discriminator fields; a strict base-model update would drop them.
     { strict: false },
   );
 
@@ -69,7 +66,7 @@ async function acceptReconciliation(id, tenantId, userId) {
   return row;
 }
 
-// Merchant says eBay's number is wrong — push local stock back to eBay to overwrite it.
+// Merchant says eBay is wrong: push local stock back to overwrite it.
 async function rejectReconciliation(id, tenantId, userId) {
   const row = await findPendingById(id, tenantId);
   if (!row) return null;
@@ -80,7 +77,7 @@ async function rejectReconciliation(id, tenantId, userId) {
   await row.save();
 
   try {
-    // Goes through fanOutMarketplaceInventory so this re-push is fenced like every other push.
+    // Via fan-out so this re-push is fenced like every other push.
     const listing = await MarketplaceListing.findOne({ _id: row.listing, tenant_id: tenantId }).select("product variant");
     if (listing) {
       await fanOutMarketplaceInventory(listing.product, listing.variant, tenantId);

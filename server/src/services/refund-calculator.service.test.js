@@ -1,7 +1,5 @@
 // services/refund-calculator.service.test.js
-// The money-math file: covers effective line amount across discount/price-edit combinations
-// and GST drift across uneven partials, plus two rounding-drift bugs found during this work.
-// Run: node --test src/services/refund-calculator.service.test.js
+// Money-math tests: discounts, price edits, GST and rounding drift.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -17,31 +15,31 @@ const {
   assertNonNegative,
 } = require("./refund-calculator.service");
 
-// ── lineGross ────────────────────────────────────────────────────────────
+// lineGross
 
 test("lineGross: unit_price * refundQuantity, not the full line", () => {
   assert.equal(lineGross({ unit_price: 1000 }, 2), 2000);
   assert.equal(lineGross({ unit_price: 999 }, 1), 999);
 });
 
-// ── lineDiscount — proportional (non-exhausting) ────────────────────────
+// lineDiscount: proportional (non-exhausting)
 
 test("lineDiscount: proportional share when not exhausting the line", () => {
   const item = { discount_amount: 300, quantity: 3, quantity_refunded: 0 };
-  // refunding 1 of 3 — not exhausting (0 + 1 < 3)
+  // refunding 1 of 3: not exhausting (0 + 1 < 3)
   assert.equal(lineDiscount(item, 1, 0), 100);
 });
 
 test("lineDiscount: price-edited line — discount is independent of unit_price", () => {
-  // lineDiscount never reads unit_price at all; documents that it has no price coupling to get wrong.
+  // lineDiscount never reads unit_price, so price edits can't skew it.
   const item = { discount_amount: 500, quantity: 2, quantity_refunded: 0 };
   assert.equal(lineDiscount(item, 1, 0), 250);
 });
 
-// ── lineDiscount — exhaustion-residual rounding fix (a) ─────────────────
+// lineDiscount: exhaustion-residual rounding fix (a)
 
 test("lineDiscount: three separate 1-of-3 refunds sum to exactly the discount (not 99/100)", () => {
-  // round(100/3) three times is 33+33+33=99, one cent short — the exhaustion-residual fix closes it.
+  // round(100/3) x3 = 99, a cent short; the exhaustion residual closes it.
   const item = { discount_amount: 100, quantity: 3, quantity_refunded: 0 };
 
   const first = lineDiscount(item, 1, 0);
@@ -51,7 +49,7 @@ test("lineDiscount: three separate 1-of-3 refunds sum to exactly the discount (n
   const third = lineDiscount(item, 1, first + second); // this refund exhausts (2+1>=3)
 
   assert.equal(first + second + third, 100);
-  // The final (exhausting) refund absorbed the residual, not a naive round(100/3).
+  // The exhausting refund absorbed the residual, not round(100/3).
   assert.equal(third, 100 - first - second);
 });
 
@@ -59,7 +57,7 @@ test("lineDiscount: 2-of-3 then 1-of-3 also reconciles exactly", () => {
   const item = { discount_amount: 100, quantity: 3, quantity_refunded: 0 };
   const first = lineDiscount(item, 2, 0); // round(200/3)=67, not exhausting (0+2<3)
   item.quantity_refunded += 2;
-  const second = lineDiscount(item, 1, first); // exhausts (2+1>=3) — exact residual
+  const second = lineDiscount(item, 1, first); // exhausts (2+1>=3): exact residual
   assert.equal(first + second, 100);
 });
 
@@ -68,16 +66,16 @@ test("lineDiscount: refuses to go negative if priorLineDiscountRefunded overshoo
   assert.throws(() => lineDiscount(item, 1, 150), /negative/);
 });
 
-// ── apportionOrderDiscount — largest-remainder rounding fix (b) ─────────
+// apportionOrderDiscount: largest-remainder rounding fix (b)
 
 test("apportionOrderDiscount: reproduces the exact Phase-0(c) one-cent bug and confirms the fix", () => {
-  // Naive independent rounding gave 93+24+21=138, one cent over the true 137 — largest-remainder fixes it.
+  // Naive rounding gave 93+24+21=138, a cent over the true 137.
   const refundLines = [
     { order_item_id: "a", line_gross: 3000 },
     { order_item_id: "b", line_gross: 777 },
     { order_item_id: "c", line_gross: 666 },
   ];
-  const allLineGrossInOrder = 3000 + 777 + 666; // 4443 — full order gross, all lines at full qty
+  const allLineGrossInOrder = 3000 + 777 + 666; // 4443: full order gross at full qty
 
   const shares = apportionOrderDiscount(137, refundLines, allLineGrossInOrder);
 
@@ -98,7 +96,7 @@ test("apportionOrderDiscount: deterministic regardless of input array order (tie
   const sharesB = apportionOrderDiscount(101, linesB, gross);
 
   assert.deepEqual([...sharesA.entries()].sort(), [...sharesB.entries()].sort());
-  // "a-line" should win the tie (alphabetically first) per the documented tiebreak rule.
+  // "a-line" wins the tie as the alphabetically first id.
   assert.ok(sharesA.get("a-line") >= sharesA.get("z-line"));
 });
 
@@ -109,7 +107,7 @@ test("apportionOrderDiscount: zero discount short-circuits to all-zero shares", 
   assert.equal(shares.get("b"), 0);
 });
 
-// ── computeGstAmount — exhaustion-residual (§3.3) ───────────────────────
+// computeGstAmount: exhaustion residual
 
 test("computeGstAmount: proportional when not exhausting", () => {
   assert.equal(
@@ -120,7 +118,7 @@ test("computeGstAmount: proportional when not exhausting", () => {
 
 test("computeGstAmount: exact residual when exhausting, regardless of lineAmountTotal", () => {
   const gst = computeGstAmount({
-    lineAmountTotal: 99999, // deliberately irrelevant — must be ignored when exhausting
+    lineAmountTotal: 99999, // ignored when exhausting
     isExhaustingOrder: true,
     orderTaxAmount: 1000,
     priorGstRefunded: 663,
@@ -128,7 +126,7 @@ test("computeGstAmount: exact residual when exhausting, regardless of lineAmount
   assert.equal(gst, 337);
 });
 
-// ── computeLineItemsLine — full pipeline + non-negative guard ───────────
+// computeLineItemsLine: full pipeline + non-negative guard
 
 test("computeLineItemsLine: composes gross, discount, and order share correctly", () => {
   const item = { unit_price: 1000, quantity: 2, quantity_refunded: 0, discount_amount: 100 };
@@ -154,7 +152,7 @@ test("computeLineItemsLine: throws rather than clamps when order share would pus
   );
 });
 
-// ── computeShippingRefund (§3.4) ─────────────────────────────────────────
+// computeShippingRefund
 
 test("computeShippingRefund: only ever a concept for scope full_order with refundShipping true", () => {
   const base = { shippingCost: 1500, shippingAlreadyRefunded: 0 };
@@ -174,7 +172,7 @@ test("computeShippingRefund: cumulative cap — can't refund shipping twice", ()
   assert.equal(result, 0);
 });
 
-// ── computeFullOrderRefund — rounding fix (c): no apportionment, exact plug ─
+// computeFullOrderRefund: rounding fix (c), no apportionment, exact plug
 
 test("computeFullOrderRefund: total is the exact remaining balance, adjustment_amount absorbs the order discount", () => {
   const order = { total: 4623, tax_amount: 387, shipping_cost: 500 };
@@ -196,7 +194,7 @@ test("computeFullOrderRefund: total is the exact remaining balance, adjustment_a
   assert.equal(result.total_amount, 4623);
   assert.equal(result.shipping_amount, 500);
   assert.equal(result.gst_amount, 387);
-  // Reconciles exactly by construction — items + shipping + adjustment === total.
+  // Reconciles by construction: items + shipping + adjustment === total.
   assert.equal(result.items_amount + result.shipping_amount + result.adjustment_amount, result.total_amount);
   assert.equal(result.lines.length, 3);
 });
@@ -218,8 +216,7 @@ test("computeFullOrderRefund: second (final) full-order refund on top of a prior
   assert.equal(result.gst_amount, 909 - 455);
 });
 
-// ── Required invariant test: four uneven partial refunds exhaust an order exactly, on a
-// fixture designed to maximize rounding pressure. ─────────────────────────────────────────
+// Invariant: uneven partial refunds exhaust a rounding-hostile order exactly.
 
 test("invariant: a sequence of partial refunds that exhausts an order sums exactly to order.total and order.tax_amount", () => {
   // Fixture, built the same way order.service.js would compute it:
@@ -237,7 +234,7 @@ test("invariant: a sequence of partial refunds that exhausts an order sums exact
 
   const allLineGrossInOrder = items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
 
-  // Ledger state, mutated as we go, mirroring what refund.service.js tracks across the Refund collection.
+  // Ledger state, mirroring what refund.service.js tracks across refunds.
   const priorLineDiscountRefundedById = new Map(items.map((i) => [i._id, 0]));
   let priorTotalRefunded = 0;
   let priorGstRefunded = 0;
@@ -261,14 +258,12 @@ test("invariant: a sequence of partial refunds that exhausts an order sums exact
     );
 
     const naturalItemsAmount = computed.reduce((sum, c) => sum + c.line_amount, 0);
-    // Exact-quantity signal, not a dollar comparison — see reconcileExhaustingTotal's comment
-    // for why a dollar-based check is wrong here (the bug this fixture caught).
+    // Quantity signal, not dollars: a dollar check fires one refund too late.
     const isExhausting = items.every((i) => {
       const thisPassQty = lines.find((l) => l.item === i)?.refundQuantity || 0;
       return i.quantity_refunded + thisPassQty >= i.quantity;
     });
-    // The transaction that exhausts the order's whole remaining balance takes the exact
-    // residual, regardless of whether it was literally requested as scope: full_order.
+    // The exhausting refund takes the exact residual, whatever its scope.
     const { totalAmount } = reconcileExhaustingTotal({
       naturalItemsAmount,
       shippingAmount: 0,
@@ -283,7 +278,6 @@ test("invariant: a sequence of partial refunds that exhausts an order sums exact
       priorGstRefunded,
     });
 
-    // Update ledger state for the next pass.
     lines.forEach(({ item, refundQuantity }, idx) => {
       item.quantity_refunded += refundQuantity;
       priorLineDiscountRefundedById.set(item._id, priorLineDiscountRefundedById.get(item._id) + computed[idx].line_discount);
@@ -294,11 +288,11 @@ test("invariant: a sequence of partial refunds that exhausts an order sums exact
     refunds.push({ total_amount: totalAmount, gst_amount: gstAmount });
   }
 
-  // Four uneven passes exhausting all three lines' quantities (5+3+2=10 units total).
+  // Four uneven passes exhausting all 10 units (5+3+2).
   refundPartial([{ item: items[0], refundQuantity: 2 }]); // a: 2 of 5
   refundPartial([{ item: items[1], refundQuantity: 1 }, { item: items[2], refundQuantity: 1 }]); // b:1, c:1
-  refundPartial([{ item: items[0], refundQuantity: 3 }]); // a: remaining 3 of 5 — exhausts a
-  refundPartial([{ item: items[1], refundQuantity: 2 }, { item: items[2], refundQuantity: 1 }]); // b, c — exhausts both
+  refundPartial([{ item: items[0], refundQuantity: 3 }]); // a: remaining 3 of 5, exhausts a
+  refundPartial([{ item: items[1], refundQuantity: 2 }, { item: items[2], refundQuantity: 1 }]); // b, c: exhausts both
 
   const sumTotalAmount = refunds.reduce((sum, r) => sum + r.total_amount, 0);
   const sumGstAmount = refunds.reduce((sum, r) => sum + r.gst_amount, 0);
@@ -308,7 +302,7 @@ test("invariant: a sequence of partial refunds that exhausts an order sums exact
   items.forEach((i) => assert.equal(i.quantity_refunded, i.quantity, "every line must be fully exhausted"));
 });
 
-// ── assertNonNegative ─────────────────────────────────────────────────────
+// assertNonNegative
 
 test("assertNonNegative: passes through non-negative values, throws on negative", () => {
   assert.equal(assertNonNegative(0, "x"), 0);

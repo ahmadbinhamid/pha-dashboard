@@ -1,6 +1,5 @@
 // services/ebay/ebay.oauth.service.js
-// eBay OAuth 2.0 consent flow: tenant authorizes on eBay's screen, we exchange the returned code for a refresh_token.
-// `state` carries the tenant/sandbox flag and is signed (not just base64'd) so it can't be forged to another tenant.
+// eBay OAuth consent flow: exchanges the returned code for a refresh_token.
 
 const config = require("../../config");
 const { logger } = require("../../loaders/logging");
@@ -30,10 +29,11 @@ function assertConfigured() {
   }
 }
 
-// Returns the consent URL to navigate to; `sandbox` travels in the signed state for the callback.
+// `sandbox` rides in the signed state so the callback knows the environment.
 function buildConsentUrl({ tenantId, sandbox }) {
   assertConfigured();
 
+  // Signed, not just base64'd, so state can't be forged to another tenant.
   const state = signJwt({ tenant_id: String(tenantId), sandbox: !!sandbox, purpose: OAUTH_STATE_PURPOSE }, { expiresIn: OAUTH_STATE_TTL });
 
   const params = new URLSearchParams({
@@ -47,7 +47,7 @@ function buildConsentUrl({ tenantId, sandbox }) {
   return `${authorizeBaseFor(sandbox)}?${params.toString()}`;
 }
 
-// Verifies the round-tripped `state`; throws (never returns "no tenant") on any invalid token.
+// Throws on any invalid state; never resolves to "no tenant".
 function resolveState(state) {
   if (!state) throw new Error("Missing OAuth state");
   const payload = verifyJwt(state);
@@ -55,7 +55,7 @@ function resolveState(state) {
   return { tenantId: payload.tenant_id, sandbox: !!payload.sandbox };
 }
 
-// One-time authorization-code exchange, distinct from the refresh_token grant used on later calls.
+// Authorization-code grant; later calls use the refresh_token grant.
 async function exchangeCodeForRefreshToken(code, sandbox) {
   assertConfigured();
 

@@ -1,6 +1,5 @@
 // models/PendingReconciliation.js
-// A quantity drift confirmed on two consecutive polls but never auto-applied — that mechanism
-// twice corrupted live stock historically. Surfaced for a human to accept/reject instead.
+// Confirmed stock drift for human review; auto-apply corrupted live stock.
 
 const mongoose = require("mongoose");
 
@@ -21,8 +20,7 @@ const schema = new mongoose.Schema(
   { timestamps: false, versionKey: false },
 );
 
-// Only one open row per listing; a second drift on a pending listing extends last_seen_at
-// rather than duplicating. Once resolved, a fresh drift starts a new row via the partial filter.
+// One pending row per listing; resolved rows don't block a fresh drift row.
 schema.index(
   { tenant_id: 1, listing: 1 },
   { unique: true, partialFilterExpression: { status: "pending" } },

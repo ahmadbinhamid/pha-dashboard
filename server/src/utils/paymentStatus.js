@@ -2,14 +2,14 @@
 
 const { ORDER_STATUS, ORDER_PAYMENT_STATUS } = require("../constants/order.constants");
 
-// Pure; caller supplies totalPaid (see payment.service.js#getTotalPaidForOrder).
+// Pure; caller supplies totalPaid (payment.service#getTotalPaidForOrder).
 function derivePaymentStatus(totalPaidCents, orderTotalCents) {
   if (totalPaidCents <= 0) return ORDER_STATUS.PENDING_PAYMENT;
   if (totalPaidCents >= orderTotalCents) return ORDER_STATUS.PAID;
   return ORDER_STATUS.PARTIALLY_PAID;
 }
 
-// Derives the legacy status rollup from fulfillment+payment status; shared with refund.service.js's rule.
+// Legacy status rollup; must match refund.service.js's rule.
 function deriveLegacyOrderStatus(fulfillmentStatus, paymentStatus) {
   if (
     fulfillmentStatus === "completed" &&

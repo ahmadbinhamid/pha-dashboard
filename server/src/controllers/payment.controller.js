@@ -18,7 +18,7 @@ const {
 
 exports.createIntent = async (req, res) => {
   try {
-    // Same guest-token gate as GET /orders/:id — generic 404 so a guessed order_id can't probe existence.
+    // Same guest gate as GET /orders/:id; generic 404 hides order existence
     const order = await orderService.getOrderForGuest(req.body.order_id, req.body.token, req.tenantId);
 
     const { payment, client_secret, stripe_publishable_key } = await createPaymentIntentForOrder(order);
@@ -50,10 +50,7 @@ exports.getPayment = async (req, res) => {
   }
 };
 
-// refundPayment/refundPaymentManual removed — use POST /order/:orderId/refunds instead.
-
-// BYOK: each tenant's Stripe account delivers webhooks to this shared URL with an opaque `?wt=`
-// token, resolved here before signature verification so the right tenant's secret is used.
+// BYOK: shared URL; `?wt=` picks the tenant whose secret verifies the signature
 exports.handleWebhook = async (req, res) => {
   const { wt } = req.query;
   if (!wt) return badRequest(res, "Missing wt");
@@ -64,8 +61,7 @@ exports.handleWebhook = async (req, res) => {
 
   const signature = req.headers["stripe-signature"];
 
-  // The tenant's real secret is tried first and is the only candidate in production;
-  // STRIPE_DEV_WEBHOOK_SECRET is a second attempt purely for local `stripe listen` testing.
+  // Dev secret is a non-prod fallback for local `stripe listen` testing.
   const candidateSecrets =
     config.env === "production" ? [webhookSecret] : [webhookSecret, config.stripe.devWebhookSecret];
 
@@ -77,10 +73,7 @@ exports.handleWebhook = async (req, res) => {
     return badRequest(res, "Invalid signature");
   }
 
-  // Process synchronously and only ack after it succeeds — a 200 here is a durability promise,
-  // since Stripe won't retry one. Returning 500 on failure makes Stripe retry instead.
-  // Residual gap: a hard process kill between claim and processing finishing can still strand
-  // a claimed-but-unprocessed event with no release. Accepted at current volume.
+  // Ack only after processing: Stripe never retries a 200 but does retry a 500.
   try {
     await handleEvent(event, tenant._id);
     return success(res, { received: true });

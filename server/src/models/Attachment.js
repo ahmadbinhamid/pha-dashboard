@@ -6,7 +6,7 @@ const { buildAttachmentUrl } = require("../utils/attachment");
 
 const attachmentSchema = buildSchema(
   {
-    // tenant_id added after a cross-tenant leak (any tenant could enumerate/delete another's files); backfilled via scripts/backfillTenantId.js. Compound index below covers plain lookups too.
+    // Required: without it any tenant could list/delete another's files.
     tenant_id: { type: require("mongoose").Schema.Types.ObjectId, ref: "Tenant", required: true },
     uid: { type: String, unique: true, required: true },
     file_name: { type: String, default: null },
@@ -28,7 +28,7 @@ const attachmentSchema = buildSchema(
   { softDelete: true },
 );
 
-// Covers attachment.service.js's list query: filter by tenant_id, sort by created_at desc.
+// Covers attachment.service.js's list: tenant_id filter, created_at desc.
 attachmentSchema.index({ tenant_id: 1, created_at: -1 });
 
 attachmentSchema.virtual("url").get(function () {

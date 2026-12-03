@@ -25,9 +25,7 @@ tags:
   - name: inventory
     description: Stock levels and adjustments
 
-# ─────────────────────────────────────────────
-# Reusable components
-# ─────────────────────────────────────────────
+# --- Reusable components ---
 components:
   securitySchemes:
     bearerAuth:
@@ -36,7 +34,7 @@ components:
       bearerFormat: JWT
 
   schemas:
-    # ── Primitives ──────────────────────────
+    # --- Primitives ---
     MongoId:
       type: string
       pattern: '^[a-f\d]{24}$'
@@ -46,7 +44,7 @@ components:
       type: string
       example: brake-pad-front
 
-    # ── Domain objects ───────────────────────
+    # --- Domain objects ---
     Attachment:
       type: object
       properties:
@@ -340,7 +338,7 @@ components:
           type: string
           format: date-time
 
-    # ── Envelope responses ───────────────────
+    # --- Envelope responses ---
     SuccessResponse:
       type: object
       properties:
@@ -385,7 +383,7 @@ components:
           type: string
           example: Validation error
 
-  # ── Common responses ─────────────────────
+  # --- Common responses ---
   responses:
     Unauthorized:
       description: Missing or invalid JWT
@@ -412,12 +410,10 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
 
-# ─────────────────────────────────────────────
-# Paths
-# ─────────────────────────────────────────────
+# --- Paths ---
 paths:
 
-  # ── Health ───────────────────────────────
+  # --- Health ---
   /health:
     get:
       operationId: health_check
@@ -440,7 +436,7 @@ paths:
                             type: number
                             example: 123.45
 
-  # ── Auth ─────────────────────────────────
+  # --- Auth ---
   /auth/register:
     post:
       operationId: auth_register
@@ -715,7 +711,7 @@ paths:
         "401":
           $ref: '#/components/responses/Unauthorized'
 
-  # ── User ─────────────────────────────────
+  # --- User ---
   /user:
     get:
       operationId: user_list
@@ -831,7 +827,7 @@ paths:
         "404":
           $ref: '#/components/responses/NotFound'
 
-  # ── Attachment ───────────────────────────
+  # --- Attachment ---
   /attachment:
     post:
       operationId: attachment_upload
@@ -923,7 +919,7 @@ paths:
         "404":
           $ref: '#/components/responses/NotFound'
 
-  # ── Category ─────────────────────────────
+  # --- Category ---
   /category:
     get:
       operationId: category_list
@@ -1085,7 +1081,7 @@ paths:
         "404":
           $ref: '#/components/responses/NotFound'
 
-  # ── Location ─────────────────────────────
+  # --- Location ---
   /location:
     get:
       operationId: location_list
@@ -1239,7 +1235,7 @@ paths:
         "404":
           $ref: '#/components/responses/NotFound'
 
-  # ── Product ──────────────────────────────
+  # --- Product ---
   /product:
     get:
       operationId: product_list
@@ -1679,7 +1675,7 @@ paths:
         "404":
           $ref: '#/components/responses/NotFound'
 
-  # ── Inventory ────────────────────────────
+  # --- Inventory ---
   /inventory:
     get:
       operationId: inventory_list

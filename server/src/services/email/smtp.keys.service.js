@@ -1,6 +1,5 @@
 // services/email/smtp.keys.service.js
-// The only place that touches a tenant's encrypted SMTP password directly; everything else
-// asks for a tenant-scoped transporter through getTransporterForTenant instead.
+// Sole owner of encrypted SMTP passwords; others use getTransporterForTenant.
 
 const nodemailer = require("nodemailer");
 const Tenant = require("../../models/Tenant");
@@ -24,7 +23,7 @@ function buildTransporter({ host, port, user, pass }) {
     port,
     secure: port === 465, // 587/25/2525 all expect STARTTLS, not implicit TLS
     auth: { user, pass },
-    // Conservative pooling defaults, since a tenant's own mailbox provider throttles more aggressively.
+    // Conservative pooling: tenant mailbox providers throttle aggressively.
     pool: true,
     maxConnections: 2,
     rateLimit: 5,
@@ -36,7 +35,7 @@ function fingerprint(creds) {
   return [creds.host, creds.port, creds.user, creds.pass].join("|");
 }
 
-// Keyed by tenantId. Invalidated on credential change so a rotated/revoked password can't be reused.
+// Cleared on credential change so a rotated password can't be reused.
 const _transporterCache = new Map(); // tenantId -> { transporter, fingerprint }
 
 function clearTransporterCache(tenantId) {
@@ -78,7 +77,7 @@ async function getTransporterForTenant(tenantId) {
   return { transporter, creds };
 }
 
-// Validates against the SMTP server before persisting. `pass` omitted keeps the saved password; "" clears it.
+// Verifies before saving. Omitted `pass` keeps the saved one; "" clears it.
 async function updateSmtpCredentials(tenantId, { host, port, user, pass, from_name, from_email }) {
   const tenant = await Tenant.findById(tenantId).select(SMTP_SELECT);
   if (!tenant) throw httpError("Tenant not found", 404);

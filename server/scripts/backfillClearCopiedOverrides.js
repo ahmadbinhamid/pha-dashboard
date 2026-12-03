@@ -1,5 +1,4 @@
-// Clears listing overrides that just copy the product value; real overrides are kept.
-// Usage: [--dry-run] [--tenant=<id>] [--include-generated-descriptions]
+// Clears listing overrides that copy the product value; real ones are kept.
 
 const { clearCopiedOverrides, OVERRIDE_FIELDS } = require("../src/services/marketplace/listing-override.service");
 

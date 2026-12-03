@@ -1,6 +1,5 @@
 // utils/pdf/lowStockReportPdf.js
-// Renders the low-stock digest email's PDF attachment, a plain tabular report. Letterhead
-// mirrors invoicePdf.js's style, but the layout is simpler and shares none of its machinery.
+// Low-stock digest PDF; invoicePdf.js letterhead style, none of its machinery.
 
 const path = require("path");
 const PDFDocument = require("pdfkit");
@@ -20,8 +19,7 @@ const FONT_BOLD = "Helvetica-Bold";
 const FONT = "Helvetica";
 const MONO = "Courier";
 
-// Same palette as the dashboard's --accent/--danger/--border/--fg tokens, hardcoded since
-// PDF rendering can't read CSS variables.
+// Hardcoded dashboard tokens (--accent/--danger/...): PDFs can't read CSS vars.
 const COLORS = {
   text: "#14181f",
   muted: "#6b7280",
@@ -107,7 +105,7 @@ function drawRow(doc, item, y) {
   return y + ROW_HEIGHT;
 }
 
-// items: getLowStockItems' own rows, the same shape sendLowStockDigest receives, unmapped.
+// items: getLowStockItems' rows, unmapped, as sendLowStockDigest gets them.
 function buildLowStockReportPdfBuffer(items, { companyProfile = {}, threshold } = {}) {
   return new Promise((resolve, reject) => {
     // bufferPages: true, needed to stamp "Page X of Y" once every page exists.

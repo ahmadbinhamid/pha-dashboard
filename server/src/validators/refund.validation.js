@@ -1,11 +1,5 @@
 // validators/refund.validation.js
-//
-// refund-redesign-spec.md §2. Guardrail #1: the client NEVER sends money
-// amounts for item or full-invoice refunds — it sends order_item_id +
-// quantity + restock flags, and the server derives every cent. `amount` is
-// only accepted for scope: "amount", and forbidden otherwise (enforced
-// below via Joi's own conditional `.when()`, not by the service layer
-// silently ignoring an amount the client wasn't supposed to send).
+// Client sends items and quantities, never money; the server derives cents.
 
 const Joi = require("joi");
 const { REFUND_REASON } = require("../constants/refund.constants");
@@ -34,16 +28,14 @@ const createRefund = {
     idempotency_key: Joi.string().trim().min(1).required(),
     scope: Joi.string().valid("full_order", "line_items", "amount").required(),
 
-    // Guardrail #1 — forbidden everywhere except scope: "amount".
+    // Rejected, not silently ignored, outside scope "amount".
     amount: Joi.number().integer().min(1).when("scope", {
       is: "amount",
       then: Joi.required(),
       otherwise: Joi.forbidden(),
     }),
 
-    // Required (min 1) for line_items, forbidden for amount, optional/unused
-    // for full_order (that scope derives its own lines server-side from
-    // every remaining refundable quantity — see §2.2).
+    // full_order derives its lines server-side from all refundable quantities.
     lines: Joi.array()
       .items(refundLine)
       .unique("order_item_id")
@@ -53,8 +45,7 @@ const createRefund = {
         otherwise: Joi.forbidden(),
       }),
 
-    // Only meaningful for scope: full_order (§3.4) — ignored otherwise, per
-    // the spec's own wording, so no `.when()` restriction here beyond type.
+    // Only used by full_order and ignored otherwise, so not .when()-gated.
     refund_shipping: Joi.boolean().default(false),
     restock_all: Joi.boolean().default(false),
 
@@ -64,15 +55,10 @@ const createRefund = {
       .required(),
     internal_note: Joi.string().trim().allow("", null).default(null),
 
-    // Optional — server auto-allocates across the order's payments if omitted (§2.2).
+    // Optional: the server auto-allocates across the order's payments.
     payment_allocations: Joi.array().items(paymentAllocation).min(1),
 
-    // §5 — required true whenever this refund ends up touching an eBay
-    // payment allocation (server-side check in refund.service.js#createRefund,
-    // since which payments get used isn't known until allocations resolve).
-    // Not `.when()`-gated on anything here — the FE only shows/requires the
-    // checkbox once it knows an eBay payment is involved, but the server
-    // enforces it regardless of what the client sends.
+    // Enforced in refund.service#createRefund once eBay allocations are known.
     ebay_refund_confirmed: Joi.boolean().default(false),
   }),
 };
@@ -81,10 +67,7 @@ const voidRefund = {
   params: Joi.object({ id: Joi.string().hex().length(24).required() }), // refund id
   body: Joi.object({
     reason: Joi.string().trim().min(1).required(),
-    // Corrections round — required to void a refund with a settled Stripe
-    // allocation, since that money already left and voiding here only
-    // updates our books, not Stripe (refund.service.js#voidRefund). Left
-    // false by default so voiding an all-manual refund needs nothing extra.
+    // Needed to void settled Stripe money: voiding only updates our books.
     force: Joi.boolean().default(false),
   }),
 };

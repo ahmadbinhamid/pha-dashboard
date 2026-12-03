@@ -81,8 +81,7 @@ const requireRoles =
     return next();
   };
 
-/** Passes when the caller holds any of `permissions` in the current tenant. */
-// auth() reloads the membership each request, so role edits apply at once.
+/** Any of `permissions` in the tenant; membership reloads per request. */
 const requirePermission =
   (...permissions) =>
   (req, res, next) => {

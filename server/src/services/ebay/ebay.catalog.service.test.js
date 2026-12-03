@@ -1,27 +1,11 @@
 // services/ebay/ebay.catalog.service.test.js
-//
-// Regression guard for the sandbox/production Metadata-API URL bug: a
-// sandbox-connected tenant's own (environment-specific) access token was
-// being sent to eBay's PRODUCTION Metadata API — see metadataBaseFor's own
-// comment in ebay.catalog.service.js for the full incident. eBay rejects
-// that outright, the lookup silently failed, resolveCategoryCondition
-// (ebay.adapter.js) fell back to the raw unverified condition, and the
-// mismatch only ever surfaced much later at publishOffer (errorId 25021).
-// Also guards the per-tenant/environment cache key so a sandbox tenant's
-// cached policy list can never be served to a production tenant, or vice versa.
-//
-// No Mongo/Redis needed: getAccessToken is mocked directly (module
-// property, patched BEFORE ebay.catalog.service.js is first required so
-// its destructured reference picks up the mock — same pattern used
-// throughout this codebase's test suite for destructured imports), and
-// global.fetch is stubbed for the actual Metadata API call.
-//
-// Run with: node --test src/services/ebay/ebay.catalog.service.test.js
+// Guards: sandbox tenants hit the sandbox Metadata API; cache keyed per env.
 
 const test = require("node:test");
 const { mock } = require("node:test");
 const assert = require("node:assert/strict");
 
+// Patch before requiring the service so its destructured import gets the mock.
 const ebayApiService = require("./ebay.api.service");
 mock.method(ebayApiService, "getAccessToken", async (settings) => `fake-token-${settings.tenant_id}`);
 
@@ -90,16 +74,12 @@ test("getConditionPolicies: the cache never serves a sandbox tenant's result to 
   await getConditionPolicies(categoryId, { tenant_id: sandboxTenantId, sandbox: true, marketplace_id: "EBAY_AU" });
   await getConditionPolicies(categoryId, { tenant_id: prodTenantId, sandbox: false, marketplace_id: "EBAY_AU" });
 
-  // If the cache key collapsed these onto the same entry, the second call
-  // would never hit the network at all (served from the first's cache) —
-  // both must have gone through, and to their respective hosts.
+  // A collapsed cache key would skip the network on the second call.
   assert.equal(calls.length, 2, "a distinct tenant+environment must never be served from another's cache entry");
   assert.match(calls[0], /^https:\/\/api\.sandbox\.ebay\.com\//);
   assert.match(calls[1], /^https:\/\/api\.ebay\.com\//);
 
-  // Calling AGAIN for the sandbox tenant with the same category must be
-  // served from ITS OWN cache (no third network call) — proves caching
-  // itself still works, this isn't just "never cache anything".
+  // Same tenant again must hit its own cache, proving caching still works.
   await getConditionPolicies(categoryId, { tenant_id: sandboxTenantId, sandbox: true, marketplace_id: "EBAY_AU" });
   assert.equal(calls.length, 2, "a repeat call for the same tenant+environment+category must be served from cache");
 });

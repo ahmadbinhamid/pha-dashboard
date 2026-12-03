@@ -2,7 +2,7 @@
 
 const Joi = require("joi");
 
-// Shared by every Reports endpoint: either `days` or an explicit `from`/`to` pair.
+// Shared by every Reports endpoint: either `days` or a `from`/`to` pair.
 const dateRangeQuery = {
   days: Joi.number().integer().min(1).max(90).default(30),
   from: Joi.date().iso(),
@@ -28,7 +28,7 @@ const getSalesPerformance = {
   query: Joi.object(dateRangeQuery).and("from", "to"),
 };
 
-// Previously `days`-only, so the turnover card ignored the page's date range and 400'd outside it.
+// Takes from/to too, so the turnover card follows the page's date range.
 const getInventoryTurnover = {
   query: Joi.object(dateRangeQuery).and("from", "to"),
 };

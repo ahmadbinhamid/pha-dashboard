@@ -2,7 +2,7 @@
 
 const Joi = require("joi");
 
-// RFC 1123-ish hostname, no scheme/path/port — this is a bare hostname for DNS/Origin matching.
+// RFC 1123-ish bare hostname (no scheme/path/port) for DNS/Origin matching.
 const HOSTNAME_PATTERN = /^(?!-)[a-zA-Z0-9-]{1,63}(?<!-)(\.(?!-)[a-zA-Z0-9-]{1,63}(?<!-))+$/;
 
 const createDomain = {

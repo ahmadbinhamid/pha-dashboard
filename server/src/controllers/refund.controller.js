@@ -1,6 +1,5 @@
 // controllers/refund.controller.js
-//
-// Request/response only — all DB access lives in refund.service.js.
+// Request/response only; all DB access lives in refund.service.js.
 
 const refundService = require("../services/refund.service");
 const { success, created, notFound, requestfailure, systemfailure } = require("../utils/http/response");

@@ -1,6 +1,5 @@
 // scripts/migrateTenantAdminRoles.js
-// Merges each tenant's old Super Admin + Admin roles into one Admin role.
-// Usage: [--confirm] [--tenant=<id>]  (dry run unless --confirm)
+// Merges Super Admin + Admin roles into one Admin; dry run unless --confirm.
 
 const { migrateTenantAdminRoles } = require("../src/services/role.service");
 

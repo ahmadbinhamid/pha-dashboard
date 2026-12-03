@@ -1,5 +1,5 @@
 // services/marketplace/fieldSchema.js
-// Server-side enforcement of adapter fieldSchema rules (the UI only mirrors them).
+// Enforces adapter fieldSchema rules; the UI only mirrors them.
 
 const { FIELD_TYPE, STATIC_FIELD_OPTIONS, ENFORCED_OPTION_SOURCES } = require("../../constants/channel-field.constants");
 

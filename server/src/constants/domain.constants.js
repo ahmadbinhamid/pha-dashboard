@@ -1,11 +1,9 @@
 // constants/domain.constants.js
 
-// pending: not yet DNS-verified. active: TXT record confirmed, safe for CORS/payment-domain use.
-// suspended: was active but re-verification found the TXT record missing; kept, not deleted.
 const DOMAIN_STATUS = Object.freeze({
-  PENDING: "pending",
-  ACTIVE: "active",
-  SUSPENDED: "suspended",
+  PENDING: "pending", // not yet DNS-verified
+  ACTIVE: "active", // TXT confirmed; safe for CORS/payment-domain use
+  SUSPENDED: "suspended", // re-verify found TXT missing; kept, not deleted
 });
 
 module.exports = { DOMAIN_STATUS };

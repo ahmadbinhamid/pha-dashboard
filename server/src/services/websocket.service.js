@@ -14,14 +14,13 @@ function initialize(httpServer) {
     },
   });
 
-  // JWT auth handshake
   io.use((socket, next) => {
     const token =
       socket.handshake.auth?.token ||
       socket.handshake.headers?.authorization?.replace("Bearer ", "");
 
     if (!token) {
-      // Allow unauthenticated connections; set socket.user = null
+      // Anonymous sockets are allowed; they just get no personal room.
       socket.user = null;
       return next();
     }
@@ -42,9 +41,8 @@ function initialize(httpServer) {
       userId: socket.user?.sub ?? "anonymous",
     });
 
-    // Join a personal room so the server can target this user
     if (socket.user?.sub) {
-      // join() returns void with the sync in-memory adapter; `void` marks this deliberate, not a missed await.
+      // Sync with the in-memory adapter; `void` marks a deliberate non-await.
       void socket.join(`user:${socket.user.sub}`);
     }
 
@@ -61,7 +59,7 @@ function initialize(httpServer) {
   return io;
 }
 
-// Targets the per-user rooms initialize() already joins; no-ops silently if no socket server is up (e.g. tests).
+// No-ops when no socket server is up (e.g. tests).
 function emitToUsers(userIds, event, payload) {
   if (!io) return;
   for (const userId of userIds) {

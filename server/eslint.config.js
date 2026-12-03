@@ -1,5 +1,5 @@
-// eslint.config.js — backend (server/src, scripts/), Node CommonJS.
-// Light, correctness-only, same as frontend config; tsconfig.eslint.json (allowJs, checkJs off) gives type info for JS without TS emitting JS-authoring diagnostics.
+// eslint.config.js
+// Correctness-only lint; tsconfig.eslint.json (checkJs off) supplies type info.
 
 "use strict";
 
@@ -34,7 +34,7 @@ module.exports = tseslint.config(
       n: nodePlugin,
     },
     rules: {
-      // Catches real bugs hit here: unawaited Mongoose write/queue calls whose rejection went nowhere.
+      // Real bugs hit here: unawaited Mongoose/queue calls with lost rejections.
       "@typescript-eslint/no-floating-promises": "error",
       "@typescript-eslint/no-misused-promises": "error",
 
@@ -48,17 +48,17 @@ module.exports = tseslint.config(
       "prefer-const": "warn",
       eqeqeq: ["error", "smart"],
       "no-async-promise-executor": "error",
-      // "warn" not "error": audited all 28 first-run hits, all local vars or accepted-tradeoff TTL caches, none real races; kept at warn so a future real one still surfaces.
+      // Warn: audited hits were local vars or TTL caches, none real races.
       "require-atomic-updates": "warn",
       "no-return-await": "off",
       "@typescript-eslint/return-await": ["error", "in-try-catch"],
       "@typescript-eslint/no-explicit-any": "off",
       "no-empty": ["error", { allowEmptyCatch: true }],
 
-      // builtinGlobals off: intentional `require`s like `crypto`/`Location` shadow Node/TS-lib globals by name, not real redeclares.
+      // builtinGlobals off: requires like `crypto` shadow lib globals by design.
       "no-redeclare": ["error", { builtinGlobals: false }],
 
-      // eslint-plugin-n: Node-specific correctness (bad requires, wrong-version APIs), not style.
+      // eslint-plugin-n: Node-specific correctness (bad requires, API versions).
       "n/no-missing-require": "error",
       "n/no-extraneous-require": "error",
       "n/no-unpublished-require": "off", // scripts/ and dev tooling routinely require devDependencies
@@ -66,13 +66,12 @@ module.exports = tseslint.config(
     },
   },
   {
-    // Suite uses node:test (`node --test`), not Mocha — no globals.mocha, since its `test` global would collide with each file's own `require("node:test")`.
+    // node:test, not Mocha: globals.mocha's `test` would clash with require.
     files: ["**/*.test.js"],
     rules: {
-      // Warn not off: top-level `test(...)`'s returned Promise is meant to go unawaited (node:test manages it), but a real floating promise inside a test body should still surface.
+      // Warn: top-level test() promises go unawaited, real ones should surface.
       "@typescript-eslint/no-floating-promises": "warn",
-      // Test fixtures intentionally construct throwaway mocks/promises that
-      // don't always need every misuse-shape check the app code does.
+      // Test fixtures build throwaway mocks/promises that misuse shapes.
       "@typescript-eslint/no-misused-promises": "warn",
     },
   },

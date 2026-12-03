@@ -1,7 +1,5 @@
 // utils/crypto/tokenCipher.js
-// Reversible, app-level encryption for stored third-party credentials that must be read back
-// in plaintext to make API calls, unlike passwords. AES-256-GCM authenticates, so a tampered
-// ciphertext fails to decrypt rather than returning garbage.
+// Reversible AES-256-GCM for stored API credentials; tampering fails decrypt.
 
 const crypto = require("crypto");
 const config = require("../../config");
@@ -19,7 +17,7 @@ function getKey() {
   return buf;
 }
 
-// Returns null in, null out — encrypting "nothing configured yet" should stay null.
+// Null in, null out: "nothing configured yet" should stay null.
 function encrypt(plaintext) {
   if (plaintext == null) return { ciphertext: null, iv: null, tag: null };
 
@@ -47,11 +45,7 @@ function decrypt({ ciphertext, iv, tag }) {
   return plaintext.toString("utf8");
 }
 
-// ── ciphertext packing ───────────────────────────────────────────────────────
-// Packs {ciphertext, iv, tag} into one delimited string for ChannelConnection's single *_ct
-// field per token slot. Base64 never contains ".", so joining/splitting on it is safe.
-// ebay.settings.service.js has its own private copy of these two functions predating this
-// extraction, deliberately left untouched; new platforms use this shared copy instead.
+// One string per *_ct field; base64 never contains ".", so it's a safe join.
 function packCiphertext({ ciphertext, iv, tag }) {
   if (!ciphertext) return null;
   return `${iv}.${tag}.${ciphertext}`;
