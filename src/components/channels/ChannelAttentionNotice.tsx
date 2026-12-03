@@ -23,7 +23,7 @@ export function ChannelAttentionNotice({ channel, className }: ChannelAttentionN
       className={cn("flex flex-wrap items-start gap-2 rounded-md bg-tag-warn-bg px-3 py-2 text-xs text-tag-warn-fg", className)}
     >
       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-      <span className="min-w-0 flex-1">{message}</span>
+      <span className="min-w-40 flex-1">{message}</span>
       {action && (
         <Link href={action.href} className="inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline">
           {action.label}

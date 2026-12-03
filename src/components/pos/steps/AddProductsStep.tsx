@@ -38,9 +38,9 @@ export function AddProductsStep() {
 
   return (
     <Card className="flex flex-col overflow-hidden">
-      <div className="border-b border-border px-5 py-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
+      <div className="border-b border-border px-4 py-4 sm:px-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-48 flex-1">
             <h2 className="text-sm font-semibold text-fg">Add Products</h2>
             <p className="mt-0.5 text-xs text-fg/50">Search the catalogue and add lines to this order.</p>
           </div>
@@ -85,7 +85,7 @@ export function AddProductsStep() {
           </div>
         ) : (
           products.map((product) => (
-            <div key={product._id} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-muted/40">
+            <div key={product._id} className="flex items-center gap-3 px-4 py-3 sm:px-5 transition-colors hover:bg-muted/40">
               <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
                 {product.attachments?.[0]?.url ? (
                   <img src={product.attachments[0].url} alt={product.title} className="h-full w-full object-cover" />
@@ -99,18 +99,22 @@ export function AddProductsStep() {
               <div className="min-w-0 flex-1">
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <div className="truncate text-sm font-medium text-fg">{product.title}</div>
+                    <div className="line-clamp-2 text-sm font-medium text-fg sm:truncate">{product.title}</div>
                   </TooltipTrigger>
                   <TooltipContent side="top">{product.title}</TooltipContent>
                 </Tooltip>
-                <div className="mt-0.5 flex items-center gap-1.5 text-xs text-fg/45">
-                  {product.sku ? <span className="font-mono">{product.sku}</span> : null}
+                <div className="mt-0.5 flex min-w-0 items-center gap-1.5 whitespace-nowrap text-xs text-fg/45">
+                  {product.sku ? <span className="truncate font-mono">{product.sku}</span> : null}
                   {product.sku && product.has_variants ? <span aria-hidden>·</span> : null}
                   {product.has_variants ? <span>Has variants</span> : null}
                 </div>
+                {/* Phones: price under the title, or the name gets a few chars */}
+                <div className="mt-0.5 text-sm font-semibold text-fg tabular-nums sm:hidden">
+                  {formatCurrency(product.price)}
+                </div>
               </div>
 
-              <div className="shrink-0 text-right text-sm font-semibold text-fg tabular-nums">
+              <div className="shrink-0 text-right text-sm font-semibold text-fg tabular-nums max-sm:hidden">
                 {formatCurrency(product.price)}
               </div>
               <AddToCartButton product={product} display="icon-solid" className="shrink-0" />

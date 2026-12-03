@@ -3,13 +3,15 @@ import { useQuery } from "@tanstack/react-query";
 import { ProductForm } from "@/components/products/ProductForm";
 import { getProduct } from "@/lib/api/products";
 import { getCategories } from "@/lib/api/categories";
+import { PackageX } from "lucide-react";
 import { ProductEditSkeleton } from "@/components/products/ProductEditSkeleton";
+import { NotFoundState } from "@/components/shared/NotFoundState";
 
 // Loads the product first, so form defaults are real data on first render.
 export default function ProductEditPage() {
   const { slug } = useParams<{ slug: string }>();
 
-  const { data: productData, isLoading } = useQuery({
+  const { data: productData, isLoading, isError } = useQuery({
     queryKey: ["product", slug],
     queryFn: () => getProduct(slug!),
     enabled: !!slug,
@@ -26,6 +28,9 @@ export default function ProductEditPage() {
     label: c.name,
   }));
 
+  if (isError || (!isLoading && slug && !product)) {
+    return <NotFoundState icon={PackageX} title="Product not found" backHref="/products" backLabel="Back to products" />;
+  }
   if (isLoading || !product || !slug) {
     return <ProductEditSkeleton />;
   }

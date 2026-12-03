@@ -70,7 +70,7 @@ export function HeroSlideFormModal({ open, onOpenChange, slide, saving, onSubmit
 
   return (
     <Modal open={open} onOpenChange={onOpenChange}>
-      <ModalContent className="max-h-[90dvh] max-w-3xl overflow-y-auto">
+      <ModalContent className="max-h-[90dvh] max-w-3xl">
         <form onSubmit={handleSubmit(onSubmit)}>
           <ModalHeader>
             <ModalTitle>{slide ? "Edit hero slide" : "New hero slide"}</ModalTitle>

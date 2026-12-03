@@ -22,8 +22,9 @@ export function ChannelFilterBar({
   showViewToggle?: boolean;
 }) {
   return (
-    <Card className="flex items-center gap-2 overflow-x-auto px-3 py-1.5">
-      <div className="flex flex-1 items-center gap-1">
+    <Card className="flex items-center gap-2 px-3 py-1.5">
+      {/* Only the pills scroll, so the view toggle stays pinned and reachable */}
+      <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto max-lg:pr-6 max-lg:mask-r-from-85%">
         <ChannelPill
           label="All Channels"
           count={totalProducts}

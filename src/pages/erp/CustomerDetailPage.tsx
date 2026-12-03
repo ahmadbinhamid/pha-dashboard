@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Pencil, Trash2, Mail, Phone } from "lucide-react";
+import { Pencil, Trash2, Mail, Phone, UserX } from "lucide-react";
 import { Card, CardHeader, CardContent } from "@/components/ui/Card";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/Table";
 import { StickyTableHead, StickyTableCell } from "@/components/ui/StickyTableColumn";
@@ -16,7 +16,7 @@ import { CustomerFormModal } from "@/components/customers/CustomerFormModal";
 import { BusinessRepresentativesCard } from "@/components/customers/BusinessRepresentativesCard";
 import { CustomerDeleteModal } from "@/components/customers/CustomerDeleteModal";
 import { CustomerDetailSkeleton } from "@/components/customers/CustomerDetailSkeleton";
-import { CustomerNotFoundState } from "@/components/customers/CustomerNotFoundState";
+import { NotFoundState } from "@/components/shared/NotFoundState";
 import { getCustomer } from "@/lib/api/customers";
 import { formatCurrencyFromCents, formatInvoiceNumber } from "@/utils/format";
 
@@ -35,7 +35,7 @@ export default function CustomerDetailPage() {
   const customer = data?.data;
 
   if (isLoading) return <CustomerDetailSkeleton />;
-  if (isError || !customer) return <CustomerNotFoundState />;
+  if (isError || !customer) return <NotFoundState icon={UserX} title="Customer not found" backHref="/customers" backLabel="Back to customers" />;
 
   return (
     <div className="space-y-5 pb-24">

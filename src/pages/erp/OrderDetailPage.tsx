@@ -39,7 +39,7 @@ import { MetricGrid } from "@/components/dashboard/MetricGrid";
 import { InlineNotice } from "@/components/ui/InlineNotice";
 import { OrderAddressBlock } from "@/components/orders/OrderAddressBlock";
 import { OrderDetailSkeleton } from "@/components/orders/OrderDetailSkeleton";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { NotFoundState } from "@/components/shared/NotFoundState";
 
 export default function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -94,14 +94,9 @@ export default function OrderDetailPage() {
   });
 
   if (isLoading) return <OrderDetailSkeleton />;
-  if (isError || !order) return (
-      <EmptyState
-        icon={PackageX}
-        title="Order not found"
-        description="This order may have been removed, or the link is incorrect."
-        className="py-20"
-      />
-    );
+  if (isError || !order) {
+    return <NotFoundState icon={PackageX} title="Order not found" backHref="/orders" backLabel="Back to orders" />;
+  }
 
   const itemCount = order.items.reduce((sum, i) => sum + i.quantity, 0);
   // Line discounts plus any legacy order-level discount, shown even at $0.

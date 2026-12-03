@@ -204,7 +204,8 @@ export function SalesChannelRow({
           aria-label={`List on ${channel.name}`}
         />
         <ChannelAvatar name={channel.name} index={index} channelKey={channel.key} size="md" />
-        <div className="min-w-0 flex-1">
+        {/* min-w-32: lets the action wrap below instead of crushing the name */}
+        <div className="min-w-32 flex-1">
           <p className={cn("text-sm font-semibold", blocked ? "text-fg/60" : "text-fg")}>{channel.name}</p>
           {blocked ? (
             <p className="text-xs text-fg/50">{blockedReason}</p>
@@ -237,12 +238,12 @@ export function SalesChannelRow({
         {comingSoon ? (
           <Badge variant="muted">{CHANNEL_COMING_SOON_LABEL}</Badge>
         ) : blocked ? (
-          <Link href={fixLink(channel).href} className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline">
+          <Link href={fixLink(channel).href} className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline">
             {fixLink(channel).label}
             <ExternalLink className="h-3 w-3" />
           </Link>
         ) : (
-          <div className="flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-3">
             {listed && listingSummary && (
               <div className="flex items-center gap-1.5">
                 <SyncBadge status={awaiting ? "pending" : listingSummary.sync_status} />

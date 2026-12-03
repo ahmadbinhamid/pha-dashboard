@@ -66,7 +66,7 @@ export function OrderConfirmationStep({ order, paymentMethod, onStartNewOrder }:
           <CardContent className="space-y-3">
             {paymentLink ? (
               <div className="flex items-center gap-2">
-                <Input value={paymentLink} readOnly size="sm" className="flex-1" />
+                <Input value={paymentLink} readOnly size="sm" className="min-w-0 flex-1" />
                 <Button type="button" variant="secondary" size="icon" onClick={copyLink}>
                   <Copy className="h-3.5 w-3.5" />
                 </Button>
@@ -98,7 +98,7 @@ export function OrderConfirmationStep({ order, paymentMethod, onStartNewOrder }:
         </Card>
       )}
 
-      <div className="flex justify-center gap-2">
+      <div className="flex flex-wrap justify-center gap-2">
         <Button variant="secondary" size="md" onClick={onStartNewOrder}>
           Create Another Order
         </Button>

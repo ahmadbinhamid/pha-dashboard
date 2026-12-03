@@ -5,6 +5,7 @@ import { Pencil, Trash2, UserMinus, Users } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { NotFoundState } from "@/components/shared/NotFoundState";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { BreadcrumbNav } from "@/components/ui/BreadcrumbNav";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/Table";
@@ -85,9 +86,7 @@ export default function BusinessDetailPage() {
 
   if (isLoading) return <CustomerDetailSkeleton />;
   if (isError || !business) {
-    return (
-      <EmptyState icon={Users} title="Business not found" description="It may have been deleted." className="py-20" />
-    );
+    return <NotFoundState icon={Users} title="Business not found" backHref="/businesses" backLabel="Back to businesses" />;
   }
 
   const reps = business.representatives;

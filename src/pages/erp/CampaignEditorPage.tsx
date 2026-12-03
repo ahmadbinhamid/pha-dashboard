@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { Megaphone } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { StickyHeaderPage } from "@/components/layouts/StickyHeaderPage";
 import { SkeletonText } from "@/components/ui/Skeleton";
+import { NotFoundState } from "@/components/shared/NotFoundState";
 import { CampaignForm } from "@/components/campaigns/CampaignForm";
 import { CampaignRunsTable } from "@/components/campaigns/CampaignRunsTable";
 import { CampaignSendCard } from "@/components/campaigns/CampaignSendCard";
@@ -25,7 +27,7 @@ export default function CampaignEditorPage() {
   const { can } = useMyAccess();
   const [dirty, setDirty] = useState(false);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: campaignQueryKey(id ?? ""),
     queryFn: () => getCampaign(id!),
     enabled: !isNew,
@@ -57,6 +59,8 @@ export default function CampaignEditorPage() {
     >
       {!isNew && isLoading ? (
         <SkeletonText lines={10} />
+      ) : !isNew && (isError || !campaign) ? (
+        <NotFoundState icon={Megaphone} title="Campaign not found" backHref={CAMPAIGNS_BASE_PATH} backLabel="Back to campaigns" />
       ) : (
         <CampaignForm
           campaign={campaign}

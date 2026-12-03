@@ -31,9 +31,9 @@ export function ProductSalesChannelsSection({ product, syncingSince, focusChanne
 
   return (
     <Card>
-      <div className="flex items-baseline gap-2 border-b border-border p-5">
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-b border-border p-5">
         <h3 className="text-sm font-semibold text-fg">Sales channels</h3>
-        <span className="ml-auto text-xs text-fg/45">Saving the product resyncs every ticked channel in ~5–10s</span>
+        <span className="text-xs text-fg/45 sm:ml-auto">Saving the product resyncs every ticked channel in ~5–10s</span>
       </div>
       <div className="divide-y divide-border">
         {isLoading ? (

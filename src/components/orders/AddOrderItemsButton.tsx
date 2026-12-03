@@ -44,7 +44,7 @@ export function AddOrderItemsButton({ orderId, version }: AddOrderItemsButtonPro
       </Button>
 
       <Modal open={pickerOpen} onOpenChange={setPickerOpen}>
-        <ModalContent className="max-w-3xl">
+        <ModalContent className="max-w-3xl max-sm:p-4">
           <ModalHeader>
             <ModalTitle>Add products</ModalTitle>
             <ModalDescription>Each product you add is saved to the order straight away.</ModalDescription>
