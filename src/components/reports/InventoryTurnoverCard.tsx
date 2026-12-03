@@ -150,7 +150,7 @@ export function InventoryTurnoverCard({
       <div className="flex flex-col gap-4 border-b border-border pb-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent max-sm:hidden">
               <RefreshCw className="h-4 w-4" />
             </span>
             <DashboardSectionLabel

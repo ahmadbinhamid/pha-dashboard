@@ -85,7 +85,7 @@ export function ReportsMetricCard({
               </span>
             </div>
           ) : (
-            <div className="mt-1 truncate text-2xs font-medium text-fg/40">No prior period yet</div>
+            <div className={cn("mt-1 truncate text-2xs font-medium text-fg/40", cell && "max-sm:hidden")}>No prior period yet</div>
           )}
           {footnote && <div className="mt-1 text-2xs text-fg/45">{footnote}</div>}
         </div>

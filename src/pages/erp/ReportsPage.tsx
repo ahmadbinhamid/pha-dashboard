@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart2, DollarSign, Download, Lightbulb, Package, RefreshCw, ShoppingCart, TrendingUp } from "lucide-react";
+import { BarChart2, DollarSign, Download, Lightbulb, Package, ShoppingCart, TrendingUp } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { InlineNotice } from "@/components/ui/InlineNotice";
 import { RefreshControl } from "@/components/shared/RefreshControl";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -110,7 +111,8 @@ export default function ReportsPage() {
             <Badge>{days}-Day Audit</Badge>
           </span>
         }
-        description="Track performance, inventory turnover velocity, and cross-channel profitability."
+        // Hidden on phones, where the notice below already frames the page.
+        description={<span className="hidden sm:inline">Track performance, inventory turnover velocity, and cross-channel profitability.</span>}
       >
         <DateRangePicker value={range} onChange={setRange} />
         <Can permission={PERMISSIONS.reports.export}>
@@ -141,6 +143,11 @@ export default function ReportsPage() {
         {/* /reports queries plus dashboard stats (insights, valuation export). */}
         <RefreshControl queryKeys={[["reports"], ["dashboard", "stats"]]} />
       </PageHeader>
+
+      <InlineNotice variant="info" icon={Lightbulb} className="text-xs">
+        Sales reports cover your selected date range; inventory figures are current stock.
+        <span className="text-fg/50"> Data reflects the latest orders and inventory on record.</span>
+      </InlineNotice>
 
       <MetricGrid columns={5}>
         <ReportsMetricCard
@@ -267,16 +274,6 @@ export default function ReportsPage() {
         </div>
       </div>
 
-      <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-accent/20 bg-accent/5 p-4 text-xs sm:flex-row">
-        <div className="flex items-center gap-2 font-medium text-fg">
-          <Lightbulb className="h-4 w-4 shrink-0 text-accent" />
-          <span>Sales reports cover your selected date range; inventory figures are current stock.</span>
-        </div>
-        <div className="flex items-center gap-2 text-2xs font-semibold text-accent">
-          <RefreshCw className="h-3.5 w-3.5" />
-          <span>Data reflects the latest orders and inventory on record</span>
-        </div>
-      </div>
     </div>
   );
 }
