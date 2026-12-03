@@ -7,7 +7,6 @@ const Inventory = require("../models/Inventory");
 const Location = require("../models/Location");
 const MarketplaceListing = require("../models/MarketplaceListing");
 const { createWithUniqueSlug, saveWithUniqueSlug } = require("../utils/slug");
-const { logger } = require("../loaders/logging");
 const { getStockStatus } = require("../utils/stock");
 const { toPublicListing, buildProductDisplay } = require("../utils/marketplaceListing");
 const { getDefaultBrand } = require("./tenant-settings.service");
@@ -290,13 +289,13 @@ async function getProductStats(tenantId) {
   };
 }
 
-// Keeps Typesense order ($in loses it), `match` adds filters Typesense lacks.
 /** Lean { _id, categories } for the given products, tenant-scoped. */
 async function getProductCategories(productIds, tenantId) {
   if (!productIds.length) return [];
   return Product.find({ _id: { $in: productIds }, tenant_id: tenantId }).select("categories").lean();
 }
 
+// Keeps Typesense order ($in loses it), `match` adds filters Typesense lacks.
 async function getProductsByIds(ids, { stockFilter, channelFilter, match = null } = {}) {
   if (!ids.length) return { items: [] };
 
@@ -326,6 +325,15 @@ async function findProductById(id, tenantId) {
 // Index workers have no tenantId, null = deleted since enqueued.
 async function findProductByIdForIndexing(id) {
   return Product.findById(id);
+}
+
+async function countAllProducts() {
+  return Product.countDocuments({});
+}
+
+// Every tenant's products as a cursor, for a full search reindex.
+function streamAllProductsForIndexing() {
+  return Product.find({}).cursor();
 }
 
 // Staff-only note, mirrors order.service.js#addOrderNote.
@@ -552,6 +560,8 @@ module.exports = {
   getProductSuggestions,
   findProductById,
   findProductByIdForIndexing,
+  countAllProducts,
+  streamAllProductsForIndexing,
   addProductNote,
   updateProductNote,
   deleteProductNote,

@@ -1,13 +1,14 @@
+// scripts/seedSuperAdmin.js
+// First-run seed: default tenant, superadmin, locations and categories.
+
 require("dotenv").config({ path: require("path").resolve(__dirname, "../.env") });
 const mongoose = require("mongoose");
-const Tenant = require("../src/models/Tenant");
-const User = require("../src/models/User");
-const Location = require("../src/models/Location");
-const Category = require("../src/models/Category");
 const { USER_ROLE, USER_STATUS } = require("../src/constants/user.constants");
 const { SYSTEM_ROLE } = require("../src/constants/access.constants");
 const { seedSystemRoles } = require("../src/services/role.service");
 const { addMember } = require("../src/services/membership.service");
+const { findUserByEmail, createUser, saveUser, syncUserIndexes } = require("../src/services/user.service");
+const { ensureTenant, ensureLocations, ensureCategories } = require("../src/services/seed.service");
 
 // Every model is tenant-scoped, so the superadmin gets a default tenant.
 const DEFAULT_TENANT = { name: "Parts Hub Australia", slug: "parts-hub-australia", code: "PHA" };
@@ -29,79 +30,57 @@ const CATEGORIES = [
   { name: "Exhaust", slug: "exhaust" },
 ];
 
+/** Creates the superadmin, or reactivates one left inactive. */
+async function ensureSuperAdmin(tenantId) {
+  const email = process.env.SUPERADMIN_EMAIL || "superadmin@xyz.com";
+  const password = process.env.SUPERADMIN_PASSWORD || "dewdrops123";
+  const user = await findUserByEmail(email, tenantId);
+  if (!user) {
+    console.log(`SuperAdmin created: ${email}`);
+    return createUser({
+      tenant_id: tenantId,
+      first_name: "Super",
+      last_name: "Admin",
+      email,
+      password,
+      role: USER_ROLE.SUPERADMIN,
+      phone: process.env.SUPERADMIN_PHONE || null,
+      status: USER_STATUS.ACTIVE,
+      verified_at: new Date(),
+    });
+  }
+  if (user.status === USER_STATUS.ACTIVE) {
+    console.log(`SuperAdmin already exists: ${email}`);
+    return user;
+  }
+  user.status = USER_STATUS.ACTIVE;
+  user.verified_at = user.verified_at ?? new Date();
+  console.log(`SuperAdmin status updated to "${USER_STATUS.ACTIVE}": ${email}`);
+  return saveUser(user);
+}
+
+function logSeeded(label, { created, existing }) {
+  for (const name of created) console.log(`${label} created: ${name}`);
+  for (const name of existing) console.log(`${label} already exists: ${name}`);
+}
+
 // NOTE: the IIFE never rejects; failures exit via the catch below.
 void (async () => {
   try {
     await mongoose.connect(process.env.MONGO_URI);
-    await User.syncIndexes();
+    await syncUserIndexes();
 
-    // Tenant
-    let tenant = await Tenant.findOne({ slug: DEFAULT_TENANT.slug });
-    if (!tenant) {
-      tenant = await Tenant.create(DEFAULT_TENANT);
-      console.log(`Tenant created: ${tenant.name}`);
-    } else {
-      console.log(`Tenant already exists: ${tenant.name}`);
-    }
+    const { tenant, created } = await ensureTenant(DEFAULT_TENANT);
+    console.log(`Tenant ${created ? "created" : "already exists"}: ${tenant.name}`);
 
-    // Super Admin
-    const email = process.env.SUPERADMIN_EMAIL || "superadmin@xyz.com";
-    const password = process.env.SUPERADMIN_PASSWORD || "dewdrops123";
-    const phone = process.env.SUPERADMIN_PHONE || null;
-
-    let user = await User.findOne({ tenant_id: tenant._id, email });
-    const existing = user;
-    if (existing) {
-      if (existing.status !== USER_STATUS.ACTIVE) {
-        existing.status = USER_STATUS.ACTIVE;
-        existing.verified_at = existing.verified_at ?? new Date();
-        await existing.save();
-        console.log(`SuperAdmin status updated to "${USER_STATUS.ACTIVE}": ${email}`);
-      } else {
-        console.log(`SuperAdmin already exists: ${email}`);
-      }
-    } else {
-      user = await User.create({
-        tenant_id: tenant._id,
-        first_name: "Super",
-        last_name: "Admin",
-        email,
-        password,
-        role: USER_ROLE.SUPERADMIN,
-        phone,
-        status: USER_STATUS.ACTIVE,
-        verified_at: new Date(),
-      });
-      console.log(`SuperAdmin created: ${email}`);
-    }
-
+    const user = await ensureSuperAdmin(tenant._id);
     // Membership, not User.tenant_id, grants dashboard access.
     const roles = await seedSystemRoles(tenant._id);
     await addMember({ tenantId: tenant._id, userId: user._id, roleId: roles[SYSTEM_ROLE.ADMIN]._id });
     console.log(`SuperAdmin is Admin of: ${tenant.name}`);
 
-    // Locations
-    for (const loc of LOCATIONS) {
-      const exists = await Location.findOne({ tenant_id: tenant._id, name: loc.name });
-      if (!exists) {
-        await Location.create({ ...loc, tenant_id: tenant._id });
-        console.log(`Location created: ${loc.name}`);
-      } else {
-        console.log(`Location already exists: ${loc.name}`);
-      }
-    }
-
-    // Categories
-    for (const cat of CATEGORIES) {
-      const exists = await Category.findOne({ tenant_id: tenant._id, slug: cat.slug });
-      if (!exists) {
-        await Category.create({ ...cat, tenant_id: tenant._id });
-        console.log(`Category created: ${cat.name}`);
-      } else {
-        console.log(`Category already exists: ${cat.name}`);
-      }
-    }
-
+    logSeeded("Location", await ensureLocations(tenant._id, LOCATIONS));
+    logSeeded("Category", await ensureCategories(tenant._id, CATEGORIES));
   } catch (err) {
     console.error("Seed failed:", err);
     process.exit(1);

@@ -93,7 +93,13 @@ async function saveUser(user) {
   return user.save();
 }
 
+// Seeding relies on the per-tenant unique email index existing.
+async function syncUserIndexes() {
+  return User.syncIndexes();
+}
+
 module.exports = {
+  syncUserIndexes,
   findUserForAuth,
   listUsers,
   getPublicUserById,

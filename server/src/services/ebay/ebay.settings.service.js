@@ -331,6 +331,17 @@ async function listConfiguredTenants() {
   return results;
 }
 
+// Legacy rows with token ciphertext, for the bulk migration.
+async function listLegacySettings({ tenantId = null } = {}) {
+  return EbaySettings.find(tenantId ? { tenant_id: tenantId } : {}).select(SECRET_FIELDS).lean();
+}
+
+/** Tenant ids (strings) among `tenantIds` that already have an eBay row. */
+async function findTenantIdsWithConnection(tenantIds) {
+  const rows = await ChannelConnection.find({ tenant_id: { $in: tenantIds }, platform: PLATFORM }).select("tenant_id").lean();
+  return new Set(rows.map((r) => String(r.tenant_id)));
+}
+
 // Tenants with EbaySettings but no live eBay ChannelConnection (read-only).
 async function listUnmigratedLegacyTenants({ tenantId = null } = {}) {
   return EbaySettings.aggregate([
@@ -360,7 +371,8 @@ module.exports = {
   ensureWebhookToken,
   findByWebhookToken,
   listConfiguredTenants,
-  // Shared with the bulk migration script.
   fieldsFromLegacy,
   migrateFromLegacy,
+  listLegacySettings,
+  findTenantIdsWithConnection,
 };
