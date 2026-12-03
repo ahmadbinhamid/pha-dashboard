@@ -130,7 +130,7 @@ function attachRefreshStaleScheduler(adapter, queue) {
   });
 }
 
-// Ported unchanged from the old workers/ebay.worker.js.
+// eBay order polling and inventory reconcile run on this queue.
 function attachEbayPolling(queue) {
   const { pollAndProcessOrders } = require("../services/ebay/ebay.orders.service");
   const { reconcileEbayInventory } = require("../services/ebay/ebay.inventory-sync.service");

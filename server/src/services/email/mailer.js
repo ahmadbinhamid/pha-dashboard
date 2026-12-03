@@ -110,7 +110,7 @@ async function sendEmail({ from, fromName, replyTo, to, subject, html, text, att
   }
 }
 
-/** Bull "send" processor shared by email.worker and platform.worker. */
+/** Bull "send" processor for platform.worker's email queue. */
 async function processEmailJob(job) {
   const { to, subject, template, variables, from, fromName, replyTo, tenantId, text, attachments } = job.data;
   const html = renderDocument(template, variables, subject);
