@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/Button";
 import { Can } from "@/components/auth/Can";
 import { PERMISSIONS } from "@/config/permissions";
 import { RichTextField } from "@/components/ui/RichTextField";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { SettingsSection } from "@/components/settings/SettingsSection";
+import { FormSaveActions } from "@/components/shared/FormSaveActions";
 import { useToast } from "@/context";
+import { PageHeaderActions } from "@/context/pageHeaderActions";
+import { useDraft } from "@/hooks/useDraft";
 import { updateTenantSettings } from "@/lib/api/tenantSettings";
 import type { TenantSettings } from "@/types/tenantSettings";
 
@@ -22,16 +23,12 @@ function toState(settings: TenantSettings): PolicyState {
 export function StorePoliciesSection({ settings, loading }: { settings?: TenantSettings; loading?: boolean }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const [form, setForm] = useState<PolicyState | null>(settings ? toState(settings) : null);
-
-  useEffect(() => {
-    if (settings) setForm(toState(settings));
-  }, [settings]);
+  const { draft: form, setDraft: setForm, dirty, reset } = useDraft(settings, toState);
 
   const mutation = useMutation({
     mutationFn: updateTenantSettings,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tenant-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["tenant-settings"] });
       toast({ title: "Policies saved", tone: "success" });
     },
     onError: (err: Error) => toast({ title: "Couldn't save policies", description: err.message, tone: "danger" }),
@@ -43,23 +40,14 @@ export function StorePoliciesSection({ settings, loading }: { settings?: TenantS
     <SettingsSection
       title="Fitment & Warranty Policies"
       description="Printed at the foot of every tax invoice, and shown to buyers before checkout."
-      footer={
-        <Can permission={PERMISSIONS.settings.update}>
-          <Button variant="ghost" disabled={!settings || mutation.isPending} onClick={() => settings && setForm(toState(settings))}>
-            Reset
-          </Button>
-          <Button variant="primary" disabled={mutation.isPending} onClick={() => mutation.mutate(form)}>
-            {mutation.isPending ? "Saving…" : "Save Policies"}
-          </Button>
-        </Can>
-      }
     >
+      <Can permission={PERMISSIONS.settings.update}>
+        <PageHeaderActions>
+          <FormSaveActions dirty={dirty} saving={mutation.isPending} onSave={() => form && mutation.mutate(form)} onDiscard={reset} saveLabel="Save policies" />
+        </PageHeaderActions>
+      </Can>
       <div className="space-y-5">
-        {/* Bold, italic and bullets carry through to the invoice — both the
-            preview and the PDF draw the same parsed blocks (utils/richText.ts,
-            mirrored server-side). Headings print as a bold line, and colour
-            and alignment are dropped: a 7pt footer column has no room for
-            them, and pdfkit paints strings, not HTML. */}
+        {/* pdfkit draws parsed blocks, so colour and alignment never reach print. */}
         <RichTextField
           label="Warranty & Returns"
           hint="Bold, italic and bullet points appear on the invoice as written. Headings print as a bold line."

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { Can } from "@/components/auth/Can";
 import { SaveStatusText } from "@/components/shared/SaveStatusText";
-import { SettingsHeaderActions } from "@/context/settingsHeaderActions";
+import { PageHeaderActions } from "@/context/pageHeaderActions";
 import { EbaySettingsForm, EBAY_SETTINGS_FORM_ID } from "@/components/ebay-settings/EbaySettingsForm";
 import { PERMISSIONS } from "@/config/permissions";
 import { getEbaySettings } from "@/lib/api/ebay";
@@ -20,14 +20,14 @@ export function EbaySettingsSection() {
 
   return (
     <>
-      <SettingsHeaderActions>
+      <PageHeaderActions>
         <SaveStatusText isSuccess={state.isSuccess} error={state.error} />
         <Can permission={PERMISSIONS.integrations.update}>
-          <Button type="submit" form={EBAY_SETTINGS_FORM_ID} disabled={!settings || state.isPending}>
+          <Button type="submit" size="sm" form={EBAY_SETTINGS_FORM_ID} disabled={!settings || state.isPending}>
             {state.isPending ? "Saving…" : "Save changes"}
           </Button>
         </Can>
-      </SettingsHeaderActions>
+      </PageHeaderActions>
       {isLoading || !settings ? <SkeletonCard /> : <EbaySettingsForm settings={settings} onMutationStateChange={setState} />}
     </>
   );

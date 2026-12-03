@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/Button";
 import { Can } from "@/components/auth/Can";
 import { PERMISSIONS } from "@/config/permissions";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { SettingsSection, SettingsFieldGrid } from "@/components/settings/SettingsSection";
+import { FormSaveActions } from "@/components/shared/FormSaveActions";
 import { useToast } from "@/context";
+import { PageHeaderActions } from "@/context/pageHeaderActions";
+import { useDraft } from "@/hooks/useDraft";
 import { updateTenantSettings } from "@/lib/api/tenantSettings";
 import type { TenantSettings } from "@/types/tenantSettings";
 
@@ -33,16 +34,12 @@ function toState(settings: TenantSettings): InvoiceState {
 export function StoreInvoicesSection({ settings, loading }: { settings?: TenantSettings; loading?: boolean }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const [form, setForm] = useState<InvoiceState | null>(settings ? toState(settings) : null);
-
-  useEffect(() => {
-    if (settings) setForm(toState(settings));
-  }, [settings]);
+  const { draft: form, setDraft: setForm, dirty, reset } = useDraft(settings, toState);
 
   const mutation = useMutation({
     mutationFn: updateTenantSettings,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tenant-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["tenant-settings"] });
       toast({ title: "Invoice settings saved", tone: "success" });
     },
     onError: (err: Error) => toast({ title: "Couldn't save invoice settings", description: err.message, tone: "danger" }),
@@ -91,17 +88,12 @@ export function StoreInvoicesSection({ settings, loading }: { settings?: TenantS
       <SettingsSection
         title="Remittance & Bank Details"
         description="Printed in the Payment Details block on every tax invoice and docket."
-        footer={
-          <Can permission={PERMISSIONS.settings.update}>
-            <Button variant="ghost" disabled={!settings || mutation.isPending} onClick={() => settings && setForm(toState(settings))}>
-              Reset
-            </Button>
-            <Button variant="primary" disabled={mutation.isPending} onClick={() => mutation.mutate(form)}>
-              {mutation.isPending ? "Saving…" : "Save Invoice Settings"}
-            </Button>
-          </Can>
-        }
       >
+        <Can permission={PERMISSIONS.settings.update}>
+          <PageHeaderActions>
+            <FormSaveActions dirty={dirty} saving={mutation.isPending} onSave={() => form && mutation.mutate(form)} onDiscard={reset} saveLabel="Save invoice settings" />
+          </PageHeaderActions>
+        </Can>
         <SettingsFieldGrid>
           <FormField label="Bank Name">
             <Input value={form.bank_details.bank_name} onChange={(e) => setBank({ bank_name: e.target.value })} />

@@ -6,7 +6,7 @@ import { Can } from "@/components/auth/Can";
 import { PERMISSIONS } from "@/config/permissions";
 import { SaveStatusText } from "@/components/shared/SaveStatusText";
 import { SkeletonCard } from "@/components/ui/Skeleton";
-import { SettingsHeaderActions } from "@/context/settingsHeaderActions";
+import { PageHeaderActions } from "@/context/pageHeaderActions";
 import { IntegrationCard, type IntegrationStatus } from "@/components/settings/IntegrationCard";
 import { StripeKeysCard, STRIPE_KEYS_FORM_ID } from "@/components/tenant-settings/StripeKeysCard";
 import { SmtpSettingsCard, SMTP_SETTINGS_FORM_ID } from "@/components/tenant-settings/SmtpSettingsCard";
@@ -48,14 +48,14 @@ function StripePanel() {
   const [state, setState] = useState<SettingsMutationState>(IDLE);
   return (
     <>
-      <SettingsHeaderActions>
+      <PageHeaderActions>
         <SaveStatusText isSuccess={state.isSuccess} error={state.error} />
         <Can permission={PERMISSIONS.integrations.update}>
-          <Button type="submit" form={STRIPE_KEYS_FORM_ID} disabled={state.isPending}>
+          <Button type="submit" size="sm" form={STRIPE_KEYS_FORM_ID} disabled={state.isPending}>
             {state.isPending ? "Saving…" : "Save changes"}
           </Button>
         </Can>
-      </SettingsHeaderActions>
+      </PageHeaderActions>
       <StripeKeysCard onMutationStateChange={setState} />
     </>
   );
@@ -65,14 +65,14 @@ function PaymentLinksPanel({ settings }: { settings?: TenantSettings }) {
   const [state, setState] = useState<SettingsMutationState>(IDLE);
   return (
     <>
-      <SettingsHeaderActions>
+      <PageHeaderActions>
         <SaveStatusText isSuccess={state.isSuccess} error={state.error} />
         <Can permission={PERMISSIONS.integrations.update}>
-          <Button type="submit" form={PAYMENT_DOMAIN_FORM_ID} disabled={!settings || state.isPending}>
+          <Button type="submit" size="sm" form={PAYMENT_DOMAIN_FORM_ID} disabled={!settings || state.isPending}>
             {state.isPending ? "Saving…" : "Save changes"}
           </Button>
         </Can>
-      </SettingsHeaderActions>
+      </PageHeaderActions>
       {settings ? <PaymentDomainForm settings={settings} onMutationStateChange={setState} /> : <SkeletonCard />}
     </>
   );
@@ -82,14 +82,14 @@ function EmailPanel() {
   const [state, setState] = useState<SettingsMutationState>(IDLE);
   return (
     <>
-      <SettingsHeaderActions>
+      <PageHeaderActions>
         <SaveStatusText isSuccess={state.isSuccess} error={state.error} />
         <Can permission={PERMISSIONS.integrations.update}>
-          <Button type="submit" form={SMTP_SETTINGS_FORM_ID} disabled={state.isPending}>
+          <Button type="submit" size="sm" form={SMTP_SETTINGS_FORM_ID} disabled={state.isPending}>
             {state.isPending ? "Saving…" : "Save changes"}
           </Button>
         </Can>
-      </SettingsHeaderActions>
+      </PageHeaderActions>
       <SmtpSettingsCard onMutationStateChange={setState} />
     </>
   );
@@ -99,14 +99,14 @@ function TransdirectPanel() {
   const [state, setState] = useState<SettingsMutationState>(IDLE);
   return (
     <>
-      <SettingsHeaderActions>
+      <PageHeaderActions>
         <SaveStatusText isSuccess={state.isSuccess} error={state.error} />
         <Can permission={PERMISSIONS.shipping.update}>
-          <Button type="submit" form={TRANSDIRECT_SETTINGS_FORM_ID} disabled={state.isPending}>
+          <Button type="submit" size="sm" form={TRANSDIRECT_SETTINGS_FORM_ID} disabled={state.isPending}>
             {state.isPending ? "Saving…" : "Save changes"}
           </Button>
         </Can>
-      </SettingsHeaderActions>
+      </PageHeaderActions>
       <TransdirectSettingsCard onMutationStateChange={setState} />
     </>
   );

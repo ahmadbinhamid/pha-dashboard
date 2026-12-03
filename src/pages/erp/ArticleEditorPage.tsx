@@ -1,8 +1,7 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BreadcrumbNav } from "@/components/ui/BreadcrumbNav";
 import { SkeletonText } from "@/components/ui/Skeleton";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { StickyHeaderPage } from "@/components/layouts/StickyHeaderPage";
 import { ArticleForm } from "@/components/seo/ArticleForm";
 import { ContentStateBadge } from "@/components/seo/ContentStateBadge";
 import { SEO_BASE_PATH } from "@/config/seo";
@@ -40,9 +39,11 @@ export default function ArticleEditorPage() {
   const title = isNew ? "New article" : (article?.title ?? "Article");
 
   return (
-    <div className="space-y-6">
-      <BreadcrumbNav items={[{ label: "SEO & Content", href: SEO_BASE_PATH }, { label: "Blog", href: BLOG_TAB }, { label: title }]} />
-      <PageHeader title={title}>{article ? <ContentStateBadge state={article.state} /> : null}</PageHeader>
+    <StickyHeaderPage
+      title={title}
+      breadcrumb={[{ label: "SEO & Content", href: SEO_BASE_PATH }, { label: "Blog", href: BLOG_TAB }, { label: title }]}
+      badge={article ? <ContentStateBadge state={article.state} /> : null}
+    >
       {!isNew && isLoading ? (
         <SkeletonText lines={10} />
       ) : (
@@ -55,6 +56,6 @@ export default function ArticleEditorPage() {
           onCancel={() => navigate(BLOG_TAB)}
         />
       )}
-    </div>
+    </StickyHeaderPage>
   );
 }

@@ -2,18 +2,21 @@ import { useEffect } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/Button";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { FieldDensityProvider } from "@/components/ui/FieldDensity";
 import { FormField } from "@/components/ui/FormField";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Slider } from "@/components/ui/Slider";
 import { Switch } from "@/components/ui/Switch";
+import { FormSaveActions } from "@/components/shared/FormSaveActions";
 import { HERO_AUTOPLAY_SECONDS, HERO_HEIGHT_OPTIONS } from "@/config/storefront";
 import { useToast } from "@/context";
+import { PageHeaderActions } from "@/context/pageHeaderActions";
 import { STOREFRONT_SETTINGS_QUERY_KEY, updateHeroSettings } from "@/lib/api/storefront";
 import { heroSettingsFormSchema, type HeroSettingsFormValues } from "@/lib/validation/storefront";
 import type { HeroSettings } from "@/types/storefront";
+
+const FORM_ID = "hero-settings-form";
 
 interface HeroCarouselSettingsCardProps {
   settings: HeroSettings;
@@ -55,7 +58,7 @@ export function HeroCarouselSettingsCard({ settings, canEdit, onDraftChange }: H
 
   return (
     <Disclosure title="Carousel settings" summary={summary}>
-      <form className="space-y-4" onSubmit={handleSubmit((v) => mutation.mutate(v))}>
+      <form id={FORM_ID} className="space-y-4" onSubmit={handleSubmit((v) => mutation.mutate(v))}>
         <fieldset disabled={!canEdit} className="min-w-0 space-y-4">
           <FieldDensityProvider density="compact">
             <div className="grid gap-2 sm:grid-cols-3">
@@ -92,14 +95,9 @@ export function HeroCarouselSettingsCard({ settings, canEdit, onDraftChange }: H
           </div>
         </fieldset>
         {canEdit ? (
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" size="sm" disabled={!isDirty} onClick={() => reset(settings)}>
-              Discard
-            </Button>
-            <Button type="submit" size="sm" disabled={!isDirty || mutation.isPending}>
-              {mutation.isPending ? "Saving…" : "Save settings"}
-            </Button>
-          </div>
+          <PageHeaderActions>
+            <FormSaveActions dirty={isDirty} saving={mutation.isPending} formId={FORM_ID} saveLabel="Save settings" onDiscard={() => reset(settings)} />
+          </PageHeaderActions>
         ) : null}
       </form>
     </Disclosure>

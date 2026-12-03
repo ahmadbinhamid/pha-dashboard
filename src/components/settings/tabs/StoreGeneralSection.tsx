@@ -1,8 +1,6 @@
-import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { Can } from "@/components/auth/Can";
 import { PERMISSIONS } from "@/config/permissions";
 import { FormField } from "@/components/ui/FormField";
@@ -10,7 +8,10 @@ import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StringListField } from "@/components/ui/StringListField";
 import { SettingsSection, SettingsFieldGrid } from "@/components/settings/SettingsSection";
+import { FormSaveActions } from "@/components/shared/FormSaveActions";
 import { useToast } from "@/context";
+import { PageHeaderActions } from "@/context/pageHeaderActions";
+import { useDraft } from "@/hooks/useDraft";
 import { updateTenantSettings } from "@/lib/api/tenantSettings";
 import { DEFAULT_BRAND_HINT, DEFAULT_BRAND_MAX_LENGTH } from "@/config/storeProfile";
 import type { TenantSettings } from "@/types/tenantSettings";
@@ -44,16 +45,12 @@ function toState(settings: TenantSettings): GeneralState {
 export function StoreGeneralSection({ settings, loading }: { settings?: TenantSettings; loading?: boolean }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const [form, setForm] = useState<GeneralState | null>(settings ? toState(settings) : null);
-
-  useEffect(() => {
-    if (settings) setForm(toState(settings));
-  }, [settings]);
+  const { draft: form, setDraft: setForm, dirty, reset } = useDraft(settings, toState);
 
   const mutation = useMutation({
     mutationFn: updateTenantSettings,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tenant-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["tenant-settings"] });
       toast({ title: "Store profile saved", tone: "success" });
     },
     onError: (err: Error) => toast({ title: "Couldn't save store profile", description: err.message, tone: "danger" }),
@@ -64,14 +61,11 @@ export function StoreGeneralSection({ settings, loading }: { settings?: TenantSe
   const setPickup = (patch: Partial<GeneralState["pickup_location"]>) =>
     setForm((f) => (f ? { ...f, pickup_location: { ...f.pickup_location, ...patch } } : f));
 
-  const actions = (
+  const headerActions = (
     <Can permission={PERMISSIONS.settings.update}>
-      <Button variant="ghost" disabled={!settings || mutation.isPending} onClick={() => settings && setForm(toState(settings))}>
-        Reset
-      </Button>
-      <Button variant="primary" disabled={!form || mutation.isPending} onClick={() => form && mutation.mutate(form)}>
-        {mutation.isPending ? "Saving…" : "Save Store Profile"}
-      </Button>
+      <PageHeaderActions>
+        <FormSaveActions dirty={dirty} saving={mutation.isPending} onSave={() => form && mutation.mutate(form)} onDiscard={reset} saveLabel="Save store profile" />
+      </PageHeaderActions>
     </Can>
   );
 
@@ -87,6 +81,7 @@ export function StoreGeneralSection({ settings, loading }: { settings?: TenantSe
 
   return (
     <div className="space-y-6">
+      {headerActions}
       <SettingsSection
         title="Store Identity & Legal Entity"
         description="Primary trading profile, registered company details, and official Australian tax identifiers."
@@ -122,7 +117,6 @@ export function StoreGeneralSection({ settings, loading }: { settings?: TenantSe
       <SettingsSection
         title="Customer Support & Trading Hours"
         description="Contact channels presented to auto mechanics, parts dealers, and retail buyers."
-        footer={actions}
       >
         <div className="space-y-5">
           <SettingsFieldGrid>

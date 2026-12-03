@@ -17,6 +17,7 @@ import { ProductRowActionsMenu } from "@/components/products/ProductRowActionsMe
 import { AddToCartButton } from "@/components/pos/AddToCartButton";
 import { STOCK_STATUS_CONFIG } from "@/config/stockStatus";
 import { CONDITION_LABEL, AUTHENTICITY_LABEL } from "@/config/productOptions";
+import { ProductImagePreview, isImagePreviewClick } from "@/components/products/ProductImagePreview";
 
 interface ProductRowProps {
   product: Product;
@@ -59,17 +60,15 @@ export function ProductRow({
 
   return (
     <>
-      <TableRow onClick={onClick} className="group cursor-pointer">
+      <TableRow onClick={(e) => !isImagePreviewClick(e) && onClick()} className="group cursor-pointer">
         {/* Sticky and resizable from any row's handle, not just the header */}
         <StickyTableCell size={64} width={columnWidth} onResize={onColumnResize}>
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xs border border-border bg-bg-2">
               {coverImage?.url ? (
-                <img
-                  src={coverImage.url}
-                  alt={product.title}
-                  className="h-full w-full object-cover"
-                />
+                <ProductImagePreview images={product.attachments} alt={product.title}>
+                  <img src={coverImage.url} alt={product.title} className="h-full w-full object-cover" />
+                </ProductImagePreview>
               ) : (
                 <div className="flex h-full w-full items-center justify-center">
                   <Package className="h-5 w-5 text-fg/25" />

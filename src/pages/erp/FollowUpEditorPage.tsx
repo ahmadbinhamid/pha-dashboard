@@ -1,10 +1,9 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/Badge";
-import { BreadcrumbNav } from "@/components/ui/BreadcrumbNav";
 import { Button } from "@/components/ui/Button";
 import { SkeletonText } from "@/components/ui/Skeleton";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { StickyHeaderPage } from "@/components/layouts/StickyHeaderPage";
 import { FollowUpForm } from "@/components/campaigns/FollowUpForm";
 import { CAMPAIGNS_BASE_PATH } from "@/config/campaigns";
 import { FOLLOW_UPS_BASE_PATH } from "@/config/followups";
@@ -56,20 +55,19 @@ export default function FollowUpEditorPage() {
   const title = isNew ? "New follow-up" : (followUp?.name ?? "Follow-up");
 
   return (
-    <div className="space-y-6">
-      <BreadcrumbNav items={[{ label: "Campaigns", href: CAMPAIGNS_BASE_PATH }, { label: "Follow-ups", href: FOLLOW_UPS_TAB }, { label: title }]} />
-      <PageHeader title={title} description={isNew ? "An automatic email after each order, asking how it went." : undefined}>
-        {followUp ? (
-          <div className="flex items-center gap-2">
-            <Badge variant={followUp.enabled ? "ok" : "muted"}>{followUp.enabled ? "On" : "Off"}</Badge>
-            {can(PERMISSIONS.campaigns.send) ? (
-              <Button variant={followUp.enabled ? "secondary" : "primary"} disabled={toggle.isPending} onClick={() => toggle.mutate(!followUp.enabled)}>
-                {followUp.enabled ? "Pause" : "Switch on"}
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-      </PageHeader>
+    <StickyHeaderPage
+      title={title}
+      description={isNew ? "An automatic email after each order, asking how it went." : undefined}
+      breadcrumb={[{ label: "Campaigns", href: CAMPAIGNS_BASE_PATH }, { label: "Follow-ups", href: FOLLOW_UPS_TAB }, { label: title }]}
+      badge={followUp ? <Badge variant={followUp.enabled ? "ok" : "muted"}>{followUp.enabled ? "On" : "Off"}</Badge> : null}
+      actions={
+        followUp && can(PERMISSIONS.campaigns.send) ? (
+          <Button variant="secondary" size="sm" disabled={toggle.isPending} onClick={() => toggle.mutate(!followUp.enabled)}>
+            {followUp.enabled ? "Pause" : "Switch on"}
+          </Button>
+        ) : null
+      }
+    >
       {!isNew && isLoading ? (
         <SkeletonText lines={10} />
       ) : (
@@ -81,6 +79,6 @@ export default function FollowUpEditorPage() {
           onCancel={() => navigate(FOLLOW_UPS_TAB)}
         />
       )}
-    </div>
+    </StickyHeaderPage>
   );
 }

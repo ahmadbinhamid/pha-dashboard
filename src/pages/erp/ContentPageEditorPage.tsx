@@ -1,8 +1,7 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BreadcrumbNav } from "@/components/ui/BreadcrumbNav";
 import { SkeletonText } from "@/components/ui/Skeleton";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { StickyHeaderPage } from "@/components/layouts/StickyHeaderPage";
 import { ContentPageForm } from "@/components/seo/ContentPageForm";
 import { SEO_BASE_PATH } from "@/config/seo";
 import { PERMISSIONS } from "@/config/permissions";
@@ -38,9 +37,11 @@ export default function ContentPageEditorPage() {
   const title = isNew ? "New page" : (page?.title ?? "Page");
 
   return (
-    <div className="space-y-6">
-      <BreadcrumbNav items={[{ label: "SEO & Content", href: SEO_BASE_PATH }, { label: "Pages", href: PAGES_TAB }, { label: title }]} />
-      <PageHeader title={title} description={isNew ? "About us, FAQs, warranty info: any page your website needs." : undefined} />
+    <StickyHeaderPage
+      title={title}
+      description={isNew ? "About us, FAQs, warranty info: any page your website needs." : undefined}
+      breadcrumb={[{ label: "SEO & Content", href: SEO_BASE_PATH }, { label: "Pages", href: PAGES_TAB }, { label: title }]}
+    >
       {!isNew && isLoading ? (
         <SkeletonText lines={10} />
       ) : (
@@ -53,6 +54,6 @@ export default function ContentPageEditorPage() {
           onCancel={() => navigate(PAGES_TAB)}
         />
       )}
-    </div>
+    </StickyHeaderPage>
   );
 }

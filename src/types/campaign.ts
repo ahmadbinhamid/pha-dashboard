@@ -69,6 +69,13 @@ export type CampaignStatus = "draft" | "scheduled" | "sending" | "sent" | "activ
 export type AudienceType = "all" | "lists" | "contacts";
 export type RecurrenceFrequency = "weekly" | "fortnightly" | "monthly";
 export type RunStatus = "queued" | "sending" | "completed" | "failed";
+export type CampaignEditorStep = "details" | "audience" | "inbox" | "content" | "schedule";
+
+export interface CampaignChecklistItem {
+  step: CampaignEditorStep;
+  label: string;
+  done: boolean;
+}
 
 export interface CampaignAudience {
   type: AudienceType;

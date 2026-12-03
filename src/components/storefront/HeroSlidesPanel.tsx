@@ -58,7 +58,7 @@ export function HeroSlidesPanel({ slides, canEdit }: { slides: HeroSlide[]; canE
     <Card>
       <CardHeader
         title="Hero carousel"
-        description={`${activeCount} of ${slides.length} slides showing · up to ${MAX_HERO_SLIDES}`}
+        description={slides.length ? `${activeCount} of ${slides.length} slides showing · up to ${MAX_HERO_SLIDES}` : "The rotating banner at the top of your home page."}
         right={
           canEdit ? (
             <Button size="sm" onClick={() => setEditing("new")} disabled={atLimit} title={atLimit ? "Slide limit reached" : undefined}>

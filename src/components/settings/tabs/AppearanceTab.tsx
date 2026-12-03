@@ -1,7 +1,5 @@
-import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Monitor, Moon, Sun } from "lucide-react";
-import { Button } from "@/components/ui/Button";
 import { Can } from "@/components/auth/Can";
 import { PERMISSIONS } from "@/config/permissions";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -14,7 +12,10 @@ import {
   ThemeModeCard,
 } from "@/components/settings/ThemeModeCard";
 import { useThemePreference } from "@/hooks";
+import { FormSaveActions } from "@/components/shared/FormSaveActions";
 import { useToast } from "@/context";
+import { PageHeaderActions } from "@/context/pageHeaderActions";
+import { useDraft } from "@/hooks/useDraft";
 import { updateTenantSettings } from "@/lib/api/tenantSettings";
 import type { TenantSettings } from "@/types/tenantSettings";
 
@@ -40,16 +41,12 @@ export function AppearanceTab({ settings, loading }: { settings?: TenantSettings
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const [brand, setBrand] = useState<BrandState | null>(settings ? toBrandState(settings) : null);
-
-  useEffect(() => {
-    if (settings) setBrand(toBrandState(settings));
-  }, [settings]);
+  const { draft: brand, setDraft: setBrand, dirty, reset } = useDraft(settings, toBrandState);
 
   const mutation = useMutation({
     mutationFn: updateTenantSettings,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tenant-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["tenant-settings"] });
       toast({ title: "Branding saved", tone: "success" });
     },
     onError: (err: Error) => toast({ title: "Couldn't save branding", description: err.message, tone: "danger" }),
@@ -95,21 +92,12 @@ export function AppearanceTab({ settings, loading }: { settings?: TenantSettings
       <SettingsSection
         title="Brand Identity"
         description="Your logo, used across invoices, the storefront header and customer emails."
-        footer={
-          <Can permission={PERMISSIONS.settings.update}>
-            <Button variant="ghost" disabled={!settings || mutation.isPending} onClick={() => settings && setBrand(toBrandState(settings))}>
-              Reset
-            </Button>
-            <Button
-              variant="primary"
-              disabled={!brand || mutation.isPending}
-              onClick={() => brand && mutation.mutate(brand)}
-            >
-              {mutation.isPending ? "Saving…" : "Save Branding"}
-            </Button>
-          </Can>
-        }
       >
+        <Can permission={PERMISSIONS.settings.update}>
+          <PageHeaderActions>
+            <FormSaveActions dirty={dirty} saving={mutation.isPending} onSave={() => brand && mutation.mutate(brand)} onDiscard={reset} saveLabel="Save branding" />
+          </PageHeaderActions>
+        </Can>
         {loading || !brand ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             {Array.from({ length: 4 }).map((_, i) => (

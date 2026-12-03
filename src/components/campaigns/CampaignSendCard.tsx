@@ -6,7 +6,6 @@ import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { InlineNotice } from "@/components/ui/InlineNotice";
 import { CampaignScheduleModal } from "@/components/campaigns/CampaignScheduleModal";
-import { CampaignStatusBadge } from "@/components/campaigns/CampaignStatusBadge";
 import { CampaignTestSendModal } from "@/components/campaigns/CampaignTestSendModal";
 import { PERMISSIONS } from "@/config/permissions";
 import { useToast } from "@/context";
@@ -80,7 +79,7 @@ export function CampaignSendCard({ campaign, dirty }: CampaignSendCardProps) {
 
   return (
     <Card>
-      <CardHeader title="Sending" right={<CampaignStatusBadge status={status} />} description={statusLine(campaign)} />
+      <CardHeader title="Sending" description={statusLine(campaign)} />
       <CardContent className="space-y-3">
         <p className="text-sm text-fg/70">
           Goes to <span className="font-medium text-fg">{pluralize(campaign.audience_count, "subscribed contact")}</span>

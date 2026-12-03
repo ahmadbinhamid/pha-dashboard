@@ -1,7 +1,14 @@
-import { DEFAULT_CAMPAIGN_TIMEZONE, FREQUENCY_OPTIONS, WEEKDAY_OPTIONS } from "@/config/campaigns";
+import { DEFAULT_CAMPAIGN_TIMEZONE, FREQUENCY_OPTIONS, MERGE_TAGS, WEEKDAY_OPTIONS } from "@/config/campaigns";
 import { designFromHtml, normalizeDesign } from "@/lib/campaigns/emailDesign";
 import type { CampaignFormValues } from "@/lib/validation/campaign";
-import type { Campaign, CampaignDetail, CampaignPayload, CampaignRun } from "@/types/campaign";
+import type {
+  Campaign,
+  CampaignChecklistItem,
+  CampaignDetail,
+  CampaignEditorStep,
+  CampaignPayload,
+  CampaignRun,
+} from "@/types/campaign";
 
 export function campaignToFormValues(campaign: CampaignDetail | null): CampaignFormValues {
   const r = campaign?.recurrence;
@@ -79,3 +86,29 @@ export function describeRun(run: CampaignRun) {
 }
 
 export const isRunLive = (run: CampaignRun | null | undefined) => run?.status === "queued" || run?.status === "sending";
+
+/** DOM id of an editor section, so the checklist can scroll to it. */
+export const campaignStepId = (step: CampaignEditorStep) => `campaign-step-${step}`;
+
+/** Swaps merge tags for sample values, for the inbox preview. */
+export function fillMergeTags(text: string) {
+  return MERGE_TAGS.reduce((out, { tag, sample }) => out.replaceAll(tag, sample), text);
+}
+
+function hasAudience(v: CampaignFormValues) {
+  if (v.audience_type === "lists") return v.audience_lists.length > 0;
+  if (v.audience_type === "contacts") return v.audience_contact_ids.length > 0;
+  return true;
+}
+
+/** What still needs filling in before the campaign can go out. */
+export function getCampaignChecklist(v: CampaignFormValues): CampaignChecklistItem[] {
+  const items: CampaignChecklistItem[] = [
+    { step: "details", label: "Name the campaign", done: !!v.name.trim() },
+    { step: "audience", label: "Choose who gets it", done: hasAudience(v) },
+    { step: "inbox", label: "Write a subject line", done: !!v.subject.trim() },
+    { step: "content", label: "Design the email", done: (v.design?.blocks.length ?? 0) > 0 },
+  ];
+  if (v.kind === "recurring") items.push({ step: "schedule", label: "Set when it repeats", done: !!v.time });
+  return items;
+}

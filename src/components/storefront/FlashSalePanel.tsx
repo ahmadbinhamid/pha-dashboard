@@ -2,7 +2,8 @@ import { useEffect, useMemo } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { UnsavedChangesBar } from "@/components/shared/UnsavedChangesBar";
+import { FormSaveActions } from "@/components/shared/FormSaveActions";
+import { PageHeaderActions } from "@/context/pageHeaderActions";
 import { PromotionDiscountCard } from "@/components/storefront/PromotionDiscountCard";
 import { PromotionStatusCard } from "@/components/storefront/PromotionStatusCard";
 import { PromotionStyleCard } from "@/components/storefront/PromotionStyleCard";
@@ -127,7 +128,11 @@ export function FlashSalePanel({ sale, featuredDiscount, categories, canEdit, on
         </form>
       </FormProvider>
 
-      <UnsavedChangesBar visible={canEdit && isDirty} saving={saveMutation.isPending} formId={FORM_ID} onDiscard={() => reset(formValues)} />
+      {canEdit ? (
+        <PageHeaderActions>
+          <FormSaveActions dirty={isDirty} saving={saveMutation.isPending} formId={FORM_ID} onDiscard={() => reset(formValues)} />
+        </PageHeaderActions>
+      ) : null}
     </div>
   );
 }

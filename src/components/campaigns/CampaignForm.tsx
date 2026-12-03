@@ -1,28 +1,25 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Paintbrush } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { UnsavedChangesBar } from "@/components/shared/UnsavedChangesBar";
-import { Card, CardContent, CardHeader } from "@/components/ui/Card";
+import { FormSaveActions } from "@/components/shared/FormSaveActions";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { SingleSelect } from "@/components/ui/SingleSelect";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
-import { CampaignAudienceCard } from "@/components/campaigns/CampaignAudienceCard";
+import { CampaignAudienceFields } from "@/components/campaigns/CampaignAudienceFields";
+import { CampaignEditorSection } from "@/components/campaigns/CampaignEditorSection";
+import { CampaignKindPicker } from "@/components/campaigns/CampaignKindPicker";
+import { CampaignRecurrenceFields } from "@/components/campaigns/CampaignRecurrenceFields";
+import { CampaignSummaryPanel } from "@/components/campaigns/CampaignSummaryPanel";
 import { EmailBuilder } from "@/components/campaigns/EmailBuilder";
-import {
-  CAMPAIGN_KIND_OPTIONS,
-  FREQUENCY_OPTIONS,
-  MERGE_TAGS,
-  MONTH_DAY_OPTIONS,
-  TIMEZONE_OPTIONS,
-  WEEKDAY_OPTIONS,
-} from "@/config/campaigns";
-import { campaignToFormValues } from "@/lib/campaigns/campaignForm";
+import { MERGE_TAGS } from "@/config/campaigns";
+import { PageHeaderActions } from "@/context/pageHeaderActions";
+import { BLOCK_LABEL } from "@/config/emailBuilder";
+import { campaignToFormValues, getCampaignChecklist } from "@/lib/campaigns/campaignForm";
 import { campaignFormSchema, type CampaignFormValues } from "@/lib/validation/campaign";
 import { pluralize } from "@/utils/format";
-import type { CampaignDetail } from "@/types/campaign";
+import type { CampaignDetail, CampaignEditorStep } from "@/types/campaign";
 
 interface CampaignFormProps {
   // Null creates a new campaign.
@@ -32,23 +29,19 @@ interface CampaignFormProps {
   onSubmit: (values: CampaignFormValues) => void;
   onCancel: () => void;
   onDirtyChange?: (dirty: boolean) => void;
-  // Shown beside the setup fields: the send card and send history.
+  // Top of the right column: the send card once the campaign exists.
   aside?: ReactNode;
   footer?: ReactNode;
 }
 
-type FormTab = "setup" | "design";
+type FormTab = "details" | "design";
 
 const FORM_ID = "campaign-form";
-
-// Keeps a saved non-Australian zone selectable instead of blanking it.
-const timezoneOptions = (current: string) =>
-  TIMEZONE_OPTIONS.some((o) => o.value === current) ? TIMEZONE_OPTIONS : [...TIMEZONE_OPTIONS, { value: current, label: current }];
-
-const MERGE_TAG_HINT = `Personalise with ${MERGE_TAGS.map((m) => m.tag).join(", ")}`;
+const BLOCK_NAMES_SHOWN = 4;
+const MERGE_TAG_HINT = `Add ${MERGE_TAGS[0].tag} to greet each person by name.`;
 
 export function CampaignForm({ campaign, canEdit, saving, onSubmit, onCancel, onDirtyChange, aside, footer }: CampaignFormProps) {
-  const [tab, setTab] = useState<FormTab>("setup");
+  const [tab, setTab] = useState<FormTab>("details");
   const { register, control, handleSubmit, reset, setValue, formState: { errors, isDirty } } = useForm<CampaignFormValues>({
     resolver: zodResolver(campaignFormSchema),
     defaultValues: campaignToFormValues(campaign),
@@ -61,129 +54,122 @@ export function CampaignForm({ campaign, canEdit, saving, onSubmit, onCancel, on
   const recurring = values.kind === "recurring";
   // A live schedule can't flip type mid-flight; the server enforces it too.
   const kindLocked = !!campaign && !["draft", "paused"].includes(campaign.status);
-  const blockCount = values.design?.blocks.length ?? 0;
+  const blocks = values.design?.blocks ?? [];
+  const blockNames = [...new Set(blocks.map((b) => BLOCK_LABEL[b.type]))].slice(0, BLOCK_NAMES_SHOWN).join(", ");
   const audienceError = errors.audience_lists?.message ?? errors.audience_contact_ids?.message;
   const dirty = { shouldDirty: true, shouldValidate: true } as const;
+  const checklist = getCampaignChecklist(values);
+  const done = Object.fromEntries(checklist.map((i) => [i.step, i.done])) as Record<CampaignEditorStep, boolean>;
 
   // Errors on the other tab would otherwise be invisible.
-  const onInvalid = () => setTab("setup");
+  const onInvalid = () => setTab("details");
 
   return (
-    <form id={FORM_ID} onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-4">
+    <form id={FORM_ID} onSubmit={handleSubmit(onSubmit, onInvalid)}>
+      {canEdit ? (
+        <PageHeaderActions>
+          <FormSaveActions
+            dirty={isDirty}
+            saving={saving}
+            formId={FORM_ID}
+            isNew={!campaign}
+            saveLabel={campaign ? undefined : "Create campaign"}
+            onDiscard={() => (campaign ? reset(campaignToFormValues(campaign)) : onCancel())}
+          />
+        </PageHeaderActions>
+      ) : null}
       <Tabs value={tab} onValueChange={(v) => setTab(v as FormTab)}>
         <TabsList>
-          <TabsTrigger value="setup">Setup</TabsTrigger>
-          <TabsTrigger value="design">Design {blockCount ? `(${pluralize(blockCount, "block")})` : ""}</TabsTrigger>
+          <TabsTrigger value="details">Details</TabsTrigger>
+          <TabsTrigger value="design">Email design{blocks.length ? ` (${pluralize(blocks.length, "block")})` : ""}</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="setup" forceMount className="data-[state=inactive]:hidden">
+        <TabsContent value="details" forceMount className="pt-4 data-[state=inactive]:hidden">
           <div className="grid items-start gap-6 lg:grid-cols-3">
             <fieldset disabled={!canEdit} className="min-w-0 space-y-4 lg:col-span-2">
-              <Card>
-                <CardHeader title="Campaign" description="Only your team sees the name." />
-                <CardContent className="space-y-5">
-                  <FormField label="Name" required error={errors.name?.message}>
-                    <Input {...register("name")} placeholder="Spring brake sale" />
-                  </FormField>
-                  <FormField label="Type" hint={kindLocked ? "Pause the campaign to change its type" : undefined}>
-                    <Controller
-                      control={control}
-                      name="kind"
-                      render={({ field }) => (
-                        <SegmentedControl
-                          options={CAMPAIGN_KIND_OPTIONS.map((o) => ({ ...o, disabled: kindLocked }))}
-                          value={field.value}
-                          onChange={field.onChange}
-                          ariaLabel="Campaign type"
-                        />
-                      )}
-                    />
-                  </FormField>
-                </CardContent>
-              </Card>
+              <CampaignEditorSection step="details" number={1} title="Name and type" description="The name is only for your team." done={done.details}>
+                <FormField label="Campaign name" required error={errors.name?.message}>
+                  <Input {...register("name")} placeholder="e.g. Spring brake sale" />
+                </FormField>
+                <FormField label="How often it sends" hint={kindLocked ? "Pause the campaign to change this" : undefined}>
+                  <Controller
+                    control={control}
+                    name="kind"
+                    render={({ field }) => <CampaignKindPicker value={field.value} onChange={field.onChange} disabled={kindLocked} />}
+                  />
+                </FormField>
+              </CampaignEditorSection>
 
-              <Card>
-                <CardHeader title="Inbox" description={MERGE_TAG_HINT} />
-                <CardContent className="space-y-5">
-                  <FormField label="Subject line" error={errors.subject?.message}>
-                    <Input {...register("subject")} placeholder="Hi {{first_name}}, 20% off brakes this week" />
-                  </FormField>
-                  <FormField label="Preview text" hint="Shown after the subject in most inboxes" error={errors.preheader?.message}>
-                    <Input {...register("preheader")} placeholder="Ends Sunday. Free shipping over $99." />
-                  </FormField>
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-border p-3">
-                    <span className="text-sm text-fg/70">
-                      {blockCount ? `Email design: ${pluralize(blockCount, "block")}` : "No email design yet"}
-                    </span>
-                    <Button type="button" variant="secondary" size="sm" onClick={() => setTab("design")}>
-                      {blockCount ? "Edit design" : "Design the email"}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+              <CampaignEditorSection step="audience" number={2} title="Recipients" done={done.audience}>
+                <CampaignAudienceFields
+                  audience={{ type: values.audience_type, lists: values.audience_lists, contact_ids: values.audience_contact_ids }}
+                  onChange={(a) => {
+                    setValue("audience_type", a.type, dirty);
+                    setValue("audience_lists", a.lists, dirty);
+                    setValue("audience_contact_ids", a.contact_ids, dirty);
+                  }}
+                  knownContacts={campaign?.audience_contacts ?? []}
+                  canEdit={canEdit}
+                  error={audienceError}
+                />
+              </CampaignEditorSection>
 
-              <CampaignAudienceCard
-                audience={{ type: values.audience_type, lists: values.audience_lists, contact_ids: values.audience_contact_ids }}
-                onChange={(a) => {
-                  setValue("audience_type", a.type, dirty);
-                  setValue("audience_lists", a.lists, dirty);
-                  setValue("audience_contact_ids", a.contact_ids, dirty);
-                }}
-                knownContacts={campaign?.audience_contacts ?? []}
-                canEdit={canEdit}
-                error={audienceError}
+              <CampaignEditorSection
+                step="inbox"
+                number={3}
+                title="Subject line"
+                description="What people see in their inbox before they open it."
+                done={done.inbox}
+              >
+                <FormField label="Subject" hint={MERGE_TAG_HINT} error={errors.subject?.message}>
+                  <Input {...register("subject")} placeholder="e.g. Hi {{first_name}}, 20% off brakes this week" />
+                </FormField>
+                <FormField label="Preview text" hint="Optional. Shown after the subject in most inboxes." error={errors.preheader?.message}>
+                  <Input {...register("preheader")} placeholder="e.g. Ends Sunday. Free shipping over $99." />
+                </FormField>
+              </CampaignEditorSection>
+
+              <CampaignEditorSection
+                step="content"
+                number={4}
+                title="Email content"
+                description={blocks.length ? `${pluralize(blocks.length, "block")}: ${blockNames}` : "Start from a template or build it block by block."}
+                done={done.content}
+                right={
+                  <Button type="button" variant={blocks.length ? "secondary" : "primary"} size="sm" onClick={() => setTab("design")}>
+                    <Paintbrush className="h-4 w-4" />
+                    {blocks.length ? "Edit design" : "Design email"}
+                  </Button>
+                }
               />
 
               {recurring ? (
-                <Card>
-                  <CardHeader title="Schedule" description="Sends automatically once you start the newsletter" />
-                  <CardContent className="grid gap-4 sm:grid-cols-2">
-                    <FormField label="Repeats">
-                      <Controller
-                        control={control}
-                        name="frequency"
-                        render={({ field }) => <SingleSelect options={FREQUENCY_OPTIONS} value={field.value} onChange={field.onChange} disabled={!canEdit} />}
-                      />
-                    </FormField>
-                    {values.frequency === "monthly" ? (
-                      <FormField label="Day of month">
-                        <Controller
-                          control={control}
-                          name="day_of_month"
-                          render={({ field }) => <SingleSelect options={MONTH_DAY_OPTIONS} value={field.value} onChange={field.onChange} disabled={!canEdit} />}
-                        />
-                      </FormField>
-                    ) : (
-                      <FormField label="Day">
-                        <Controller
-                          control={control}
-                          name="day_of_week"
-                          render={({ field }) => <SingleSelect options={WEEKDAY_OPTIONS} value={field.value} onChange={field.onChange} disabled={!canEdit} />}
-                        />
-                      </FormField>
-                    )}
-                    <FormField label="Time" error={errors.time?.message}>
-                      <Input type="time" {...register("time")} />
-                    </FormField>
-                    <FormField label="Time zone">
-                      <Controller
-                        control={control}
-                        name="timezone"
-                        render={({ field }) => (
-                          <SingleSelect options={timezoneOptions(field.value)} value={field.value} onChange={field.onChange} disabled={!canEdit} />
-                        )}
-                      />
-                    </FormField>
-                  </CardContent>
-                </Card>
+                <CampaignEditorSection
+                  step="schedule"
+                  number={5}
+                  title="Repeat schedule"
+                  description="Starts sending once you switch the newsletter on."
+                  done={done.schedule}
+                >
+                  <CampaignRecurrenceFields
+                    control={control}
+                    register={register}
+                    errors={errors}
+                    frequency={values.frequency}
+                    disabled={!canEdit}
+                  />
+                </CampaignEditorSection>
               ) : null}
             </fieldset>
-            {aside ? <div className="space-y-4 lg:sticky lg:top-4">{aside}</div> : null}
+
+            <CampaignSummaryPanel subject={values.subject} preheader={values.preheader} checklist={checklist}>
+              {aside}
+            </CampaignSummaryPanel>
           </div>
           {footer ? <div className="mt-4">{footer}</div> : null}
         </TabsContent>
 
-        <TabsContent value="design" forceMount className="data-[state=inactive]:hidden">
+        <TabsContent value="design" forceMount className="pt-4 data-[state=inactive]:hidden">
           <Controller
             control={control}
             name="design"
@@ -201,15 +187,6 @@ export function CampaignForm({ campaign, canEdit, saving, onSubmit, onCancel, on
         </TabsContent>
       </Tabs>
 
-      {canEdit ? (
-        <UnsavedChangesBar
-          visible={!campaign || isDirty}
-          saving={saving}
-          formId={FORM_ID}
-          saveLabel={campaign ? "Save changes" : "Create campaign"}
-          onDiscard={() => (campaign ? reset(campaignToFormValues(campaign)) : onCancel())}
-        />
-      ) : null}
     </form>
   );
 }

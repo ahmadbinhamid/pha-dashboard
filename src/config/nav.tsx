@@ -47,6 +47,51 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Settings", href: "/settings", icon: (p) => <Settings {...p} /> },
 ];
 
+// Sidebar layout: hrefs point into NAV_ITEMS, so permissions stay in one place.
+export type NavEntry =
+  | { kind: "item"; href: string }
+  | { kind: "divider" }
+  | { kind: "group"; label: string; icon: NavItem["icon"]; children: NavGroupChild[] };
+
+export type NavGroupChild = { kind: "item"; href: string } | { kind: "heading"; label: string };
+
+export const NAV_LAYOUT: NavEntry[] = [
+  { kind: "item", href: "/dashboard" },
+  { kind: "item", href: "/orders" },
+  { kind: "item", href: "/payments" },
+  { kind: "item", href: "/customers" },
+  { kind: "item", href: "/businesses" },
+  {
+    kind: "group",
+    label: "Catalogue",
+    icon: (p) => <Package {...p} />,
+    children: [
+      { kind: "item", href: "/products" },
+      { kind: "item", href: "/categories" },
+      { kind: "item", href: "/inventory" },
+      { kind: "item", href: "/tags" },
+    ],
+  },
+  { kind: "divider" },
+  {
+    kind: "group",
+    label: "Online store",
+    icon: (p) => <Store {...p} />,
+    children: [
+      { kind: "item", href: "/storefront" },
+      { kind: "item", href: "/seo" },
+      { kind: "heading", label: "Marketing" },
+      { kind: "item", href: "/campaigns" },
+    ],
+  },
+  { kind: "item", href: "/channel-sync" },
+  { kind: "item", href: "/reports" },
+  { kind: "item", href: "/activity-log" },
+  { kind: "divider" },
+  { kind: "item", href: "/settings" },
+  { kind: "item", href: "/help" },
+];
+
 /** Nav items the user may open, given useMyAccess().can. */
 export function visibleNavItems(can: (permission: Permission) => boolean): NavItem[] {
   return NAV_ITEMS.filter((item) => !item.permission || can(item.permission));

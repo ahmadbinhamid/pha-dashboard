@@ -82,6 +82,10 @@ async function countProductsMissingDescription(tenantId) {
   return Product.countDocuments({ ...publicProductFilter(tenantId), ...MISSING_DESCRIPTION });
 }
 
+async function countCategoriesMissingDescription(tenantId) {
+  return Category.countDocuments({ tenant_id: tenantId, ...MISSING_DESCRIPTION });
+}
+
 function cursorSitemapProducts(tenantId) {
   return Product.find({ ...publicProductFilter(tenantId), "seo.noindex": { $ne: true } }).select("slug updated_at").lean().cursor();
 }
@@ -96,6 +100,7 @@ module.exports = {
   listCategorySeo,
   updateCategorySeo,
   countProductsMissingDescription,
+  countCategoriesMissingDescription,
   cursorSitemapProducts,
   cursorSitemapCategories,
 };

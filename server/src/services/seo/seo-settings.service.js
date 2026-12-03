@@ -65,13 +65,20 @@ async function getPublicSeo(tenantId) {
 }
 
 async function getSeoOverview(tenantId) {
-  const [articles, pages, redirects, productsMissingDescription] = await Promise.all([
+  const [articles, pages, redirects, productsMissing, categoriesMissing] = await Promise.all([
     articleService.countArticlesByState(tenantId),
     pageService.countPagesByStatus(tenantId),
     redirectService.countRedirects(tenantId),
     catalogSeo.countProductsMissingDescription(tenantId),
+    catalogSeo.countCategoriesMissingDescription(tenantId),
   ]);
-  return { articles, pages, redirects, products_missing_description: productsMissingDescription };
+  return {
+    articles,
+    pages,
+    redirects,
+    products_missing_description: productsMissing,
+    categories_missing_description: categoriesMissing,
+  };
 }
 
 /** Drains a cursor of {slug, updated_at} up to the shared URL budget. */

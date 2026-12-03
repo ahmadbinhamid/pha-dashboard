@@ -5,7 +5,7 @@ import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { SkeletonText } from "@/components/ui/Skeleton";
 import { Tabs, TabsContent } from "@/components/ui/Tabs";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { StickyHeaderPage } from "@/components/layouts/StickyHeaderPage";
 import { AnnouncementPanel } from "@/components/storefront/AnnouncementPanel";
 import { FlashSalePanel } from "@/components/storefront/FlashSalePanel";
 import { HeroCarouselSettingsCard } from "@/components/storefront/HeroCarouselSettingsCard";
@@ -13,10 +13,11 @@ import { HeroSlidesPanel } from "@/components/storefront/HeroSlidesPanel";
 import { SignupPopupPanel } from "@/components/storefront/SignupPopupPanel";
 import { DiscountsPanel } from "@/components/discounts/DiscountsPanel";
 import { StorefrontPreviewDialog } from "@/components/storefront/StorefrontPreviewDialog";
-import { StorefrontStatusCards } from "@/components/storefront/StorefrontStatusCards";
+import { StorefrontTabBar } from "@/components/storefront/StorefrontTabBar";
 import { PERMISSIONS } from "@/config/permissions";
 import { EMPTY_ANNOUNCEMENT, STOREFRONT_TABS } from "@/config/storefront";
 import { useOrgSettings } from "@/context/orgSettings";
+import { PageHeaderActionsScope } from "@/context/pageHeaderActions";
 import { useMyAccess } from "@/hooks/useMyAccess";
 import { getCategories } from "@/lib/api/categories";
 import { getDomains } from "@/lib/api/domains";
@@ -71,36 +72,41 @@ export default function StorefrontPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Storefront"
-        description="Everything shoppers see on your website: hero carousel, announcement strip, signup popup, discounts and their promotion."
-      >
-        <Button variant="secondary" onClick={() => setPreviewOpen(true)} disabled={!settings}>
+    <StickyHeaderPage
+      title="Storefront"
+      description="What shoppers see on your website, and the deals running on it."
+      below={<StorefrontTabBar settings={settings} active={tab} onSelect={setTab} showDiscounts={canSeeDiscounts} />}
+      actions={
+        <Button variant="secondary" size="sm" onClick={() => setPreviewOpen(true)} disabled={!settings} aria-label="Preview storefront">
           <Eye className="h-4 w-4" />
-          Preview storefront
+          <span className="hidden sm:inline">Preview storefront</span>
         </Button>
-      </PageHeader>
+      }
+    >
 
       {isLoading || !settings ? (
         <SkeletonText lines={8} />
       ) : (
         <>
-          <StorefrontStatusCards settings={settings} active={tab} onSelect={setTab} showDiscounts={canSeeDiscounts} />
-
           <Tabs value={tab} onValueChange={(v) => setTab(v as StorefrontTab)}>
             {/* forceMount keeps unsaved drafts alive across section switches. */}
             <TabsContent value="hero" forceMount className="data-[state=inactive]:hidden">
               <div className="space-y-4">
                 <HeroSlidesPanel slides={settings.hero_slides} canEdit={canEdit} />
-                <HeroCarouselSettingsCard settings={settings.hero_settings} canEdit={canEdit} onDraftChange={setHeroSettingsDraft} />
+                <PageHeaderActionsScope active={tab === "hero"}>
+                  <HeroCarouselSettingsCard settings={settings.hero_settings} canEdit={canEdit} onDraftChange={setHeroSettingsDraft} />
+                </PageHeaderActionsScope>
               </div>
             </TabsContent>
             <TabsContent value="announcement" forceMount className="data-[state=inactive]:hidden">
-              <AnnouncementPanel announcement={settings.announcement} canEdit={canEdit} onDraftChange={setAnnouncementDraft} />
+              <PageHeaderActionsScope active={tab === "announcement"}>
+                <AnnouncementPanel announcement={settings.announcement} canEdit={canEdit} onDraftChange={setAnnouncementDraft} />
+              </PageHeaderActionsScope>
             </TabsContent>
             <TabsContent value="popup" forceMount className="data-[state=inactive]:hidden">
-              <SignupPopupPanel popup={settings.signup_popup} canEdit={canEdit} />
+              <PageHeaderActionsScope active={tab === "popup"}>
+                <SignupPopupPanel popup={settings.signup_popup} canEdit={canEdit} />
+              </PageHeaderActionsScope>
             </TabsContent>
             {canSeeDiscounts ? (
               <TabsContent value="discounts">
@@ -108,13 +114,15 @@ export default function StorefrontPage() {
               </TabsContent>
             ) : null}
             <TabsContent value="flash-sale" forceMount className="data-[state=inactive]:hidden">
-              <FlashSalePanel
-                sale={settings.flash_sale}
-                featuredDiscount={settings.featured_discount}
-                categories={categories}
-                canEdit={canEdit}
-                onPreviewChange={setSalePreview}
-              />
+              <PageHeaderActionsScope active={tab === "flash-sale"}>
+                <FlashSalePanel
+                  sale={settings.flash_sale}
+                  featuredDiscount={settings.featured_discount}
+                  categories={categories}
+                  canEdit={canEdit}
+                  onPreviewChange={setSalePreview}
+                />
+              </PageHeaderActionsScope>
             </TabsContent>
           </Tabs>
 
@@ -135,6 +143,6 @@ export default function StorefrontPage() {
           />
         </>
       )}
-    </div>
+    </StickyHeaderPage>
   );
 }

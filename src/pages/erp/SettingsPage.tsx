@@ -1,9 +1,8 @@
-import { useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Lock, RefreshCw } from "lucide-react";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { SettingsTabBar } from "@/components/settings/SettingsTabBar";
+import { StickyHeaderPage } from "@/components/layouts/StickyHeaderPage";
+import { PageTabBar } from "@/components/shared/PageTabBar";
 import { ComingSoonPanel } from "@/components/settings/ComingSoonPanel";
 import { AppearanceTab } from "@/components/settings/tabs/AppearanceTab";
 import { StoreSettingsTab } from "@/components/settings/tabs/StoreSettingsTab";
@@ -12,7 +11,6 @@ import { UsersTab } from "@/components/settings/tabs/UsersTab";
 import { RolesTab } from "@/components/settings/tabs/RolesTab";
 import { NotificationsTab } from "@/components/settings/tabs/NotificationsTab";
 import { useMyAccess } from "@/hooks/useMyAccess";
-import { SettingsHeaderActionsProvider } from "@/context/settingsHeaderActions";
 import {
   DEFAULT_SETTINGS_TAB,
   DEFAULT_STORE_SECTION,
@@ -24,15 +22,12 @@ import {
 } from "@/config/settingsTabs";
 import type { IntegrationId } from "@/config/integrations";
 import { getTenantSettings } from "@/lib/api/tenantSettings";
-import { StickyPageHeader } from "@/components/shared/StickyPageHeader";
 
 // Both nav levels live in the URL (/settings/:tab/:section): all linkable.
 export default function SettingsPage() {
   const navigate = useNavigate();
   const { tab, section } = useParams<{ tab?: string; section?: string }>();
 
-  // Tab forms portal their Save button here so it stays visible in the header.
-  const [headerActionsEl, setHeaderActionsEl] = useState<HTMLDivElement | null>(null);
 
   const activeTab = findSettingsTab(tab) ?? findSettingsTab(DEFAULT_SETTINGS_TAB)!;
   const storeSection: StoreSectionId = findStoreSection(section)?.id ?? DEFAULT_STORE_SECTION;
@@ -51,20 +46,11 @@ export default function SettingsPage() {
   if (!allowed) return <Navigate to={`/settings/${tabs[0].id}`} replace />;
 
   return (
-    <div className="space-y-6">
-      {/* Title, portaled Save and tab bar stay pinned so Save never scrolls off. */}
-      <StickyPageHeader className="z-20 space-y-4">
-        <PageHeader
-          title="Settings"
-          description="Manage your store preferences, appearance & theme, integrations and system settings."
-        >
-          <div ref={setHeaderActionsEl} className="flex items-center gap-3" />
-        </PageHeader>
-
-        <SettingsTabBar tabs={tabs} activeId={activeTab.id} onSelect={goToTab} />
-      </StickyPageHeader>
-
-      <SettingsHeaderActionsProvider value={headerActionsEl}>
+    <StickyHeaderPage
+      title="Settings"
+      description="Manage your store preferences, appearance & theme, integrations and system settings."
+      below={<PageTabBar tabs={tabs} activeId={activeTab.id} onSelect={goToTab} ariaLabel="Settings sections" />}
+    >
         {activeTab.id === "appearance" ? (
           <AppearanceTab settings={settings} loading={isLoading} />
         ) : activeTab.id === "store" ? (
@@ -89,7 +75,6 @@ export default function SettingsPage() {
         ) : (
           <ComingSoonPanel title={activeTab.label} summary={activeTab.summary} planned={activeTab.planned} />
         )}
-      </SettingsHeaderActionsProvider>
 
       <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-accent/20 bg-accent/5 p-4 text-xs sm:flex-row">
         <div className="flex items-center gap-2 font-medium text-fg">
@@ -105,6 +90,6 @@ export default function SettingsPage() {
           <span>Changes take effect immediately</span>
         </div>
       </div>
-    </div>
+    </StickyHeaderPage>
   );
 }

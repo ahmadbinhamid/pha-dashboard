@@ -12,6 +12,7 @@ import { formatCurrency } from "@/utils/format";
 import { Package, ChevronDown, Globe, EyeOff } from "lucide-react";
 import { STOCK_STATUS_CONFIG } from "@/config/stockStatus";
 import { cn } from "@/utils/cn";
+import { ProductImagePreview, isImagePreviewClick } from "@/components/products/ProductImagePreview";
 
 const STOCK_TEXT_CLASS: Record<string, string> = {
   ok: "text-tag-success-fg",
@@ -48,17 +49,19 @@ export function ProductCard({
 
   return (
     <div
-      onClick={onClick}
+      onClick={(e) => !isImagePreviewClick(e) && onClick()}
       className="group flex cursor-pointer flex-col overflow-hidden rounded-md bg-card shadow-card ring-1 ring-inset ring-border transition-all duration-150 hover:-translate-y-0.5 hover:shadow-lg"
     >
       {/* Image */}
       <div className="relative aspect-square shrink-0 overflow-hidden rounded-t-md border border-border bg-bg-2">
         {coverImage?.url ? (
-          <img
-            src={coverImage.url}
-            alt={product.title}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-          />
+          <ProductImagePreview images={product.attachments} alt={product.title} side="top">
+            <img
+              src={coverImage.url}
+              alt={product.title}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          </ProductImagePreview>
         ) : (
           <div className="flex h-full w-full items-center justify-center">
             <Package className="h-10 w-10 text-fg/20" />

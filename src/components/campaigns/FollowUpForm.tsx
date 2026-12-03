@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/Input";
 import { SingleSelect } from "@/components/ui/SingleSelect";
 import { Switch } from "@/components/ui/Switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
-import { UnsavedChangesBar } from "@/components/shared/UnsavedChangesBar";
+import { FormSaveActions } from "@/components/shared/FormSaveActions";
+import { PageHeaderActions } from "@/context/pageHeaderActions";
 import { EmailBuilder } from "@/components/campaigns/EmailBuilder";
 import {
   ALERT_THRESHOLD_OPTIONS,
@@ -200,13 +201,16 @@ export function FollowUpForm({ followUp, canEdit, saving, onSubmit, onCancel }: 
       </Tabs>
 
       {canEdit ? (
-        <UnsavedChangesBar
-          visible={!followUp || isDirty}
-          saving={saving}
-          formId={FORM_ID}
-          saveLabel={followUp ? "Save changes" : "Create follow-up"}
-          onDiscard={() => (followUp ? reset(toFormValues(followUp)) : onCancel())}
-        />
+        <PageHeaderActions>
+          <FormSaveActions
+            dirty={isDirty}
+            saving={saving}
+            formId={FORM_ID}
+            isNew={!followUp}
+            saveLabel={followUp ? undefined : "Create follow-up"}
+            onDiscard={() => (followUp ? reset(toFormValues(followUp)) : onCancel())}
+          />
+        </PageHeaderActions>
       ) : null}
     </form>
   );

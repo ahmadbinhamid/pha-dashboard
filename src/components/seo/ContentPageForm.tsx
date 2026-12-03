@@ -6,7 +6,8 @@ import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
 import { RichTextField } from "@/components/ui/RichTextField";
 import { Switch } from "@/components/ui/Switch";
-import { UnsavedChangesBar } from "@/components/shared/UnsavedChangesBar";
+import { FormSaveActions } from "@/components/shared/FormSaveActions";
+import { PageHeaderActions } from "@/context/pageHeaderActions";
 import { ContentPublishCard } from "@/components/seo/ContentPublishCard";
 import { SeoMetaFields } from "@/components/seo/SeoMetaFields";
 import { EMPTY_SEO_META } from "@/config/seo";
@@ -102,7 +103,7 @@ export function ContentPageForm({ page, canEdit, canPublish, saving, onSubmit, o
           </Card>
         </fieldset>
 
-        <div className="space-y-4 lg:sticky lg:top-4">
+        <div className="space-y-4 lg:sticky lg:top-below-header">
           <ContentPublishCard
             status={v.status}
             onStatusChange={(status) => setValue("status", status, { shouldDirty: true })}
@@ -138,13 +139,16 @@ export function ContentPageForm({ page, canEdit, canPublish, saving, onSubmit, o
         </div>
       </div>
       {canEdit ? (
-        <UnsavedChangesBar
-          visible={!page || isDirty}
-          saving={saving}
-          formId={FORM_ID}
-          saveLabel={page ? "Save changes" : "Create page"}
-          onDiscard={() => (page ? reset(toFormValues(page)) : onCancel())}
-        />
+        <PageHeaderActions>
+          <FormSaveActions
+            dirty={isDirty}
+            saving={saving}
+            formId={FORM_ID}
+            isNew={!page}
+            saveLabel={page ? undefined : "Create page"}
+            onDiscard={() => (page ? reset(toFormValues(page)) : onCancel())}
+          />
+        </PageHeaderActions>
       ) : null}
     </form>
   );

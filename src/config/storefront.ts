@@ -37,7 +37,16 @@ import type {
   SignupPopup,
 } from "@/types/storefront";
 
-export const STOREFRONT_TABS: readonly StorefrontTab[] = ["hero", "announcement", "popup", "flash-sale", "discounts"];
+// Tab bar order on the Storefront page.
+export const STOREFRONT_TABS: readonly StorefrontTab[] = ["hero", "announcement", "popup", "discounts", "flash-sale"];
+
+export const STOREFRONT_TAB_LABEL: Record<StorefrontTab, string> = {
+  hero: "Hero carousel",
+  announcement: "Welcome banner",
+  popup: "Signup popup",
+  discounts: "Discounts",
+  "flash-sale": "Promotion",
+};
 
 export const MAX_HERO_SLIDES = 10;
 

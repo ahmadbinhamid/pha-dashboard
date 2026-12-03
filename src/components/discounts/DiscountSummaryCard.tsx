@@ -5,12 +5,10 @@ import type { DiscountFormValues } from "@/lib/validation/discount";
 
 interface DiscountSummaryCardProps {
   values: DiscountFormValues;
-  // Save/cancel buttons, rendered under the summary.
-  actions: React.ReactNode;
 }
 
 /** Live plain-English recap of the form, beside it on wide screens. */
-export function DiscountSummaryCard({ values, actions }: DiscountSummaryCardProps) {
+export function DiscountSummaryCard({ values }: DiscountSummaryCardProps) {
   const isAutomatic = values.method === "automatic";
   const range = orderRangeFromForm(values);
   const orders = { min_order_number: range.min, max_order_number: range.max };
@@ -47,7 +45,6 @@ export function DiscountSummaryCard({ values, actions }: DiscountSummaryCardProp
             </div>
           ))}
         </dl>
-        <div className="flex flex-col gap-2 border-t border-border pt-4">{actions}</div>
       </CardContent>
     </Card>
   );

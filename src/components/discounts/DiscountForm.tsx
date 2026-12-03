@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/Input";
 import { MultiSelect } from "@/components/ui/MultiSelect";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Switch } from "@/components/ui/Switch";
+import { FormSaveActions } from "@/components/shared/FormSaveActions";
 import { DiscountMethodPicker } from "@/components/discounts/DiscountMethodPicker";
 import { DiscountSummaryCard } from "@/components/discounts/DiscountSummaryCard";
 import {
@@ -20,11 +21,14 @@ import {
   MAX_ORDER_NUMBER,
   ORDER_RULE_OPTIONS,
 } from "@/config/discounts";
+import { PageHeaderActions } from "@/context/pageHeaderActions";
 import { discountConditions, discountOrderLabel, discountSchedule } from "@/lib/discounts/discountDisplay";
 import { discountToFormValues, generatePromoCode, orderRangeFromForm } from "@/lib/discounts/discountForm";
 import { discountFormSchema, type DiscountFormValues } from "@/lib/validation/discount";
 import type { Category } from "@/types/product";
 import type { Discount } from "@/types/discount";
+
+const FORM_ID = "discount-form";
 
 interface DiscountFormProps {
   // Null creates a new discount.
@@ -77,7 +81,19 @@ export function DiscountForm({ discount, initialValues, categories, canEdit, sav
   );
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="grid items-start gap-6 lg:grid-cols-3">
+    <form id={FORM_ID} onSubmit={handleSubmit(onSubmit)} className="grid items-start gap-6 lg:grid-cols-3">
+      {canEdit ? (
+        <PageHeaderActions>
+          <FormSaveActions
+            dirty={isDirty}
+            saving={saving}
+            formId={FORM_ID}
+            isNew={!discount}
+            saveLabel={discount ? undefined : "Create discount"}
+            onDiscard={() => (discount ? reset(discountToFormValues(discount)) : onCancel())}
+          />
+        </PageHeaderActions>
+      ) : null}
       <fieldset disabled={!canEdit} className="min-w-0 space-y-4 lg:col-span-2">
         <Card>
           <CardHeader title="Basics" description="Name it, choose how shoppers get it, and set the saving." />
@@ -227,7 +243,7 @@ export function DiscountForm({ discount, initialValues, categories, canEdit, sav
         </Disclosure>
       </fieldset>
 
-      <div className="space-y-4 lg:sticky lg:top-4">
+      <div className="space-y-4 lg:sticky lg:top-below-header">
         <Controller
           control={control}
           name="active"
@@ -235,25 +251,7 @@ export function DiscountForm({ discount, initialValues, categories, canEdit, sav
             <Switch checked={field.value} onCheckedChange={field.onChange} disabled={!canEdit} label="Active" description="Paused discounts never apply." />
           )}
         />
-        <DiscountSummaryCard
-          values={values}
-          actions={
-            canEdit ? (
-              <>
-                <Button type="submit" disabled={saving || (!!discount && !isDirty)}>
-                  {saving ? "Saving…" : discount ? "Save changes" : "Create discount"}
-                </Button>
-                <Button type="button" variant="secondary" onClick={onCancel}>
-                  Cancel
-                </Button>
-              </>
-            ) : (
-              <Button type="button" variant="secondary" onClick={onCancel}>
-                Back
-              </Button>
-            )
-          }
-        />
+        <DiscountSummaryCard values={values} />
       </div>
     </form>
   );

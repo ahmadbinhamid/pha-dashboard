@@ -76,3 +76,12 @@ test("the PDF renders a business account order with chipped lines", async () => 
   );
   assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
 });
+
+test("the PDF renders line notes and an order note, long ones included", async () => {
+  const items = [
+    { name: "Brake pad", sku: "BP-1", unit_price: 11000, quantity: 1, discount_amount: 0, note: "Front axle only" },
+    { name: "Rotor", sku: "R-2", unit_price: 9000, quantity: 1, discount_amount: 0, note: "x ".repeat(200) },
+  ];
+  const pdf = await buildInvoicePdfBuffer(order({ items, note: "Leave at reception. ".repeat(30) }));
+  assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+});

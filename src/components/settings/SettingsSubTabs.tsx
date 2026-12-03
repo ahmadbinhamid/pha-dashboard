@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/Card";
 import { cn } from "@/utils/cn";
 import { STORE_SECTIONS, type StoreSectionId } from "@/config/settingsTabs";
 
-// Pill row inside Store Settings, the second nav level under <SettingsTabBar>. `counts` lets a section show a record count without this component knowing where the number comes from.
+// Second-level pills inside Store Settings; `counts` comes from the caller.
 export function SettingsSubTabs({
   activeId,
   onSelect,

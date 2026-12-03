@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BreadcrumbNav } from "@/components/ui/BreadcrumbNav";
+import { StickyHeaderPage } from "@/components/layouts/StickyHeaderPage";
 import { SkeletonText } from "@/components/ui/Skeleton";
-import { PageHeader } from "@/components/shared/PageHeader";
 import { CampaignForm } from "@/components/campaigns/CampaignForm";
 import { CampaignRunsTable } from "@/components/campaigns/CampaignRunsTable";
 import { CampaignSendCard } from "@/components/campaigns/CampaignSendCard";
@@ -50,15 +49,12 @@ export default function CampaignEditorPage() {
   const title = isNew ? "New campaign" : (campaign?.name ?? "Campaign");
 
   return (
-    <div className="space-y-6">
-      <BreadcrumbNav items={[{ label: "Campaigns", href: CAMPAIGNS_BASE_PATH }, { label: title }]} />
-      <PageHeader
-        title={title}
-        description={isNew ? "Write it once, then send now, schedule it, or repeat it as a newsletter." : undefined}
-      >
-        {campaign ? <CampaignStatusBadge status={campaign.status} /> : null}
-      </PageHeader>
-
+    <StickyHeaderPage
+      title={title}
+      description={isNew ? "Fill in the steps below, then create it. Nothing goes out until you send it." : undefined}
+      breadcrumb={[{ label: "Campaigns", href: CAMPAIGNS_BASE_PATH }, { label: title }]}
+      badge={campaign ? <CampaignStatusBadge status={campaign.status} /> : null}
+    >
       {!isNew && isLoading ? (
         <SkeletonText lines={10} />
       ) : (
@@ -73,6 +69,6 @@ export default function CampaignEditorPage() {
           footer={campaign ? <CampaignRunsTable runs={campaign.runs} /> : null}
         />
       )}
-    </div>
+    </StickyHeaderPage>
   );
 }

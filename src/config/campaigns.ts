@@ -45,9 +45,9 @@ export const CONTACT_SOURCE_LABEL: Record<ContactSource, string> = {
   manual: "Added by staff",
 };
 
-export const CAMPAIGN_KIND_OPTIONS: { value: CampaignKind; label: string }[] = [
-  { value: "one_time", label: "One-off campaign" },
-  { value: "recurring", label: "Recurring newsletter" },
+export const CAMPAIGN_KIND_OPTIONS: { value: CampaignKind; label: string; description: string }[] = [
+  { value: "one_time", label: "One-off campaign", description: "Goes out once, straight away or at a time you pick." },
+  { value: "recurring", label: "Recurring newsletter", description: "Goes out every week, fortnight or month." },
 ];
 
 export const CAMPAIGN_STATUS_FILTER_OPTIONS = [
@@ -95,10 +95,11 @@ export const TIMEZONE_OPTIONS = [
   { value: "Australia/Perth", label: "Perth (AWST)" },
 ];
 
+// `sample` fills the tag in the editor's inbox preview.
 export const MERGE_TAGS = [
-  { tag: "{{first_name}}", label: "First name", hint: "\"there\" when unknown" },
-  { tag: "{{last_name}}", label: "Last name", hint: "blank when unknown" },
-  { tag: "{{email}}", label: "Email", hint: "the recipient's address" },
+  { tag: "{{first_name}}", label: "First name", hint: "\"there\" when unknown", sample: "Sam" },
+  { tag: "{{last_name}}", label: "Last name", hint: "blank when unknown", sample: "Taylor" },
+  { tag: "{{email}}", label: "Email", hint: "the recipient's address", sample: "sam@example.com" },
 ];
 
 export const IMPORT_COLUMNS_HINT = "Email (required), First name, Last name, Lists";

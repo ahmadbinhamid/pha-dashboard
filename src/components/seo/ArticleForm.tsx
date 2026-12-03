@@ -10,7 +10,8 @@ import { RichTextField } from "@/components/ui/RichTextField";
 import { TagInput } from "@/components/ui/TagInput";
 import { Textarea } from "@/components/ui/Textarea";
 import { ImageUploadButton } from "@/components/media/ImageUploadButton";
-import { UnsavedChangesBar } from "@/components/shared/UnsavedChangesBar";
+import { FormSaveActions } from "@/components/shared/FormSaveActions";
+import { PageHeaderActions } from "@/context/pageHeaderActions";
 import { ContentPublishCard } from "@/components/seo/ContentPublishCard";
 import { SeoMetaFields } from "@/components/seo/SeoMetaFields";
 import { EMPTY_SEO_META, SEO_IMAGE_MAX_BYTES } from "@/config/seo";
@@ -116,7 +117,7 @@ export function ArticleForm({ article, canEdit, canPublish, saving, onSubmit, on
           </Card>
         </fieldset>
 
-        <div className="space-y-4 lg:sticky lg:top-4">
+        <div className="space-y-4 lg:sticky lg:top-below-header">
           <ContentPublishCard
             status={v.status}
             onStatusChange={(status) => setValue("status", status, dirty)}
@@ -164,13 +165,16 @@ export function ArticleForm({ article, canEdit, canPublish, saving, onSubmit, on
         </div>
       </div>
       {canEdit ? (
-        <UnsavedChangesBar
-          visible={!article || isDirty}
-          saving={saving}
-          formId={FORM_ID}
-          saveLabel={article ? "Save changes" : "Create article"}
-          onDiscard={() => (article ? reset(toFormValues(article)) : onCancel())}
-        />
+        <PageHeaderActions>
+          <FormSaveActions
+            dirty={isDirty}
+            saving={saving}
+            formId={FORM_ID}
+            isNew={!article}
+            saveLabel={article ? undefined : "Create article"}
+            onDiscard={() => (article ? reset(toFormValues(article)) : onCancel())}
+          />
+        </PageHeaderActions>
       ) : null}
     </form>
   );

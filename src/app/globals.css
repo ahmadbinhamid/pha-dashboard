@@ -1,12 +1,9 @@
 @import "tailwindcss";
 
-/* ─── Dark mode: triggered by .dark class on <html> ─────────────────────── */
+/* Dark mode: triggered by .dark class on <html> */
 @variant dark (&:where(.dark, .dark *));
 
-/* ─── Theme tokens ───────────────────────────────────────────────────────── */
-/* Colors use hsl(var(--...)) so runtime CSS variable changes drive theming.  */
-/* Alpha modifiers (bg-accent/80) work via color-mix() which v4 generates     */
-/* automatically when a theme color contains a var() reference.               */
+/* Theme tokens: hsl(var()) so runtime var changes retheme, alpha included */
 @theme {
   /* Font families — using system fonts (no Google Fonts download overhead) */
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -54,7 +51,7 @@
   /* Form field states */
   --color-field-hover: hsl(var(--field-hover));
 
-  /* Status tag pills — bg/text pairs, distinct from banner tones (--warn etc) */
+  /* Status tag pills: bg/text pairs, separate from banner tones (--warn) */
   --color-tag-success-bg: hsl(var(--tag-success-bg));
   --color-tag-success-fg: hsl(var(--tag-success-fg));
   --color-tag-danger-bg: hsl(var(--tag-danger-bg));
@@ -66,11 +63,7 @@
   --color-tag-neutral-bg: hsl(var(--tag-neutral-bg));
   --color-tag-neutral-fg: hsl(var(--tag-neutral-fg));
 
-  /* Categorical palette — for distinguishing N items by IDENTITY (which
-     channel/category/series this is), never by status/meaning. Only place
-     this is used today: the Catalogue page's per-channel identity dot
-     (ChannelIdentityDot). Not a substitute for the semantic tokens above —
-     those still own anything status-shaped (ok/warn/danger). */
+  /* Identity colours (which channel/series), never status: use ok/warn/danger */
   --color-cat-1: hsl(var(--cat-1));
   --color-cat-2: hsl(var(--cat-2));
   --color-cat-3: hsl(var(--cat-3));
@@ -115,7 +108,7 @@
   --animate-sheet-out: sheet-slide-out 0.2s ease-in forwards;
 }
 
-/* ─── Keyframes ──────────────────────────────────────────────────────────── */
+/* Keyframes */
 @keyframes marquee {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
@@ -146,14 +139,10 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* ─── Design tokens — HSL components ────────────────────────────────────── */
-/* Values are bare HSL components (no hsl() wrapper) so that                 */
-/* hsl(var(--accent) / 0.15) works in arbitrary Tailwind classes.            */
+/* Bare HSL components, so hsl(var(--accent) / 0.15) works in classes */
 
 :root {
-  /* Surfaces — matched to parthub.shop's HSL tokens (background/card/
-     secondary from their compiled CSS: hsl(0 0% 97%) / hsl(0 0% 100%) /
-     hsl(220 14% 96%)), except --bg itself, bumped to pure white per request. */
+  /* Surfaces match parthub.shop's tokens, except --bg, kept pure white */
   --bg: 0 0% 100%;
   --bg-2: 220 14% 96%;
   --surface: 220 14% 96%;
@@ -168,26 +157,17 @@
   --border: 220 13% 91%;
   --ring: 24 95% 53%;
 
-  /* Brand — Parts Hub Australia burnt orange, matched to parthub.shop's
-     primary/accent (hsl(24 95% 53%) = #F97015). accent-fg is white (not a
-     dark tone the way the old gold needed) since this orange is saturated/
-     mid-bright enough for white text to read on top of it — same choice
-     parthub's own accent-foreground makes. */
+  /* Brand orange (#F97015); bright enough that white text reads on it */
   --accent: 24 95% 53%;
   --accent-fg: 0 0% 100%;
   --gold: 24 95% 53%;
   --gold-muted: 22 45% 40%;
 
-  /* Primary action color (buttons, active tabs) — deliberately the app's
-     own ink color, not the brand accent: aliased to --fg/--bg rather than a
-     fixed black/white pair so it inverts automatically in dark mode, the
-     same way --muted below aliases --bg-2 instead of repeating its value. */
+  /* Buttons use ink, not brand: aliased to --fg/--bg so dark mode inverts */
   --primary: var(--fg);
   --primary-fg: var(--bg);
 
-  /* Semantic — --danger and --ok already matched parthub's destructive/
-     badge-new almost exactly, so left as-is; --warn has no parthub
-     equivalent to port. */
+  /* Semantic: --danger/--ok match parthub; --warn has no parthub twin */
   --danger: 0 84% 60%;
   --danger-fg: 0 0% 100%;
   --warn: 38 92% 50%;
@@ -226,25 +206,15 @@
 }
 
 .dark {
-  /* Surfaces — matched to parthub.shop's dark background/card
-     (hsl(220 20% 6%) / hsl(220 20% 10%)). */
+  /* Surfaces match parthub.shop's dark background and card */
   --bg: 220 20% 6%;
-  /* Was identical to --card (both 11%) — every bg-2-filled element sitting
-     on a card (Skeleton, muted badges, field-hover, tag-neutral-bg) was
-     rendering at zero contrast against its own container, effectively
-     invisible regardless of the animate-pulse animation actually running.
-     Bumped to match --surface-elevated's tier so it's a genuinely distinct,
-     visible fill. Found live: dark-mode loading skeletons looked like
-     nothing was there at all. Kept that same distinct-from-card relationship
-     here (parthub's own dark secondary is 220 14% 16%, one step up from
-     their 220 20% 10% card, which is the same shape). */
+  /* One tier above --card, or skeletons and muted fills vanish on cards */
   --bg-2: 220 14% 16%;
   --surface: 220 20% 10%;
   --surface-elevated: 220 18% 14%;
   --card: 220 20% 10%;
 
-  /* Foreground — --fg already matched parthub's dark foreground exactly
-     (hsl(210 40% 98%)); --fg-2 matched to their dark muted-foreground. */
+  /* Foreground matches parthub's dark foreground and muted-foreground */
   --fg: 210 40% 98%;
   --fg-2: 215 20% 65%;
 
@@ -252,26 +222,17 @@
   --border: 220 14% 20%;
   --ring: 24 95% 53%;
 
-  /* Brand — parthub keeps the same primary/accent value in both light and
-     dark mode rather than brightening it for dark-mode contrast (unlike the
-     old gold, which shifted 52%->58% lightness) — matched that here too. */
+  /* Brand keeps its light-mode value, as parthub does in dark mode */
   --accent: 24 95% 53%;
   --accent-fg: 0 0% 100%;
   --gold: 24 95% 53%;
   --gold-muted: 22 45% 40%;
 
-  /* Primary action color — dark mode only, aliased to the brand accent
-     instead of --fg/--bg: a light-on-dark button read as flat/washed out
-     next to the app's own orange, and the accent already has the contrast
-     to work as a fill here. Light mode intentionally keeps --primary on
-     --fg (see above) — this divergence is deliberate, not an oversight. */
+  /* Dark mode only: buttons use the accent, a light fill looked washed out */
   --primary: var(--accent);
   --primary-fg: var(--accent-fg);
 
-  /* Semantic — kept our own --danger value here rather than parthub's dark
-     destructive (hsl(0 62% 30%)): that's tuned as a button-fill color in
-     their app, but ours renders as text/badges directly on a dark card, so
-     copying a 30%-lightness red would have made it barely legible. */
+  /* Our own --danger: parthub's 30% red is unreadable as text on dark */
   --danger: 0 72% 60%;
   --danger-fg: 0 0% 100%;
   --warn: 38 92% 50%;
@@ -300,8 +261,7 @@
   --tag-neutral-bg: var(--bg-2);
   --tag-neutral-fg: var(--fg-2);
 
-  /* Categorical palette (dark) — brighter/higher-lightness than light mode's,
-     same hue family, for legibility on a dark card background. */
+  /* Brighter than light mode, same hues, to read on dark cards */
   --cat-1: 217 75% 65%;
   --cat-2: 38 85% 60%;
   --cat-3: 262 65% 68%;
@@ -310,7 +270,7 @@
   --cat-6: 172 55% 52%;
 }
 
-/* ─── Storefront — black/gold luxury theme ───────────────────────────────── */
+/* Storefront — black/gold luxury theme */
 .store-luxury {
   --bg: 0 0% 3%;
   --bg-2: 42 28% 7%;
@@ -342,7 +302,7 @@
   color-scheme: dark;
 }
 
-/* ─── Base resets ────────────────────────────────────────────────────────── */
+/* Base resets */
 @layer base {
   html {
     color-scheme: light;
@@ -367,7 +327,7 @@
     overflow-x: hidden;
   }
 
-  /* ─── Typography scale ─────────────────────────────────────────────────── */
+  /* Typography scale */
   h1 {
     @apply text-3xl font-bold tracking-tight text-fg;
   }
@@ -389,12 +349,7 @@
   }
 }
 
-/* ─── Scrollbar ──────────────────────────────────────────────────────────── */
-/* A horizontally-scrolling strip of controls (the Settings tab bar, its
-   sub-tab pills) sits directly above its own content, so the 6px thumb below
-   reads as a stray border rather than as a scrollbar — and it's redundant
-   there, since the cut-off tab already shows there's more to reach. Scrolling
-   itself (wheel, trackpad, keyboard) is untouched. */
+/* Tab strips hide the scrollbar: it read as a stray border under them */
 .no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -418,12 +373,7 @@
   background: hsl(var(--fg-2) / 0.4);
 }
 
-/* ─── Data table — sticky first column ───────────────────────────────────── */
-/* A sticky cell needs an opaque background (it sits above scrolling
-   siblings) — color-mix blends the table-header tint with the card color so
-   it can't be expressed as a plain Tailwind utility. The vertical divider is
-   drawn as an inset box-shadow rather than a border so it can't be clipped
-   or doubled by the sticky positioning. */
+/* Sticky first column: opaque blended bg, divider as an unclippable shadow */
 .sticky-col-header {
   background-color: color-mix(in srgb, hsl(var(--muted)) 50%, hsl(var(--card)));
 }
@@ -440,13 +390,13 @@
   box-shadow: inset 1px 0 0 0 hsl(var(--border));
 }
 
-/* ─── Focus ring ─────────────────────────────────────────────────────────── */
+/* Focus ring */
 :focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
 
-/* ─── Utilities ──────────────────────────────────────────────────────────── */
+/* Utilities */
 .noise {
   background-image:
     radial-gradient(
@@ -464,7 +414,7 @@
   pointer-events: none;
 }
 
-/* ─── Rich Text Editor (TipTap) ─────────────────────────────────────────── */
+/* Rich Text Editor (TipTap) */
 .rich-text-editor-content .ProseMirror {
   padding: 0.75rem 1rem;
   outline: none;
@@ -513,7 +463,7 @@
   margin: 0.25rem 0;
 }
 
-/* ─── Reduced motion ─────────────────────────────────────────────────────── */
+/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -525,24 +475,22 @@
   }
 }
 
-/* ─── Print ──────────────────────────────────────────────────────────────── */
-/* Zero page margins suppress Chromium's default print header/footer (date,   */
-/* page title/URL, page numbers) — that content only renders inside the       */
-/* default margin area. Firefox/Safari honor the same rule but may still show */
-/* their own header/footer depending on the user's print settings.            */
+/* Print: zero margins suppress the browser header/footer (date, URL) */
 @media print {
   @page {
     margin: 0;
     size: A4;
   }
 
-  /* Without this, Chromium/Firefox silently drop background colors and
-     images on print by default — the invoice's solid ink "Total inc GST"
-     bar and its amber Balance Outstanding bar would both render as plain
-     white instead of their real colors (see InvoicePrintView.tsx). */
+  /* Keep backgrounds in print, or the invoice total bars print white */
   * {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     color-adjust: exact;
   }
+}
+
+/* Pins a side panel just under StickyHeaderPage's header (it sets the var). */
+@utility top-below-header {
+  top: calc(var(--page-header-height, var(--spacing-section)) - var(--spacing-section) + 1rem);
 }

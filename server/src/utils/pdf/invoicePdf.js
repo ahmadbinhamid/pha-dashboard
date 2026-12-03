@@ -41,6 +41,7 @@ const COLORS = {
   white: "#ffffff",
   green: "#15803d",
   goldOnInk: "#e0a83a",
+  muted: "#555555",
 };
 
 // Column starts/widths sum to CONTENT_WIDTH.
@@ -325,10 +326,22 @@ function drawItemChips(doc, chips, x, y) {
 
 const chipRowHeight = (item) => (itemChips(item).length ? CHIP_ROW_GAP + CHIP_HEIGHT : 0);
 
+const ITEM_NOTE_SIZE = 7.5;
+const ITEM_NOTE_GAP = 4;
+const itemNoteText = (item) => (item.note?.trim() ? `Note: ${item.note.trim()}` : "");
+
+// Line note in the description column; 0 when the line has none.
+function itemNoteHeight(doc, item) {
+  const text = itemNoteText(item);
+  if (!text) return 0;
+  doc.font("Helvetica-Oblique").fontSize(ITEM_NOTE_SIZE);
+  return ITEM_NOTE_GAP + doc.heightOfString(text, { width: COLUMN_WIDTHS.item });
+}
+
 function estimateItemRowHeight(doc, item) {
   doc.font(FONT).fontSize(9.5);
   const titleHeight = doc.heightOfString(itemLabel(item), { width: COLUMN_WIDTHS.item });
-  return titleHeight + chipRowHeight(item) + ROW_PAD_TOP + ROW_PAD_BOTTOM;
+  return titleHeight + chipRowHeight(item) + itemNoteHeight(doc, item) + ROW_PAD_TOP + ROW_PAD_BOTTOM;
 }
 
 function drawItemRow(doc, item, index, y) {
@@ -346,6 +359,15 @@ function drawItemRow(doc, item, index, y) {
   doc.text(label, PAGE_MARGIN + COLUMNS.item, textY, { width: COLUMN_WIDTHS.item });
   const chips = itemChips(item);
   if (chips.length) leftBottom = drawItemChips(doc, chips, PAGE_MARGIN + COLUMNS.item, leftBottom + CHIP_ROW_GAP);
+  const noteHeight = itemNoteHeight(doc, item);
+  if (noteHeight) {
+    doc
+      .font("Helvetica-Oblique")
+      .fontSize(ITEM_NOTE_SIZE)
+      .fillColor(COLORS.muted)
+      .text(itemNoteText(item), PAGE_MARGIN + COLUMNS.item, leftBottom + ITEM_NOTE_GAP, { width: COLUMN_WIDTHS.item });
+    leftBottom += noteHeight;
+  }
 
   const discount = item.discount_amount || 0;
   const lineTotal = item.unit_price * item.quantity - discount;
@@ -417,21 +439,41 @@ function drawPaymentDetails(doc, order, companyProfile, totalPaidCents, x, y, wi
   const stampColor = isPaid ? COLORS.green : COLORS.accent;
   const stampLabel = isPaid ? "PAID" : "UNPAID";
   const channelText = channelLabelFor(order).toUpperCase();
-  doc.font(FONT_BOLD).fontSize(13);
+  doc.font(FONT_BOLD).fontSize(STAMP_LABEL_SIZE);
   const stampLabelWidth = doc.widthOfString(stampLabel);
-  doc.font(FONT).fontSize(7);
-  const channelWidth = doc.widthOfString(channelText, { characterSpacing: 0.8 });
-  const stampWidth = stampLabelWidth + channelWidth + 30;
-  const stampHeight = 24;
-  doc.roundedRect(x, stampY, stampWidth, stampHeight, 2).lineWidth(1).strokeColor(stampColor).stroke();
-  doc.font(FONT_BOLD).fontSize(13).fillColor(COLORS.text).text(stampLabel, x + 10, stampY + 6);
+  doc.font(FONT).fontSize(STAMP_CHANNEL_SIZE);
+  const channelWidth = doc.widthOfString(channelText, { characterSpacing: 0.6 });
+  const stampWidth = stampLabelWidth + channelWidth + 20;
+  doc.roundedRect(x, stampY, stampWidth, STAMP_HEIGHT, 2).lineWidth(0.8).strokeColor(stampColor).stroke();
+  doc.font(FONT_BOLD).fontSize(STAMP_LABEL_SIZE).fillColor(COLORS.text).text(stampLabel, x + 7, stampY + 4.5, { lineBreak: false });
   doc
     .font(FONT)
-    .fontSize(7)
+    .fontSize(STAMP_CHANNEL_SIZE)
     .fillColor(COLORS.text)
-    .text(channelText, x + 10 + stampLabelWidth + 10, stampY + 10, { characterSpacing: 0.8, lineBreak: false });
+    .text(channelText, x + 7 + stampLabelWidth + 6, stampY + 6, { characterSpacing: 0.6, lineBreak: false });
 
-  return stampY + stampHeight;
+  return drawOrderNote(doc, order, x, stampY + STAMP_HEIGHT, width);
+}
+
+const STAMP_LABEL_SIZE = 9;
+const STAMP_CHANNEL_SIZE = 5.5;
+const STAMP_HEIGHT = 16;
+const ORDER_NOTE_SIZE = 7.5;
+
+// Order-level note under the stamp; leaves the cursor alone when empty.
+function drawOrderNote(doc, order, x, y, width) {
+  const note = order.note?.trim();
+  if (!note) return y;
+  const cursor = drawSectionLabel(doc, "Order Note", x, y + 12, { width });
+  doc.font(FONT).fontSize(ORDER_NOTE_SIZE).fillColor(COLORS.text).text(note, x, cursor + 4, { width });
+  return doc.y;
+}
+
+function orderNoteHeight(doc, order, width) {
+  const note = order.note?.trim();
+  if (!note) return 0;
+  doc.font(FONT).fontSize(ORDER_NOTE_SIZE);
+  return 30 + doc.heightOfString(note, { width });
 }
 
 // Totals ledger line: label left, figure right.
@@ -514,13 +556,14 @@ function drawTotals(doc, order, totalPaidCents, totalRefundedCents, x, y, width)
 
 function drawPaymentAndTotals(doc, order, totalPaidCents, totalRefundedCents, companyProfile, topY) {
   let startY = topY + 20;
-  if (startY + PAYMENT_AND_TOTALS_HEIGHT_ESTIMATE > BOTTOM_LIMIT) {
+  const gap = 26;
+  const leftWidth = CONTENT_WIDTH - TOTALS_WIDTH - gap;
+  // A long order note grows the left column, so it counts towards the fit.
+  if (startY + PAYMENT_AND_TOTALS_HEIGHT_ESTIMATE + orderNoteHeight(doc, order, leftWidth) > BOTTOM_LIMIT) {
     doc.addPage();
     startY = PAGE_MARGIN;
   }
 
-  const gap = 26;
-  const leftWidth = CONTENT_WIDTH - TOTALS_WIDTH - gap;
   const leftBottom = drawPaymentDetails(doc, order, companyProfile, totalPaidCents, PAGE_MARGIN, startY, leftWidth);
   const rightBottom = drawTotals(doc, order, totalPaidCents, totalRefundedCents, CONTENT_RIGHT - TOTALS_WIDTH, startY, TOTALS_WIDTH);
   return Math.max(leftBottom, rightBottom);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Lock } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { SettingsSection, SettingsFieldGrid } from "@/components/settings/SettingsSection";
 import { PermissionMatrix } from "@/components/settings/team/PermissionMatrix";
+import { FormSaveActions } from "@/components/shared/FormSaveActions";
 import { useToast } from "@/context";
+import { PageHeaderActions } from "@/context/pageHeaderActions";
 import { createRole, updateRole } from "@/lib/api/access";
 import { roleFormSchema } from "@/lib/validation/access";
 import { TENANT_ADMIN_ROLE_NAMES } from "@/config/access";
@@ -36,12 +38,19 @@ export function RoleEditor({
   const [permissions, setPermissions] = useState<string[]>(role?.permissions ?? []);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const resetFields = useCallback(() => {
     setName(role?.name ?? "");
     setDescription(role?.description ?? "");
     setPermissions(role?.permissions ?? []);
     setError(null);
   }, [role]);
+
+  useEffect(resetFields, [resetFields]);
+
+  const dirty =
+    name !== (role?.name ?? "") ||
+    description !== (role?.description ?? "") ||
+    [...permissions].sort().join() !== [...(role?.permissions ?? [])].sort().join();
 
   // The owner role always holds everything, so it's never edited.
   const isAdminRole = TENANT_ADMIN_ROLE_NAMES.includes(role?.name ?? "");
@@ -57,7 +66,7 @@ export function RoleEditor({
     },
     onSuccess: () => {
       toast({ title: role ? "Role updated" : "Role created", tone: "success" });
-      queryClient.invalidateQueries({ queryKey: ["roles"] });
+      void queryClient.invalidateQueries({ queryKey: ["roles"] });
       onDone();
     },
     onError: (err: Error) => setError(err.message || "Couldn't save this role"),
@@ -75,6 +84,19 @@ export function RoleEditor({
 
   return (
     <div className="space-y-5">
+      {readOnly ? null : (
+        <PageHeaderActions>
+          <FormSaveActions
+            dirty={dirty}
+            saving={mutation.isPending}
+            onSave={save}
+            isNew={!role}
+            saveLabel={role ? "Save role" : "Create role"}
+            onDiscard={role ? resetFields : onDone}
+            error={error}
+          />
+        </PageHeaderActions>
+      )}
       <Button variant="ghost" size="sm" className="gap-1.5 text-fg/60" onClick={onDone}>
         <ArrowLeft className="h-3.5 w-3.5" />
         All roles
@@ -90,19 +112,6 @@ export function RoleEditor({
               : "Name the role, then choose exactly what it can do."
         }
         right={role?.is_system ? <Badge variant="muted" className="gap-1.5"><Lock className="h-3 w-3" />Built in</Badge> : null}
-        footer={
-          readOnly ? null : (
-            <>
-              {error ? <span className="mr-auto text-xs font-medium text-danger">{error}</span> : null}
-              <Button variant="ghost" onClick={onDone} disabled={mutation.isPending}>
-                Cancel
-              </Button>
-              <Button variant="primary" onClick={save} disabled={mutation.isPending}>
-                {mutation.isPending ? "Saving…" : role ? "Save role" : "Create role"}
-              </Button>
-            </>
-          )
-        }
       >
         <div className="space-y-5">
           <SettingsFieldGrid>

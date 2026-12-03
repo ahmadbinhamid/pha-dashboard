@@ -1,9 +1,8 @@
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BreadcrumbNav } from "@/components/ui/BreadcrumbNav";
 import { InlineNotice } from "@/components/ui/InlineNotice";
 import { SkeletonText } from "@/components/ui/Skeleton";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { StickyHeaderPage } from "@/components/layouts/StickyHeaderPage";
 import { DiscountForm } from "@/components/discounts/DiscountForm";
 import { DiscountRedemptionsTable } from "@/components/discounts/DiscountRedemptionsTable";
 import { DiscountStatusBadge } from "@/components/discounts/DiscountStatusBadge";
@@ -51,13 +50,12 @@ export default function DiscountEditorPage() {
   const title = isNew ? "New discount" : (discount?.name ?? "Discount");
 
   return (
-    <div className="space-y-6">
-      <BreadcrumbNav
-        items={[{ label: "Storefront", href: "/storefront" }, { label: "Discounts", href: DISCOUNTS_TAB_PATH }, { label: title }]}
-      />
-      <PageHeader title={title} description={isNew ? "Set up a promo code or an automatic deal for your website." : undefined}>
-        {discount ? <DiscountStatusBadge status={discount.status} /> : null}
-      </PageHeader>
+    <StickyHeaderPage
+      title={title}
+      description={isNew ? "Set up a promo code or an automatic deal for your website." : undefined}
+      breadcrumb={[{ label: "Storefront", href: "/storefront" }, { label: "Discounts", href: DISCOUNTS_TAB_PATH }, { label: title }]}
+      badge={discount ? <DiscountStatusBadge status={discount.status} /> : null}
+    >
 
       {!isNew && isLoading ? (
         <SkeletonText lines={10} />
@@ -85,6 +83,6 @@ export default function DiscountEditorPage() {
           {discount ? <DiscountRedemptionsTable redemptions={discount.usage.recent} /> : null}
         </>
       )}
-    </div>
+    </StickyHeaderPage>
   );
 }

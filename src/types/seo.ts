@@ -134,6 +134,7 @@ export interface SeoOverview {
   pages: { published: number; draft: number };
   redirects: number;
   products_missing_description: number;
+  categories_missing_description: number;
 }
 
 // A product or category being edited in the SEO modal.
