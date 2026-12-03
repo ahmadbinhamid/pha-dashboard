@@ -25,6 +25,7 @@ import { downloadPdf } from "@/utils/pdf";
 import { formatCurrencyFromCents } from "@/utils/format";
 import { CATEGORICAL_COLOR_VARS as CATEGORY_COLOR_VARS } from "@/config/categoricalColors";
 import type { InventoryTurnoverResponse } from "@/types/reports";
+import { Button } from "@/components/ui/Button";
 import { SegmentedControl, type SegmentedOption } from "@/components/ui/SegmentedControl";
 
 type ViewMode = "rate" | "dsi" | "categories";
@@ -148,8 +149,8 @@ export function InventoryTurnoverCard({
     <Card className="space-y-5 p-5 shadow-card transition-shadow duration-300 hover:shadow-md sm:p-6">
       <div className="flex flex-col gap-4 border-b border-border pb-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent/10 text-accent">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
               <RefreshCw className="h-4 w-4" />
             </span>
             <DashboardSectionLabel
@@ -161,7 +162,7 @@ export function InventoryTurnoverCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <SegmentedControl size="sm" ariaLabel="Turnover view" options={VIEW_TABS} value={viewMode} onChange={setViewMode} />
+          <SegmentedControl size="sm" ariaLabel="Turnover view" options={VIEW_TABS} value={viewMode} onChange={setViewMode} className="max-sm:min-w-0 max-sm:flex-1" />
 
           {viewMode === "categories" && categoryNames.length > 0 && (
             <SingleSelect
@@ -179,14 +180,17 @@ export function InventoryTurnoverCard({
             />
           )}
 
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
+            className="max-sm:w-9 max-sm:px-0"
+            title="Export PDF"
             onClick={() => downloadPdf("inventory_turnover", exportRows, { title: "Inventory Turnover" })}
-            className="flex items-center gap-1.5 rounded-xl bg-muted px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-muted/70"
           >
             <Download className="h-3.5 w-3.5 text-fg/50" />
-            Export
-          </button>
+            <span className="max-sm:sr-only">Export</span>
+          </Button>
         </div>
       </div>
 

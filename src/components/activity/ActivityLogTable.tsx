@@ -13,7 +13,7 @@ function formatDate(iso: string) {
 export function ActivityLogTable({ events }: { events: ActivityEvent[] }) {
   return (
     <div className="overflow-x-auto">
-      <Table className="min-w-160">
+      <Table className="min-w-200">
         <TableHeader>
           <TableRow>
             <TableHead className="w-44">When</TableHead>
@@ -42,7 +42,7 @@ export function ActivityLogTable({ events }: { events: ActivityEvent[] }) {
                   </div>
                 </TableCell>
 
-                <TableCell className="text-fg/70">
+                <TableCell className="min-w-64 text-fg/70">
                   <span>{event.description}</span>
                   {event.sku ? <span className="mt-0.5 block font-mono text-2xs text-fg/40">SKU {event.sku}</span> : null}
                 </TableCell>

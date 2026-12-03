@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Newspaper, Plus, Search, Trash2 } from "lucide-react";
 import { Can } from "@/components/auth/Can";
+import { FilterGroup } from "@/components/shared/FilterGroup";
 import { Badge } from "@/components/ui/Badge";
 import { Image } from "@/components/ui/Image";
 import { Button } from "@/components/ui/Button";
@@ -70,19 +71,37 @@ export function ArticlesPanel() {
 
   return (
     <Card>
-      <div className="flex flex-col gap-3 border-b border-border px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="relative w-full sm:max-w-xs">
+      <div className="flex items-center gap-2 border-b border-border px-5 py-4 sm:justify-between">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <div className="relative min-w-0 flex-1 sm:max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg/40" />
             <Input placeholder="Search articles…" value={input} onChange={(e) => { setInput(e.target.value); setPage(1); }} className="pl-9" />
           </div>
-          <SingleSelect options={CONTENT_STATUS_FILTER_OPTIONS} value={status} onChange={filter(setStatus)} className="sm:w-40 sm:shrink-0" />
-          <SingleSelect options={tagOptions} value={tag} onChange={filter(setTag)} className="sm:w-44 sm:shrink-0" />
+          <FilterGroup
+            activeCount={[status, tag].filter((v) => v !== ALL).length}
+            onClear={() => {
+              setStatus(ALL);
+              setTag(ALL);
+              setPage(1);
+            }}
+            filters={[
+              {
+                id: "status",
+                label: "Status",
+                control: <SingleSelect options={CONTENT_STATUS_FILTER_OPTIONS} value={status} onChange={filter(setStatus)} className="sm:w-40 sm:shrink-0" />,
+              },
+              { id: "tag", label: "Tag", control: <SingleSelect options={tagOptions} value={tag} onChange={filter(setTag)} className="sm:w-44 sm:shrink-0" /> },
+            ]}
+          />
         </div>
         <Can permission={PERMISSIONS.seo.create}>
-          <Button variant="primary" onClick={() => navigate(`${SEO_BASE_PATH}/articles/new`)}>
+          <Button
+            variant="primary"
+            className="shrink-0 max-sm:h-9 max-sm:w-9 max-sm:px-0"
+            onClick={() => navigate(`${SEO_BASE_PATH}/articles/new`)}
+          >
             <Plus className="h-4 w-4" />
-            New article
+            <span className="max-sm:sr-only">New article</span>
           </Button>
         </Can>
       </div>

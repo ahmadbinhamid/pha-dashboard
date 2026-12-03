@@ -58,7 +58,8 @@ const ModalHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 ModalHeader.displayName = "ModalHeader";
 
 const ModalFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col-reverse gap-2 pt-4 sm:flex-row sm:justify-end", className)} {...props} />
+  // basis-auto: a flex-1 button would collapse to zero height when stacked.
+  <div className={cn("flex flex-col-reverse gap-2 pt-4 max-sm:*:basis-auto sm:flex-row sm:justify-end", className)} {...props} />
 );
 ModalFooter.displayName = "ModalFooter";
 

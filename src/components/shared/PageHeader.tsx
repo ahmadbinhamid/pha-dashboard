@@ -8,13 +8,16 @@ export function PageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0">
-        {/* A step smaller on phones so the title doesn't eat the screen. */}
-        <h1 className="text-lg font-semibold tracking-tight sm:text-xl">{title}</h1>
-        {description ? <p className="mt-0.5 text-xs text-fg/55 sm:mt-1 sm:text-sm">{description}</p> : null}
-      </div>
-      {children ? <div className="flex flex-wrap items-center gap-2 self-start sm:shrink-0 sm:self-auto">{children}</div> : null}
+    // Phones: actions share the title's row when they fit, description below.
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-y-0">
+      {/* A step smaller on phones so the title doesn't eat the screen. */}
+      <h1 className="min-w-0 text-lg font-semibold tracking-tight sm:col-start-1 sm:row-start-1 sm:text-xl">{title}</h1>
+      {children ? (
+        <div className="flex flex-wrap items-center gap-2 sm:col-start-2 sm:row-span-2 sm:row-start-1">{children}</div>
+      ) : null}
+      {description ? (
+        <p className="w-full text-xs text-fg/55 max-sm:-mt-1.5 sm:col-start-1 sm:row-start-2 sm:mt-1 sm:text-sm">{description}</p>
+      ) : null}
     </div>
   );
 }

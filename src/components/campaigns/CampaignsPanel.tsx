@@ -14,6 +14,7 @@ import { SkeletonText } from "@/components/ui/Skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/Table";
 import { CampaignRowActionsMenu } from "@/components/campaigns/CampaignRowActionsMenu";
 import { CampaignStatusBadge } from "@/components/campaigns/CampaignStatusBadge";
+import { FilterGroup } from "@/components/shared/FilterGroup";
 import { CAMPAIGNS_BASE_PATH, CAMPAIGN_STATUS_FILTER_OPTIONS, LIVE_RUN_REFETCH_MS } from "@/config/campaigns";
 import { DEFAULT_PAGE_SIZE, SEARCH_DEBOUNCE_MS } from "@/config/pagination";
 import { PERMISSIONS } from "@/config/permissions";
@@ -89,29 +90,48 @@ export function CampaignsPanel() {
 
   return (
     <Card>
-      <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="relative w-full sm:max-w-xs">
+      <div className="flex items-center gap-2 border-b border-border px-5 py-4 sm:justify-between">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <div className="relative min-w-0 flex-1 sm:max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg/40" />
             <Input placeholder="Search campaigns…" value={searchInput} onChange={(e) => {
                 setSearchInput(e.target.value);
                 setPage(1);
               }} className="pl-9" />
           </div>
-          <SingleSelect
-            options={CAMPAIGN_STATUS_FILTER_OPTIONS}
-            value={status}
-            onChange={(v) => {
-              setStatus(v);
+          <FilterGroup
+            activeCount={status !== ALL ? 1 : 0}
+            onClear={() => {
+              setStatus(ALL);
               setPage(1);
             }}
-            className="sm:w-44 sm:shrink-0"
+            filters={[
+              {
+                id: "status",
+                label: "Status",
+                control: (
+                  <SingleSelect
+                    options={CAMPAIGN_STATUS_FILTER_OPTIONS}
+                    value={status}
+                    onChange={(v) => {
+                      setStatus(v);
+                      setPage(1);
+                    }}
+                    className="sm:w-44 sm:shrink-0"
+                  />
+                ),
+              },
+            ]}
           />
         </div>
         <Can permission={PERMISSIONS.campaigns.create}>
-          <Button variant="primary" onClick={() => navigate(`${CAMPAIGNS_BASE_PATH}/new`)}>
+          <Button
+            variant="primary"
+            className="shrink-0 max-sm:h-9 max-sm:w-9 max-sm:px-0"
+            onClick={() => navigate(`${CAMPAIGNS_BASE_PATH}/new`)}
+          >
             <Plus className="h-4 w-4" />
-            New campaign
+            <span className="max-sm:sr-only">New campaign</span>
           </Button>
         </Can>
       </div>

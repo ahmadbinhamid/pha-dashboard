@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Can } from "@/components/auth/Can";
 import { PERMISSIONS } from "@/config/permissions";
@@ -104,23 +105,22 @@ export default function InventoryPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-semibold tracking-tight">Inventory ({total})</h1>
+      <PageHeader title={`Inventory (${total})`}>
         <Can permission={PERMISSIONS.inventory.update}>
           <Button variant="secondary" size="md" className="gap-2" onClick={() => setSettingsOpen(true)}>
             <Settings className="h-4 w-4" />
             Settings
           </Button>
         </Can>
-      </div>
+      </PageHeader>
 
       <InventoryStatCards />
 
       <Card>
         {/* Toolbar */}
-        <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="relative w-full max-w-xs">
+        <div className="flex items-center gap-2 border-b border-border px-5 py-4 sm:justify-between">
+          <div className="flex min-w-0 flex-1 items-center">
+            <div className="relative min-w-0 flex-1 sm:max-w-xs">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg/40" />
               <Input
                 placeholder="Search inventory…"
@@ -132,7 +132,7 @@ export default function InventoryPage() {
           </div>
 
           <div className="flex items-center gap-3">
-            {isFetching && !isLoading && <span className="text-xs text-fg/40">Updating…</span>}
+            {isFetching && !isLoading && <span className="text-xs text-fg/40 max-sm:hidden">Updating…</span>}
             <ManageColumns columns={INVENTORY_COLUMNS} visibility={visibility} onToggle={toggleColumn} />
           </div>
         </div>

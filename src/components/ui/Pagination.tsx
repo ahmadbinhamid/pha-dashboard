@@ -62,10 +62,7 @@ const Pagination = ({
   return (
     <div
       className={cn(
-        // Stacks on mobile — the row/page controls on the right previously
-        // shared one row with the "Showing X-Y of Z" text unconditionally,
-        // which overflowed/clipped once page-number buttons appeared on a narrow screen.
-        "flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5",
+        "flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 sm:px-5",
         className,
       )}
     >
@@ -93,12 +90,8 @@ const Pagination = ({
         )}
       </p>
 
-      {/* Rows-per-page and the prev/page-numbers/next group stack as two
-          separate centered rows on mobile — cramming both into one row (an
-          earlier version of this fix) still overflowed/wrapped awkwardly on
-          narrow phones once page-number buttons appeared. At sm:+ they go
-          back to one row, right-aligned by the parent's justify-between. */}
-      <div className="flex flex-col items-center gap-3 sm:flex-row sm:gap-4">
+      {/* Phones: count and rows-per-page share a row, page buttons go below. */}
+      <div className="flex items-center gap-4 max-sm:contents">
         {onLimitChange ? (
           <div className="flex items-center gap-2">
             <span className="text-xs text-fg/50">Rows per page</span>
@@ -121,7 +114,7 @@ const Pagination = ({
         ) : null}
 
         {totalPages > 1 ? (
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-center">
             <Button
               variant="secondary"
               size="sm"

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/Card";
+import { FilterGroup } from "@/components/shared/FilterGroup";
 import { Button } from "@/components/ui/Button";
 import { Can } from "@/components/auth/Can";
 import { PERMISSIONS } from "@/config/permissions";
@@ -115,8 +116,8 @@ export default function CustomersPage() {
       <CustomerStatCards />
 
       <Card>
-        <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative w-full max-w-xs">
+        <div className="flex items-center gap-2 border-b border-border px-5 py-4 sm:justify-between">
+          <div className="relative min-w-0 flex-1 sm:max-w-xs">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 pointer-events-none text-fg/40" />
             <Input
               placeholder="Search name, business, email, phone…"
@@ -126,15 +127,27 @@ export default function CustomersPage() {
             />
           </div>
           <div className="flex items-center gap-3">
-            {isFetching && !isLoading && <span className="text-xs text-fg/40">Updating…</span>}
-            <FieldDensityProvider density="compact">
-              <Switch
-                checked={showStorefront}
-                onCheckedChange={setShowStorefront}
-                label="Storefront customers"
-                className="sm:w-60"
-              />
-            </FieldDensityProvider>
+            {isFetching && !isLoading && <span className="text-xs text-fg/40 max-sm:hidden">Updating…</span>}
+            <FilterGroup
+              activeCount={showStorefront ? 1 : 0}
+              onClear={() => setShowStorefront(false)}
+              filters={[
+                {
+                  id: "storefront",
+                  label: "Accounts",
+                  control: (
+                    <FieldDensityProvider density="compact">
+                      <Switch
+                        checked={showStorefront}
+                        onCheckedChange={setShowStorefront}
+                        label="Storefront customers"
+                        className="sm:w-60"
+                      />
+                    </FieldDensityProvider>
+                  ),
+                },
+              ]}
+            />
           </div>
         </div>
 

@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, ShoppingCart, Boxes, History } from "lucide-react";
 import { Card } from "@/components/ui/Card";
+import { FilterGroup } from "@/components/shared/FilterGroup";
 import { Pagination } from "@/components/ui/Pagination";
 import { SingleSelect } from "@/components/ui/SingleSelect";
 import { Input } from "@/components/ui/Input";
@@ -77,6 +78,15 @@ export default function ActivityLogPage() {
     },
     [setSearchParams],
   );
+
+  const clearFilters = useCallback(() => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      for (const key of ["type", "from", "to"]) next.delete(key);
+      next.set("page", "1");
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
 
   const setLimit = useCallback(
     (l: number) => {
@@ -154,26 +164,38 @@ export default function ActivityLogPage() {
       </MetricGrid>
 
       <Card>
-        <div className="flex flex-col gap-3 border-b border-border px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Input
-              type="search"
-              placeholder="Search order #, customer, product…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="h-9 w-full sm:w-80 lg:w-96"
-            />
-            <SingleSelect size="sm" options={TYPE_FILTERS} value={type} onChange={(v) => updateFilter("type", v)} className="max-sm:w-full" />
-          </div>
-
-          {/* Date range opposite text filters; fetch hint rides with it */}
+        <div className="flex items-center gap-2 border-b border-border px-4 py-4 sm:justify-between sm:px-5">
+          <Input
+            type="search"
+            placeholder="Search order #, customer, product…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-9 min-w-0 flex-1 sm:max-w-96"
+          />
           <div className="flex items-center gap-3">
-            {isFetching && !isLoading && <span className="text-xs text-fg/40">Updating…</span>}
-            <DateRangePicker
-              value={{ from: from || undefined, to: to || undefined }}
-              onChange={updateDateRange}
-              placeholder="Last 14 days"
-              allowClear
+            {isFetching && !isLoading && <span className="text-xs text-fg/40 max-sm:hidden">Updating…</span>}
+            <FilterGroup
+              activeCount={(type ? 1 : 0) + (from || to ? 1 : 0)}
+              onClear={clearFilters}
+              filters={[
+                {
+                  id: "type",
+                  label: "Activity",
+                  control: <SingleSelect size="sm" options={TYPE_FILTERS} value={type} onChange={(v) => updateFilter("type", v)} />,
+                },
+                {
+                  id: "dates",
+                  label: "Dates",
+                  control: (
+                    <DateRangePicker
+                      value={{ from: from || undefined, to: to || undefined }}
+                      onChange={updateDateRange}
+                      placeholder="Last 14 days"
+                      allowClear
+                    />
+                  ),
+                },
+              ]}
             />
           </div>
         </div>
