@@ -13,38 +13,38 @@ export const CHANNEL_ARTICLES: HelpArticle[] = [
       {
         title: "Open the eBay integration",
         body: "Go to Settings in the left menu and open the Integrations tab.\n\nOn the eBay card, click Set up. The badge on the card shows whether eBay is already connected.",
-        image: "/help/channels/integrations-list-1.png",
+        image: "/help/channels/integrations-list-1.webp",
         imageAlt: "Settings Integrations tab with the Set up button on the eBay card highlighted",
       },
       {
         title: "Check the connection status",
         body: "The eBay integration card shows a badge in the top-right corner: Connected, Not connected or Connection error.\n\nWhile eBay is not connected, you can still tick eBay on a product, but nothing is sent to eBay until the account is linked.",
-        image: "/help/channels/ebay-connect-1.png",
+        image: "/help/channels/ebay-connect-1.webp",
         imageAlt: "eBay integration card with its Not connected badge highlighted",
       },
       {
         title: "Leave the sandbox switch off",
         body: "Use eBay sandbox connects to eBay's test environment instead of your real store. Leave it off for your live shop.",
-        image: "/help/channels/ebay-connect-2.png",
+        image: "/help/channels/ebay-connect-2.webp",
         imageAlt: "eBay integration card with the Use eBay sandbox switch highlighted",
         tip: "Only turn sandbox on if you have been asked to test with an eBay developer account.",
       },
       {
         title: "Click Connect eBay account",
         body: "You are taken to eBay to sign in. Sign in with the seller account this store sells from and approve access.\n\neBay then sends you back to this page. A green \"eBay account connected successfully.\" message confirms it worked.",
-        image: "/help/channels/ebay-connect-3.png",
+        image: "/help/channels/ebay-connect-3.webp",
         imageAlt: "eBay integration card with the Connect eBay account button highlighted",
       },
       {
         title: "Set your eBay defaults",
         body: "Once connected, fill in the eBay settings card below the connection (marketplace, business policies and warehouse address) and click Save changes. See \"How to set your eBay marketplace, policies and warehouse\".",
-        image: "/help/channels/ebay-settings-1.png",
+        image: "/help/channels/ebay-settings-1.webp",
         imageAlt: "eBay settings card below the connection card, highlighted",
       },
       {
         title: "Reconnect if eBay stops syncing",
         body: "If the badge changes to Connection error, or the card says the last token refresh failed, click the connect button on this card (Connect eBay account, or Reconnect eBay account) and sign in to eBay again. Syncing resumes once the connection is restored.",
-        image: "/help/channels/ebay-connect-3.png",
+        image: "/help/channels/ebay-connect-3.webp",
         imageAlt: "Connect eBay account button highlighted on the eBay integration card",
       },
     ],
@@ -61,32 +61,32 @@ export const CHANNEL_ARTICLES: HelpArticle[] = [
       {
         title: "Open the eBay settings",
         body: "Go to Settings › Integrations and click Set up on the eBay card. Scroll down to the eBay settings card, below the connection card.",
-        image: "/help/channels/ebay-settings-1.png",
+        image: "/help/channels/ebay-settings-1.webp",
         imageAlt: "eBay integration page with the eBay settings card highlighted",
       },
       {
         title: "Choose the marketplace",
         body: "In Marketplace, pick the eBay site you sell on: Australia, United States or United Kingdom.\n\nIn Merchant location key, enter the identifier eBay uses for your warehouse.",
-        image: "/help/channels/ebay-settings-2.png",
+        image: "/help/channels/ebay-settings-2.webp",
         imageAlt: "eBay settings with the Marketplace list highlighted",
       },
       {
         title: "Pick your default business policies",
         body: "Choose a Fulfillment policy, Payment policy and Return policy. These lists are loaded from your eBay account, so they only fill in once eBay is connected.\n\nIf a list says \"No policies found\", create the policy in eBay Seller Hub first, then come back and reload this page.",
-        image: "/help/channels/ebay-settings-3.png",
+        image: "/help/channels/ebay-settings-3.webp",
         imageAlt: "eBay settings with the Fulfillment and Payment policy lists highlighted",
         tip: "A single product can use a different shipping, payment or return policy from its own eBay listing settings.",
       },
       {
         title: "Enter the warehouse address",
         body: "Fill in Warehouse street, Warehouse city, Warehouse state, Warehouse postcode, Warehouse country and Warehouse phone. eBay uses this as the item location.",
-        image: "/help/channels/ebay-settings-4.png",
+        image: "/help/channels/ebay-settings-4.webp",
         imageAlt: "eBay settings with the Warehouse street field highlighted",
       },
       {
         title: "Save",
         body: "Click Save changes at the top right of the page. New and updated eBay listings use these settings from then on.",
-        image: "/help/channels/ebay-settings-5.png",
+        image: "/help/channels/ebay-settings-5.webp",
         imageAlt: "Settings page with the Save changes button highlighted",
       },
     ],
@@ -103,31 +103,31 @@ export const CHANNEL_ARTICLES: HelpArticle[] = [
       {
         title: "Open Channel Categories",
         body: "Go to Settings › Integrations and click Set up on the Channel Categories card.\n\nYou see one row for each of your product categories, with a column for each sales channel.",
-        image: "/help/channels/category-mappings-1.png",
+        image: "/help/channels/category-mappings-1.webp",
         imageAlt: "Default channel categories with eBay, Google Shopping and Meta columns per product category",
       },
       {
         title: "Set the eBay category",
         body: "In eBay category, start typing to search eBay's live category list and pick the closest match, or type the number straight into Category ID if you already know it.",
-        image: "/help/channels/category-mappings-2.png",
+        image: "/help/channels/category-mappings-2.webp",
         imageAlt: "First category row with the eBay category search and Category ID fields highlighted",
       },
       {
         title: "Set the Google Shopping category",
         body: "Open the Google Shopping category list and choose a category. If a Suggested link appears under the field, click it to use that suggestion.",
-        image: "/help/channels/category-mappings-3.png",
+        image: "/help/channels/category-mappings-3.webp",
         imageAlt: "First category row with the Google Shopping category list highlighted",
       },
       {
         title: "Leave Meta on Google's category, or override it",
         body: "Meta uses Google's categories, so Meta category defaults to \"Use Google Shopping mapping\". Only change it if Meta needs a different category for this group of parts.",
-        image: "/help/channels/category-mappings-4.png",
+        image: "/help/channels/category-mappings-4.webp",
         imageAlt: "First category row with the Meta category list highlighted",
       },
       {
         title: "Save each row",
         body: "Click Save at the end of the row you changed. Each row saves on its own.\n\nNew listings pick up these categories automatically. A category set on an individual listing still wins over the default.",
-        image: "/help/channels/category-mappings-5.png",
+        image: "/help/channels/category-mappings-5.webp",
         imageAlt: "First category row with its Save button highlighted",
       },
     ],
@@ -144,19 +144,19 @@ export const CHANNEL_ARTICLES: HelpArticle[] = [
       {
         title: "Open the product",
         body: "Go to Products and click the product you want to sell on eBay. Save any changes to the product first.",
-        image: "/help/channels/product-open-1.png",
+        image: "/help/channels/product-open-1.webp",
         imageAlt: "Products list with a product name highlighted",
       },
       {
         title: "Open the Sales channels tab",
         body: "At the top of the product, click the Sales channels tab. Every channel is listed with a tick box on the left.\n\nIf eBay shows \"Not connected\", use the Connect link on the right to connect your eBay account first.",
-        image: "/help/channels/product-sales-channels-1.png",
+        image: "/help/channels/product-sales-channels-1.webp",
         imageAlt: "Product page with the Sales channels tab highlighted",
       },
       {
         title: "Tick eBay",
         body: "Tick the box next to eBay. If everything eBay needs is already filled in (for example from your default channel categories), the product is listed straight away and a \"Listed on eBay · syncing\" message appears.",
-        image: "/help/channels/product-sales-channels-ebay.png",
+        image: "/help/channels/product-sales-channels-ebay.webp",
         imageAlt: "Sales channels tab with the eBay tick box highlighted",
       },
       {
@@ -186,7 +186,7 @@ export const CHANNEL_ARTICLES: HelpArticle[] = [
       {
         title: "Open the product's Sales channels tab",
         body: "Open the product from Products and click the Sales channels tab. You can also click the channel status chip at the top right of the product, beside Print tag.",
-        image: "/help/channels/product-sales-channels-1.png",
+        image: "/help/channels/product-sales-channels-1.webp",
         imageAlt: "Product page with the Sales channels tab highlighted",
       },
       {
@@ -252,13 +252,13 @@ export const CHANNEL_ARTICLES: HelpArticle[] = [
       {
         title: "Open the product's Sales channels tab",
         body: "Open the product from Products and click the Sales channels tab.",
-        image: "/help/channels/product-sales-channels-1.png",
+        image: "/help/channels/product-sales-channels-1.webp",
         imageAlt: "Product page with the Sales channels tab highlighted",
       },
       {
         title: "Untick the channel",
         body: "Untick the box next to the channel you want to stop selling on. A red confirmation bar appears: \"End the eBay listing? Buyers will no longer see it.\"",
-        image: "/help/channels/product-sales-channels-ebay.png",
+        image: "/help/channels/product-sales-channels-ebay.webp",
         imageAlt: "Sales channels tab with the eBay tick box highlighted",
       },
       {
@@ -279,7 +279,7 @@ export const CHANNEL_ARTICLES: HelpArticle[] = [
       {
         title: "Saving a product resyncs its channels",
         body: "When you save a change to a product's title, price, photos or other listing details, every channel it is ticked on is updated in about 5–10 seconds. Each channel's status shows Pending until the channel catches up.",
-        image: "/help/channels/product-sales-channels-sync.png",
+        image: "/help/channels/product-sales-channels-sync.webp",
         imageAlt: "Sales channels header note that saving resyncs every ticked channel, highlighted",
       },
       {
@@ -312,13 +312,13 @@ export const CHANNEL_ARTICLES: HelpArticle[] = [
       {
         title: "Verify a storefront domain first",
         body: "Google Shopping links shoppers to your own storefront, so it needs a verified default storefront domain.\n\nIf the Google Shopping card shows Unavailable, click Open Custom Domains and add and verify your domain first.",
-        image: "/help/channels/google-connect-1.png",
+        image: "/help/channels/google-connect-1.webp",
         imageAlt: "Google Shopping integration with the Open Custom Domains link highlighted",
       },
       {
         title: "Open the Google Shopping integration",
         body: "Go to Settings › Integrations and click Set up on the Google Shopping card.",
-        image: "/help/channels/integrations-google-1.png",
+        image: "/help/channels/integrations-google-1.webp",
         imageAlt: "Integrations tab with the Set up button on the Google Shopping card highlighted",
       },
       {
@@ -347,13 +347,13 @@ export const CHANNEL_ARTICLES: HelpArticle[] = [
       {
         title: "Open the product's Sales channels tab",
         body: "Go to Products, open the product and click the Sales channels tab.",
-        image: "/help/channels/product-sales-channels-1.png",
+        image: "/help/channels/product-sales-channels-1.webp",
         imageAlt: "Product page with the Sales channels tab highlighted",
       },
       {
         title: "Tick Google Shopping",
         body: "Tick the box next to Google Shopping. If a Google product category is already mapped for the product's category, it lists straight away.",
-        image: "/help/channels/product-sales-channels-google.png",
+        image: "/help/channels/product-sales-channels-google.webp",
         imageAlt: "Sales channels tab with the Google Shopping tick box highlighted",
       },
       {
@@ -379,7 +379,7 @@ export const CHANNEL_ARTICLES: HelpArticle[] = [
       {
         title: "Check whether Meta is available",
         body: "Go to Settings › Integrations and click the Meta card. While the badge says Coming soon, Meta can't be connected yet; the card will offer a connect button once it launches.",
-        image: "/help/channels/meta-connect-1.png",
+        image: "/help/channels/meta-connect-1.webp",
         imageAlt: "Integrations tab with the Meta card's Coming soon button highlighted",
       },
       {
@@ -393,7 +393,7 @@ export const CHANNEL_ARTICLES: HelpArticle[] = [
       {
         title: "List products on Meta",
         body: "On each product's Sales channels tab, tick Meta. Meta's own fields are Product category and GTIN (barcode).",
-        image: "/help/channels/product-sales-channels-meta.png",
+        image: "/help/channels/product-sales-channels-meta.webp",
         imageAlt: "Sales channels tab with the Meta tick box highlighted",
       },
       {
@@ -414,31 +414,31 @@ export const CHANNEL_ARTICLES: HelpArticle[] = [
       {
         title: "Use the channel filter on Products",
         body: "On the Products page, the bar above the table has a pill for each channel with its listing count. Click eBay, Google Shopping or Meta to show only products on that channel, or Not Listed to find products that aren't on any channel.",
-        image: "/help/channels/products-channels-1.png",
+        image: "/help/channels/products-channels-1.webp",
         imageAlt: "Products page with the channel filter pills highlighted",
       },
       {
         title: "Read the Channels column",
         body: "Each row shows a coloured dot per channel and a count such as \"1/3 live\". Green is Live, amber is Pending, Out of Stock or Price Locked, red is Error and grey is not listed. Hover a dot to see the channel and status.",
-        image: "/help/channels/products-channels-3.png",
+        image: "/help/channels/products-channels-3.webp",
         imageAlt: "Products table with the Channels column header highlighted",
       },
       {
         title: "Expand a row for details",
         body: "Click the arrow in the Channels column to expand the row. Each channel shows its status and last sync date, a link to view it on the channel, and Open → (listed) or List → (not listed) to jump to that channel on the product.",
-        image: "/help/channels/products-channels-2.png",
+        image: "/help/channels/products-channels-2.webp",
         imageAlt: "Expanded product row with the Channels toggle highlighted and each channel's status below",
       },
       {
         title: "Check the product's channel chip",
         body: "On the product page, the chip at the top right (beside Print tag) shows the worst status across its channels, for example \"eBay · Live\" or \"Not listed\". Click it to open the Sales channels tab.",
-        image: "/help/channels/product-channel-chip.png",
+        image: "/help/channels/product-channel-chip.webp",
         imageAlt: "Product page with the channel status chip beside Print tag highlighted",
       },
       {
         title: "See all listings",
         body: "Click the Channel Listings card on the Products page to open Channel sync with every listing shown.",
-        image: "/help/channels/products-channels-4.png",
+        image: "/help/channels/products-channels-4.webp",
         imageAlt: "Products page with the Channel Listings card highlighted",
       },
     ],
@@ -490,25 +490,25 @@ export const CHANNEL_ARTICLES: HelpArticle[] = [
       {
         title: "Open Channel sync",
         body: "Click Channel sync in the left menu. By default it shows only listings that failed to sync, with the channel's error.",
-        image: "/help/channels/channel-sync-1.png",
+        image: "/help/channels/channel-sync-1.webp",
         imageAlt: "Left menu with Channel sync highlighted",
       },
       {
         title: "Use the summary cards",
         body: "The cards show Total Listings, Synced, Pending and Needs Attention (failed or price-locked). Click a card to filter the table to that status.",
-        image: "/help/channels/channel-sync-cards.png",
+        image: "/help/channels/channel-sync-cards.webp",
         imageAlt: "Channel sync summary cards highlighted",
       },
       {
         title: "Filter and search",
         body: "Use All channels to pick one channel, and the status list (Failures by default) to show another status or All statuses. Search listings… finds a product by name.",
-        image: "/help/channels/channel-sync-2.png",
+        image: "/help/channels/channel-sync-2.webp",
         imageAlt: "Status filter open listing All statuses, each sync status and Failures",
       },
       {
         title: "Read the table",
         body: "Each row shows the Product, Channel, Status, Error and Last synced time. If there are no failures you'll see \"No sync failures\"; click Show all listings to see everything.",
-        image: "/help/channels/channel-sync-all-1.png",
+        image: "/help/channels/channel-sync-all-1.webp",
         imageAlt: "Channel sync empty state with the Show all listings button highlighted",
       },
       {
@@ -529,7 +529,7 @@ export const CHANNEL_ARTICLES: HelpArticle[] = [
       {
         title: "Find the failed listings",
         body: "Open Channel sync from the left menu. It opens on failures by default, or click the Needs Attention card.",
-        image: "/help/channels/channel-sync-needs-attention.png",
+        image: "/help/channels/channel-sync-needs-attention.webp",
         imageAlt: "Channel sync with the Needs Attention card highlighted",
       },
       {
@@ -544,7 +544,7 @@ export const CHANNEL_ARTICLES: HelpArticle[] = [
       {
         title: "Retry",
         body: "Back on Channel sync, tick the failed rows (or the box in the header to select every failure on the page) and click Retry selected. To retry one listing, choose Re-sync from its ⋯ menu.",
-        image: "/help/channels/channel-sync-retry.png",
+        image: "/help/channels/channel-sync-retry.webp",
         imageAlt: "Channel sync with the Retry selected button highlighted",
       },
       {
@@ -565,13 +565,13 @@ export const CHANNEL_ARTICLES: HelpArticle[] = [
       {
         title: "Spot the warning",
         body: "When a channel has a connection problem, an amber notice appears on its integration card and on the channel's row in each product's Sales channels tab. The integration's badge shows Needs attention, Connection error or \"Sync paused — repeated errors\".",
-        image: "/help/channels/google-needs-attention-1.png",
+        image: "/help/channels/google-needs-attention-1.webp",
         imageAlt: "Google Shopping integration with the amber notice and status badge highlighted",
       },
       {
         title: "Follow the link in the notice",
         body: "The notice explains the problem and has a link to fix it, for example Open Custom Domains when the channel needs a verified storefront domain.",
-        image: "/help/channels/google-connect-1.png",
+        image: "/help/channels/google-connect-1.webp",
         imageAlt: "Amber notice with the Open Custom Domains link highlighted",
       },
       {

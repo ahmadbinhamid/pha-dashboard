@@ -20,7 +20,7 @@ export interface HelpStep {
   title: string;
   // Plain text; blank lines split paragraphs.
   body: string;
-  // Path under /help, e.g. "/help/products/add-product-1.png".
+  // Path under /help, e.g. "/help/products/add-product.webp".
   image?: string;
   imageAlt?: string;
   tip?: string;

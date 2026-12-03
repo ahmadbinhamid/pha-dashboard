@@ -12,25 +12,25 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Open Store Settings",
         body: "Click Settings in the sidebar. Store Settings opens first, on the General & Legal section.",
-        image: "/help/settings/store-details-1.png",
+        image: "/help/settings/store-details-1.webp",
         imageAlt: "Store Settings tab and General and Legal section highlighted",
       },
       {
         title: "Fill in your identity and ABN",
         body: "Under Store Identity & Legal Entity, enter your Store Display Name, shown on receipts, the storefront header and eBay listings.\n\nEnter your Australian Business Number (ABN); it is printed on every tax invoice. The badge shows ABN on file once it's saved.\n\nDefault brand is used on Meta and Google for products without a brand, and is usually your store name.",
-        image: "/help/settings/store-details-identity.png",
+        image: "/help/settings/store-details-identity.webp",
         imageAlt: "Store Identity and Legal Entity card highlighted",
       },
       {
         title: "Add support contacts and pickup details",
         body: "Under Customer Support & Trading Hours, enter your Customer Support Email and Parts Help Desk Phone.\n\nSet the Pickup Location Name, Pickup Country and Pickup Address; these appear on invoices and pickup-ready emails. Add your Warehouse & Pickup Trading Hours, one line per row.",
-        image: "/help/settings/store-details-2.png",
+        image: "/help/settings/store-details-2.webp",
         imageAlt: "Customer Support and Trading Hours card highlighted",
       },
       {
         title: "Save",
         body: "Click Save Store Profile at the bottom of the page. Reset undoes unsaved changes.",
-        image: "/help/settings/store-details-save.png",
+        image: "/help/settings/store-details-save.webp",
         imageAlt: "Save Store Profile button highlighted",
         tip: "Store settings apply to everyone on the account and take effect immediately.",
       },
@@ -47,19 +47,19 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Open Appearance & Theme",
         body: "Go to Settings and click the Appearance & Theme tab.",
-        image: "/help/settings/branding-1.png",
+        image: "/help/settings/branding-1.webp",
         imageAlt: "Appearance and Theme tab highlighted",
       },
       {
         title: "Pick a dashboard theme",
         body: "Under Interface Theme, choose Light Mode, Dark Mode or System Default. This only changes the dashboard on this device and browser.",
-        image: "/help/settings/branding-theme.png",
+        image: "/help/settings/branding-theme.webp",
         imageAlt: "Interface Theme card with Light, Dark and System Default",
       },
       {
         title: "Upload your logo and favicon",
         body: "Under Brand Identity, upload a Store Logo (PNG or SVG, at least 256×256). It is used on invoices, emails and the storefront header.\n\nUpload a Favicon (square, 64×64 or larger) for the browser tab.",
-        image: "/help/settings/branding-logo.png",
+        image: "/help/settings/branding-logo.webp",
         imageAlt: "Brand Identity card with Store Logo and Favicon",
         tip: "Changing the logo needs permission to update settings.",
       },
@@ -81,7 +81,7 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Open Invoices & Dockets",
         body: "Go to Settings, open Store Settings and click Invoices & Dockets.",
-        image: "/help/settings/invoices-1.png",
+        image: "/help/settings/invoices-1.webp",
         imageAlt: "Invoices and Dockets section and Document Numbering highlighted",
       },
       {
@@ -91,7 +91,7 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Enter your bank details",
         body: "Under Remittance & Bank Details, enter the Bank Name, Account Name, BSB and Account Number. They print in the Payment Details block on every tax invoice and docket.",
-        image: "/help/settings/invoices-bank.png",
+        image: "/help/settings/invoices-bank.webp",
         imageAlt: "Remittance and Bank Details card highlighted",
       },
       {
@@ -112,7 +112,7 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Open Fitment & Warranty Policies",
         body: "Go to Settings, open Store Settings and click Fitment & Warranty Policies.",
-        image: "/help/settings/policies-1.png",
+        image: "/help/settings/policies-1.webp",
         imageAlt: "Fitment and Warranty Policies section highlighted",
       },
       {
@@ -141,7 +141,7 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Open Warehouses & Hubs",
         body: "Go to Settings, open Store Settings and click Warehouses & Hubs. Each site shows whether it is Active or Inactive.",
-        image: "/help/settings/locations-1.png",
+        image: "/help/settings/locations-1.webp",
         imageAlt: "Warehouses and Hubs section listing locations",
       },
       {
@@ -166,19 +166,19 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Open User Management",
         body: "Go to Settings and click the User Management tab. Members lists everyone who can sign in, with their role, status and when they were last active.",
-        image: "/help/settings/users-1.png",
+        image: "/help/settings/users-1.webp",
         imageAlt: "User Management tab and the Add Team Member button highlighted",
       },
       {
         title: "Add the person",
         body: "Click Add Team Member. Enter their First name, Last name and Email address, then choose a Role.",
-        image: "/help/settings/users-2.png",
+        image: "/help/settings/users-2.webp",
         imageAlt: "Add a team member window with Email address and Role highlighted",
       },
       {
         title: "Send the invite",
         body: "Click Send invite. They get an email with a link to set their password. The link lasts 24 hours.",
-        image: "/help/settings/users-invite.png",
+        image: "/help/settings/users-invite.webp",
         imageAlt: "Send invite button highlighted",
       },
       {
@@ -188,7 +188,7 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Change or remove access",
         body: "Use a member's actions menu to Change role, Suspend access (or Restore access), or Remove from organisation.",
-        image: "/help/settings/users-actions.png",
+        image: "/help/settings/users-actions.webp",
         imageAlt: "Member actions menu with Change role, Suspend access and Remove",
         tip: "Suspend access is useful for staff on leave: their account stays set up, ready to restore.",
       },
@@ -206,19 +206,19 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Open Roles & Permissions",
         body: "Go to Settings and click the Roles & Permissions tab. Every member holds one role, and the role decides what they can reach. Built-in roles are marked Built in.",
-        image: "/help/settings/roles-1.png",
+        image: "/help/settings/roles-1.webp",
         imageAlt: "Roles and Permissions tab and the New role button highlighted",
       },
       {
         title: "Create a new role",
         body: "Click New role. Enter a Role name, such as Warehouse Lead, and a Description of what the role is for.",
-        image: "/help/settings/roles-2.png",
+        image: "/help/settings/roles-2.webp",
         imageAlt: "New role form with Role name and Description highlighted",
       },
       {
         title: "Choose its permissions",
         body: "Under Permissions, tick what the role can do in each area, such as viewing products or sending campaigns. Use Select all or Clear all to change a whole area at once.\n\nHelp Centre articles for areas a role can't use are hidden from its members.",
-        image: "/help/settings/roles-perms.png",
+        image: "/help/settings/roles-perms.webp",
         imageAlt: "Permission grid with a Select all link highlighted",
       },
       {
@@ -228,7 +228,7 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Edit or delete a role",
         body: "Use a role's actions menu to Edit role or Delete role. Built-in admin roles show View permissions instead, as they can't be changed.",
-        image: "/help/settings/roles-actions.png",
+        image: "/help/settings/roles-actions.webp",
         imageAlt: "Role actions menu highlighted",
       },
     ],
@@ -245,13 +245,13 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Open Integrations",
         body: "Go to Settings and click the Integrations tab. Each card shows its status: Connected, Needs attention, Not connected or Configure.",
-        image: "/help/settings/integrations-1.png",
+        image: "/help/settings/integrations-1.webp",
         imageAlt: "Integrations tab with a card for each service",
       },
       {
         title: "Open an integration",
         body: "Click Manage (or Set up) on a card to open its settings. Click All integrations to go back to the list.",
-        image: "/help/settings/integrations-manage.png",
+        image: "/help/settings/integrations-manage.webp",
         imageAlt: "Manage button on the Stripe Payments card highlighted",
       },
       {
@@ -272,26 +272,26 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Open Stripe Payments",
         body: "Go to Settings > Integrations and click Manage (or Set up) on Stripe Payments.",
-        image: "/help/settings/integrations-manage.png",
+        image: "/help/settings/integrations-manage.webp",
         imageAlt: "Manage button on the Stripe Payments card highlighted",
       },
       {
         title: "Enter your API keys",
         body: "In your Stripe Dashboard, go to Developers > API keys. Paste the Secret key (starts sk_live_ or sk_test_) and the Publishable key (starts pk_live_).\n\nOnce connected, leave Secret key blank to keep the saved key.",
-        image: "/help/settings/stripe-1.png",
+        image: "/help/settings/stripe-1.webp",
         imageAlt: "Secret key and Publishable key fields, with keys masked",
         tip: "Never share your secret key by email or chat. Paste it only into this field.",
       },
       {
         title: "Save",
         body: "Click Save changes at the top of the page. The status changes to Connected when the keys work.",
-        image: "/help/settings/stripe-save.png",
+        image: "/help/settings/stripe-save.webp",
         imageAlt: "Save changes button at the top of the page highlighted",
       },
       {
         title: "Add the webhook",
         body: "Copy the Webhook URL shown under Webhook. In Stripe, go to Developers > Webhooks and add it as an endpoint.\n\nPaste the whsec_… value Stripe shows into Signing secret and click Save. The card then shows Webhook connected.",
-        image: "/help/settings/stripe-webhook.png",
+        image: "/help/settings/stripe-webhook.webp",
         imageAlt: "Webhook URL and Signing secret fields, with the token masked",
       },
     ],
@@ -308,19 +308,19 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Open Transactional Email",
         body: "Go to Settings > Integrations and click Manage (or Set up) on Transactional Email.",
-        image: "/help/settings/email-open.png",
+        image: "/help/settings/email-open.webp",
         imageAlt: "Set up button on the Transactional Email card highlighted",
       },
       {
         title: "Enter your SMTP details",
         body: "Under Order emails, enter the SMTP host and SMTP port (587 or 465 are most common), your Username and Password. Your email provider lists these; for Gmail, use an app password.\n\nOnce connected, leave Password blank to keep the saved one.",
-        image: "/help/settings/email-1.png",
+        image: "/help/settings/email-1.webp",
         imageAlt: "Order emails settings with SMTP host and Password highlighted",
       },
       {
         title: "Set the sender",
         body: "Set the From name customers see (defaults to your business name) and the From email (defaults to the username).",
-        image: "/help/settings/email-sender.png",
+        image: "/help/settings/email-sender.webp",
         imageAlt: "From name and From email fields highlighted",
       },
       {
@@ -341,25 +341,25 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Open Transdirect Shipping",
         body: "Go to Settings > Integrations and click Manage (or Set up) on Transdirect Shipping.",
-        image: "/help/settings/shipping-open.png",
+        image: "/help/settings/shipping-open.webp",
         imageAlt: "Set up button on the Transdirect Shipping card highlighted",
       },
       {
         title: "Enter your API key",
         body: "Under Calculated shipping, paste your Transdirect API key. You'll find it in the Transdirect members area under API modules.",
-        image: "/help/settings/shipping-1.png",
+        image: "/help/settings/shipping-1.webp",
         imageAlt: "Transdirect API key field highlighted",
       },
       {
         title: "Set where you ship from",
         body: "Enter your Ship-from postcode, Suburb and State, and choose the Pickup address type.",
-        image: "/help/settings/shipping-from.png",
+        image: "/help/settings/shipping-from.webp",
         imageAlt: "Ship-from postcode and Pickup address type highlighted",
       },
       {
         title: "Test and save",
         body: "Click Test connection to check the key, then click Save changes at the top of the page.\n\nProducts set to Calculated shipping are then priced at checkout using the cheapest Transdirect courier.",
-        image: "/help/settings/shipping-test.png",
+        image: "/help/settings/shipping-test.webp",
         imageAlt: "Test connection and Save changes buttons highlighted",
       },
     ],
@@ -376,13 +376,13 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Open Custom Domains",
         body: "Go to Settings > Integrations and click Manage (or Set up) on Custom Domains.",
-        image: "/help/settings/domains-open.png",
+        image: "/help/settings/domains-open.webp",
         imageAlt: "Set up button on the Custom Domains card highlighted",
       },
       {
         title: "Add your domain",
         body: "Click Add Domain, enter the Domain (for example shop.example.com) and click Add domain.",
-        image: "/help/settings/domains-add.png",
+        image: "/help/settings/domains-add.webp",
         imageAlt: "Add domain window with Domain and the Add domain button",
       },
       {
@@ -411,13 +411,13 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Open Payment Link Domain",
         body: "Go to Settings > Integrations and click Manage (or Set up) on Payment Link Domain.",
-        image: "/help/settings/payment-open.png",
+        image: "/help/settings/payment-open.webp",
         imageAlt: "Set up button on the Payment Link Domain card highlighted",
       },
       {
         title: "Choose the domain",
         body: "Under Payment page address, choose a Payment domain: Use default payment domain, or one of your verified domains. The example shows the links customers will see.",
-        image: "/help/settings/payment-domain-1.png",
+        image: "/help/settings/payment-domain-1.webp",
         imageAlt: "Payment page address with the Payment domain option highlighted",
       },
       {
@@ -438,7 +438,7 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Open Notifications",
         body: "Go to Settings and click the Notifications tab. These settings are just for you and don't change what your team sees.",
-        image: "/help/settings/notifications-1.png",
+        image: "/help/settings/notifications-1.webp",
         imageAlt: "Notifications tab and What notifies you card highlighted",
       },
       {
@@ -448,7 +448,7 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Choose how you're notified",
         body: "Under How you're notified, switch on Pop-up alerts to see a pop-up when a new notification arrives. The bell always updates either way.",
-        image: "/help/settings/notifications-popup.png",
+        image: "/help/settings/notifications-popup.webp",
         imageAlt: "Pop-up alerts switch highlighted",
       },
     ],
@@ -464,25 +464,25 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       {
         title: "Open your profile",
         body: "Click your initials in the top-right corner and choose Profile.",
-        image: "/help/settings/profile-1.png",
+        image: "/help/settings/profile-1.webp",
         imageAlt: "Account menu open with Profile highlighted",
       },
       {
         title: "Update your name",
         body: "Under Personal Information, change your First Name or Last Name and click Save Changes. Your name shows on your account, in the activity log and on anything you send to customers.",
-        image: "/help/settings/profile-name.png",
+        image: "/help/settings/profile-name.webp",
         imageAlt: "Personal Information card highlighted",
       },
       {
         title: "Turn on two-factor authentication",
         body: "Under Security Settings, switch on Two Factor Authentication to add an extra layer of security when you sign in.",
-        image: "/help/settings/profile-2fa.png",
+        image: "/help/settings/profile-2fa.webp",
         imageAlt: "Two Factor Authentication switch highlighted",
       },
       {
         title: "Change your password",
         body: "Click Change Password (in Security Settings or the side menu). Enter your Current Password, then your New Password twice, and click Update Password. You stay signed in on this device.",
-        image: "/help/settings/profile-2.png",
+        image: "/help/settings/profile-2.webp",
         imageAlt: "Change Password menu item and Password form highlighted",
       },
     ],
