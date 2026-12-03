@@ -303,7 +303,7 @@ export function ProductsTab({ channels }: { channels: ChannelSummary[] }) {
   return (
     <div className="space-y-4">
       <Card>
-        <div className="flex items-center gap-2 border-b border-border px-5 py-4 sm:justify-between">
+        <div className="flex items-center gap-2 border-b border-border px-5 py-4 sm:flex-wrap sm:justify-between">
           <ProductSearchField
             value={inputValue}
             onChange={setInputValue}
@@ -311,7 +311,7 @@ export function ProductsTab({ channels }: { channels: ChannelSummary[] }) {
             onOpenFilters={() => setVehicleFiltersOpen(true)}
           />
 
-          <div className="flex shrink-0 items-center gap-2 sm:flex-wrap sm:gap-3">
+          <div className="flex items-center gap-2 max-sm:shrink-0 sm:flex-wrap sm:gap-3">
             {isFetching && !isLoading && (
               <span className="text-xs text-fg/40 max-sm:hidden">Updating…</span>
             )}
