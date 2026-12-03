@@ -1,10 +1,8 @@
 // services/ebay/ebay.settings.service.js
-// eBay settings on ChannelConnection, lazily migrated from legacy EbaySettings.
+// eBay settings, stored on the tenant's eBay ChannelConnection.
 
 const crypto = require("crypto");
-const mongoose = require("mongoose");
 const ChannelConnection = require("../../models/ChannelConnection");
-const EbaySettings = require("../../models/EbaySettings");
 const { logger } = require("../../loaders/logging");
 const { encrypt, decrypt } = require("../../utils/crypto/tokenCipher");
 const { EBAY_CONNECTION_STATUS } = require("../../constants/ebay.constants");
@@ -12,7 +10,6 @@ const { CHANNEL_CONNECTION_STATUS } = require("../../constants/channel.constants
 const { MARKETPLACE_PLATFORM } = require("../../constants/marketplace.constants");
 
 const PLATFORM = MARKETPLACE_PLATFORM.EBAY;
-const SECRET_FIELDS = "+refresh_token_ciphertext +refresh_token_iv +refresh_token_tag";
 const CONN_SECRET_FIELDS = "+refresh_token_ct";
 
 // Ciphertext parts joined on ".", which base64 never contains.
@@ -54,8 +51,8 @@ function legacyToStatus(connectionStatus) {
   }
 }
 
-// A ChannelConnection doc in the shape existing consumers expect.
-function toLegacyShape(conn) {
+// The flat settings shape the eBay services and Settings UI read.
+function toSettingsShape(conn) {
   if (!conn) return {};
   const refresh_token = decrypt(unpackCiphertext(conn.refresh_token_ct));
 
@@ -92,119 +89,21 @@ function toLegacyShape(conn) {
   };
 }
 
-// Legacy EbaySettings to ChannelConnection fields; lazy and bulk share it.
-function fieldsFromLegacy(legacy) {
-  const hasToken = !!legacy.refresh_token_ciphertext;
-  // Token presence decides connected, not the legacy row's stale status.
-  const status = hasToken
-    ? (legacy.connection_status === EBAY_CONNECTION_STATUS.ERROR
-        ? CHANNEL_CONNECTION_STATUS.ERROR
-        : CHANNEL_CONNECTION_STATUS.CONNECTED)
-    : CHANNEL_CONNECTION_STATUS.DISCONNECTED;
-
-  return {
-    tenant_id: legacy.tenant_id,
-    platform: PLATFORM,
-    status,
-    // Copied verbatim from legacy ciphertext/iv/tag, never decrypted/re-encrypted.
-    refresh_token_ct: packCiphertext({
-      ciphertext: legacy.refresh_token_ciphertext,
-      iv: legacy.refresh_token_iv,
-      tag: legacy.refresh_token_tag,
-    }),
-    connected_at: legacy.connected_at ?? null,
-    last_error: legacy.last_error ?? null,
-    webhook_token: legacy.webhook_token ?? null,
-    marketplace_id: legacy.marketplace_id ?? "EBAY_AU",
-    sandbox: legacy.sandbox ?? false,
-    merchant_location_key: legacy.merchant_location_key ?? null,
-    fulfillment_policy_id: legacy.fulfillment_policy_id ?? null,
-    payment_policy_id: legacy.payment_policy_id ?? null,
-    return_policy_id: legacy.return_policy_id ?? null,
-    warehouse_street: legacy.warehouse_street ?? null,
-    warehouse_city: legacy.warehouse_city ?? null,
-    warehouse_state: legacy.warehouse_state ?? null,
-    warehouse_postcode: legacy.warehouse_postcode ?? null,
-    warehouse_country: legacy.warehouse_country ?? "AU",
-    warehouse_phone: legacy.warehouse_phone ?? null,
-    verification_token: legacy.verification_token ?? null,
-  };
+async function findConnection(tenantId) {
+  return ChannelConnection.findOne({ tenant_id: tenantId, platform: PLATFORM }).select(CONN_SECRET_FIELDS).lean();
 }
-
-// Idempotent and race-safe: unique {tenant_id, platform} plus $setOnInsert.
-async function migrateFromLegacy(tenantId) {
-  const legacy = await EbaySettings.findOne({ tenant_id: tenantId }).select(SECRET_FIELDS).lean();
-  if (!legacy) return null;
-
-  const fields = fieldsFromLegacy(legacy);
-  try {
-    return await ChannelConnection.findOneAndUpdate(
-      { tenant_id: tenantId, platform: PLATFORM },
-      { $setOnInsert: fields },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
-    )
-      .select(CONN_SECRET_FIELDS)
-      .lean();
-  } catch (err) {
-    if (err.code === 11000) {
-      // Lost the race to another upsert — re-read instead of erroring.
-      return ChannelConnection.findOne({ tenant_id: tenantId, platform: PLATFORM }).select(CONN_SECRET_FIELDS).lean();
-    }
-    throw err;
-  }
-}
-
-// Migrates before a write so a partial update can't leave a bare row.
-async function ensureMigrated(tenantId) {
-  const existing = await ChannelConnection.findOne({ tenant_id: tenantId, platform: PLATFORM }).select("_id").lean();
-  if (existing) return;
-  await migrateFromLegacy(tenantId);
-}
-
-// Legacy EbaySettings reads, used only when ChannelConnection itself errors.
-function withDecryptedRefreshTokenLegacy(doc) {
-  if (!doc) return doc;
-  const refresh_token = decrypt({
-    ciphertext: doc.refresh_token_ciphertext,
-    iv: doc.refresh_token_iv,
-    tag: doc.refresh_token_tag,
-  });
-  const { refresh_token_ciphertext, refresh_token_iv, refresh_token_tag, ...rest } = doc;
-  return { ...rest, refresh_token };
-}
-
-async function legacyGetSettings(tenantId) {
-  const doc = await EbaySettings.findOne({ tenant_id: tenantId }).select(SECRET_FIELDS).lean();
-  return withDecryptedRefreshTokenLegacy(doc) || {};
-}
-
-// ── public API (unchanged shape) ──
 
 async function getSettings(tenantId) {
   try {
-    let conn = await ChannelConnection.findOne({ tenant_id: tenantId, platform: PLATFORM })
-      .select(CONN_SECRET_FIELDS)
-      .lean();
-    if (!conn) conn = await migrateFromLegacy(tenantId);
-    return toLegacyShape(conn);
+    return toSettingsShape(await findConnection(tenantId));
   } catch (err) {
-    // Never throw into the request path; fall back to legacy EbaySettings.
-    logger.warn("[ebay.settings] ChannelConnection read failed — falling back to legacy EbaySettings", {
-      tenantId: String(tenantId),
-      error: err.message,
-    });
-    return legacyGetSettings(tenantId);
+    // Never throw into the request path; a failed read reads as not connected.
+    logger.warn("[ebay.settings] ChannelConnection read failed", { tenantId: String(tenantId), error: err.message });
+    return {};
   }
 }
 
 async function upsertSettings(tenantId, update) {
-  await ensureMigrated(tenantId).catch((err) =>
-    logger.warn("[ebay.settings] ensureMigrated failed before write — proceeding anyway", {
-      tenantId: String(tenantId),
-      error: err.message,
-    }),
-  );
-
   const { refresh_token, ...rest } = update;
   const setFields = { ...rest };
 
@@ -226,12 +125,11 @@ async function upsertSettings(tenantId, update) {
     .lean();
 
   logger.info("[ebay.settings] Settings updated", { tenantId: String(tenantId), fields: Object.keys(setFields) });
-  return toLegacyShape(conn);
+  return toSettingsShape(conn);
 }
 
 // Records a failure (e.g. revoked token) so Settings can show it.
 async function markConnectionError(tenantId, { status = EBAY_CONNECTION_STATUS.ERROR, message } = {}) {
-  await ensureMigrated(tenantId).catch(() => {});
   await ChannelConnection.updateOne(
     { tenant_id: tenantId, platform: PLATFORM },
     { $set: { status: legacyToStatus(status), last_error: message ?? null }, $setOnInsert: { tenant_id: tenantId, platform: PLATFORM } },
@@ -241,7 +139,6 @@ async function markConnectionError(tenantId, { status = EBAY_CONNECTION_STATUS.E
 }
 
 async function ensureVerificationToken(tenantId) {
-  await ensureMigrated(tenantId).catch(() => {});
   let conn = await ChannelConnection.findOne({ tenant_id: tenantId, platform: PLATFORM });
   if (!conn) conn = new ChannelConnection({ tenant_id: tenantId, platform: PLATFORM });
 
@@ -256,7 +153,6 @@ async function ensureVerificationToken(tenantId) {
 
 // Opaque id in the shared webhook URL, in place of the tenant's real _id.
 async function ensureWebhookToken(tenantId) {
-  await ensureMigrated(tenantId).catch(() => {});
   let conn = await ChannelConnection.findOne({ tenant_id: tenantId, platform: PLATFORM });
   if (!conn) conn = new ChannelConnection({ tenant_id: tenantId, platform: PLATFORM });
 
@@ -269,101 +165,25 @@ async function ensureWebhookToken(tenantId) {
   return conn.webhook_token;
 }
 
-// Webhook tenant from its opaque token; EbaySettings covers unmigrated tenants.
+// Webhook tenant from its opaque token.
 async function findByWebhookToken(webhookToken) {
   if (!webhookToken) return null;
 
   const conn = await ChannelConnection.findOne({ webhook_token: webhookToken, platform: PLATFORM })
     .select(CONN_SECRET_FIELDS)
     .lean();
-  if (conn) return toLegacyShape(conn);
-
-  const legacy = await EbaySettings.findOne({ webhook_token: webhookToken }).select(SECRET_FIELDS).lean();
-  if (!legacy) return null;
-
-  try {
-    const migrated = await migrateFromLegacy(legacy.tenant_id);
-    return toLegacyShape(migrated);
-  } catch (err) {
-    logger.warn("[ebay.settings] migrateFromLegacy failed during webhook lookup — using legacy shape directly", {
-      error: err.message,
-    });
-    return withDecryptedRefreshTokenLegacy(legacy);
-  }
+  return conn ? toSettingsShape(conn) : null;
 }
 
-// Every eBay tenant for the poll loop: legacy rows plus direct connections.
+// Every connected eBay tenant, for the poll loop.
 async function listConfiguredTenants() {
-  const legacyDocs = await EbaySettings.find({ refresh_token_ciphertext: { $ne: null } }).select(SECRET_FIELDS).lean();
-  const results = [];
-  const seenTenantIds = new Set();
-
-  for (const legacy of legacyDocs) {
-    seenTenantIds.add(String(legacy.tenant_id));
-    try {
-      let conn = await ChannelConnection.findOne({ tenant_id: legacy.tenant_id, platform: PLATFORM })
-        .select(CONN_SECRET_FIELDS)
-        .lean();
-      if (!conn) conn = await migrateFromLegacy(legacy.tenant_id);
-      results.push(toLegacyShape(conn));
-    } catch (err) {
-      logger.warn("[ebay.settings] ChannelConnection read failed while listing configured tenants — using legacy row", {
-        tenantId: String(legacy.tenant_id),
-        error: err.message,
-      });
-      results.push(withDecryptedRefreshTokenLegacy(legacy));
-    }
-  }
-
-  const directConns = await ChannelConnection.find({
-    platform: PLATFORM,
-    refresh_token_ct: { $ne: null },
-    tenant_id: { $nin: legacyDocs.map((d) => d.tenant_id) },
-  })
+  const conns = await ChannelConnection.find({ platform: PLATFORM, refresh_token_ct: { $ne: null } })
     .select(CONN_SECRET_FIELDS)
     .lean();
-
-  for (const conn of directConns) {
-    if (seenTenantIds.has(String(conn.tenant_id))) continue;
-    results.push(toLegacyShape(conn));
-  }
-
-  return results;
-}
-
-// Legacy rows with token ciphertext, for the bulk migration.
-async function listLegacySettings({ tenantId = null } = {}) {
-  return EbaySettings.find(tenantId ? { tenant_id: tenantId } : {}).select(SECRET_FIELDS).lean();
-}
-
-/** Tenant ids (strings) among `tenantIds` that already have an eBay row. */
-async function findTenantIdsWithConnection(tenantIds) {
-  const rows = await ChannelConnection.find({ tenant_id: { $in: tenantIds }, platform: PLATFORM }).select("tenant_id").lean();
-  return new Set(rows.map((r) => String(r.tenant_id)));
-}
-
-// Tenants with EbaySettings but no live eBay ChannelConnection (read-only).
-async function listUnmigratedLegacyTenants({ tenantId = null } = {}) {
-  return EbaySettings.aggregate([
-    { $match: tenantId ? { tenant_id: new mongoose.Types.ObjectId(String(tenantId)) } : {} },
-    {
-      $lookup: {
-        from: ChannelConnection.collection.collectionName,
-        let: { tenant: "$tenant_id" },
-        pipeline: [
-          { $match: { $expr: { $eq: ["$tenant_id", "$$tenant"] }, platform: MARKETPLACE_PLATFORM.EBAY, deleted_at: null } },
-          { $project: { _id: 1 } },
-        ],
-        as: "connection",
-      },
-    },
-    { $match: { connection: { $size: 0 } } },
-    { $project: { _id: 0, tenant_id: 1, connection_status: 1, updated_at: 1 } },
-  ]);
+  return conns.map(toSettingsShape);
 }
 
 module.exports = {
-  listUnmigratedLegacyTenants,
   getSettings,
   upsertSettings,
   markConnectionError,
@@ -371,8 +191,4 @@ module.exports = {
   ensureWebhookToken,
   findByWebhookToken,
   listConfiguredTenants,
-  fieldsFromLegacy,
-  migrateFromLegacy,
-  listLegacySettings,
-  findTenantIdsWithConnection,
 };

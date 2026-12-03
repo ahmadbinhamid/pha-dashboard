@@ -162,7 +162,7 @@ const ebaySchema = new Schema({
   accept_best_offer: { type: Boolean, default: false },
   min_best_offer: { type: Number, default: null },
 
-  // Business policy IDs — null => fall back to EbaySettings singleton defaults
+  // Business policy IDs; null falls back to the eBay connection's defaults
   fulfillment_policy_id: { type: String, default: null },
   payment_policy_id: { type: String, default: null },
   return_policy_id: { type: String, default: null },

@@ -13,7 +13,6 @@
     "lint:fix": "eslint . --fix",
     "test": "node --test --test-concurrency=1 'src/**/*.test.js'",
     "worker:channels": "node --max-old-space-size=256 src/workers/channel.worker.js",
-    "worker:ebay": "node --max-old-space-size=256 src/workers/ebay.worker.js",
     "worker:stripe": "node --max-old-space-size=256 src/workers/stripe.worker.js",
     "worker:platform": "node --max-old-space-size=256 src/workers/platform.worker.js",
     "dev:worker:channels": "nodemon --exec \"node --max-old-space-size=256\" src/workers/channel.worker.js",

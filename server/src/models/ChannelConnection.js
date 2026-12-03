@@ -1,5 +1,5 @@
 // models/ChannelConnection.js
-// One row per (tenant, platform); supersedes EbaySettings via read-through.
+// One row per (tenant, platform): credentials, status and channel settings.
 
 const { model, Schema } = require("mongoose");
 const softDeletePlugin = require("./plugins/softDelete.plugin");
@@ -60,7 +60,7 @@ baseSchema.index(
 
 const ChannelConnection = model("ChannelConnection", baseSchema);
 
-// ── eBay discriminator: EbaySettings fields ported 1:1 for toLegacyShape
+// ── eBay discriminator: seller settings read by toSettingsShape
 
 const ebaySchema = new Schema({
   marketplace_id: { type: String, default: "EBAY_AU" },

@@ -438,7 +438,7 @@ function buildOfferFromResolved(resolved, settings, quantity = 1) {
   // Listing category, else the tenant's mapping.
   const categoryId = resolved.category?.id || listing.ebay_category_id;
 
-  // Policy IDs: listing-level override ?? this tenant's EbaySettings default
+  // Policy IDs: listing-level override ?? this tenant's connection default
   const fulfillmentPolicyId = listing.fulfillment_policy_id || settings.fulfillment_policy_id;
   const paymentPolicyId = listing.payment_policy_id || settings.payment_policy_id;
   const returnPolicyId = listing.return_policy_id || settings.return_policy_id;

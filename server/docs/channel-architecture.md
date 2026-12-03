@@ -99,7 +99,7 @@ New indexes (background): `{ tenant_id, platform, sync_status }` and
 
 ### ChannelConnection (new collection, discriminator key `platform`)
 
-Replaces `EbaySettings` as the channel-agnostic connection record. Base
+The channel-agnostic connection record (one per tenant and platform). Base
 schema: `tenant_id`, `platform`, `status`
 (`connected`/`disconnected`/`degraded`/`error`), `external_account_id`,
 `access_token_ct` / `refresh_token_ct` (single packed ciphertext string per
@@ -109,8 +109,7 @@ Unique index on `{ tenant_id, platform }`; a separate global unique+sparse
 index on `webhook_token` (it has no tenant in its own URL, so it must be
 resolvable on its own — see §3).
 
-The eBay discriminator carries every eBay-specific field from
-`EbaySettings.js` verbatim: `marketplace_id`, `sandbox`,
+The eBay discriminator carries the eBay seller settings: `marketplace_id`, `sandbox`,
 `merchant_location_key`, the three business policy ids, the warehouse
 address fields, `verification_token`. (The sandbox image fallback is now
 the shared `CHANNEL_DEV_FALLBACK_IMAGE_URL`, see `utils/devImageFallback.js`.)
@@ -134,71 +133,23 @@ in full; successes/skips only when `config.channels.logSuccesses` is set
 (default `false`), so a full catalogue sync doesn't write thousands of rows.
 All log writes are wrapped in try/catch — logging can never break a job.
 
-### EbaySettings (existing collection, untouched)
+## 3. eBay settings storage
 
-Left in place as the legacy source of truth during the transition — not
-deleted, not modified. See §4.
+`ebay.settings.service.js` reads and writes the tenant's eBay
+`ChannelConnection` and returns it in the flat shape the eBay services and
+the Settings UI use (`marketplace_id`, `sandbox`, `connection_status`,
+`refresh_token`, ...), via `toSettingsShape()`. A failed read returns `{}`
+(not connected) rather than throwing into the request path.
 
-## 3. Migration strategy: EbaySettings → ChannelConnection
+The legacy `EbaySettings` collection was migrated into `ChannelConnection`
+and retired on 2026-12-03, after production confirmed every tenant was
+migrated. The old collection may still exist in older databases; nothing
+reads it.
 
-Lazy read-through, because the system is live and cannot take a maintenance
-window:
-
-- **Read** (`ebay.settings.service.js#getSettings`): look up
-  `ChannelConnection { tenant_id, platform: "ebay" }`. If absent, read the
-  legacy `EbaySettings` doc, upsert it into `ChannelConnection` (idempotent —
-  `findOneAndUpdate` with `$setOnInsert`, protected by the unique index; a
-  concurrent duplicate-key error is caught and re-read rather than erring),
-  and return that.
-- **Write** (`upsertSettings`, `markConnectionError`,
-  `ensureVerificationToken`, `ensureWebhookToken`): `ChannelConnection`
-  only — but `upsertSettings` first calls `ensureMigrated`, which runs the
-  same lazy migration if no `ChannelConnection` row exists yet. Without
-  this, a partial update (e.g. "just change the warehouse phone number") on
-  a tenant who's already connected via the legacy row, but hasn't triggered
-  a lazy migration yet, would silently create a bare `ChannelConnection`
-  missing their refresh token — orphaning a live connection.
-- **`findByWebhookToken`**: tries `ChannelConnection` first, falls back to
-  `EbaySettings` (and lazily migrates on the way) — a real inbound eBay
-  webhook delivery must resolve correctly immediately after this code
-  deploys, for every already-connected tenant, none of whom have a
-  `ChannelConnection` row yet at that point.
-- **`listConfiguredTenants`**: sourced from `EbaySettings` (authoritative
-  until the bulk migration script runs), lazily migrating each tenant along
-  the way; also includes any tenant connected directly through
-  `ChannelConnection` with no legacy row at all.
-- The lazy migration **never throws into the caller's request path** — every
-  call site falls back to reading `EbaySettings` directly on failure.
-
-**Public shape is unchanged.** `getSettings`/`upsertSettings`/
-`findByWebhookToken` still return the exact same field names/values
-(`marketplace_id`, `sandbox`, `connection_status`, `refresh_token`, ...) as
-before — the frontend (`ebaySettingsService.ts` et al) is untouched and
-still reads this shape. `toLegacyShape()`/`fieldsFromLegacy()` in
-`ebay.settings.service.js` are the one place that translates between the two
-models.
-
-**Token ciphertext**: `tokenCipher.js` is unchanged and still produces
-`{ ciphertext, iv, tag }`. `ChannelConnection`'s generic contract has a
-single `refresh_token_ct` string (shared across every future platform's
-cipher shape), so the three parts are packed into one delimited string
-(`"<iv>.<tag>.<ciphertext>"`, base64 never contains `.`) rather than
-widening the schema for one platform. This is a repackaging, not a
-decrypt/re-encrypt — the underlying AES-GCM ciphertext bytes are copied
-verbatim.
-
-**Bulk migration script** —
-`server/scripts/migrateEbaySettingsToChannelConnection.js`:
-
-```
-node scripts/migrateEbaySettingsToChannelConnection.js [--dry-run] [--tenant=<tenantId>]
-```
-
-Idempotent (skips a tenant that already has a `ChannelConnection`, never
-overwrites it), `--dry-run` writes nothing, logs a per-tenant and summary
-count. Exports `run({ dryRun, tenantId, log, logError })` so it's testable
-directly rather than only as a subprocess — see
-`src/services/ebay/ebay.settings.migration-script.test.js`.
+**Token ciphertext**: `tokenCipher.js` produces `{ ciphertext, iv, tag }`.
+`ChannelConnection` stores one `refresh_token_ct` string for every
+platform, so the three parts are packed as `"<iv>.<tag>.<ciphertext>"`
+(base64 never contains `.`).
 
 ## 4. Job / queue flow
 
@@ -298,21 +249,13 @@ platform's queue at per-platform concurrency (`SYNC_LISTING_CONCURRENCY` —
 eBay stays at `1`, its existing concurrency, unchanged). eBay's
 `poll_orders`/`poll_inventory` handlers and their repeatable schedules are
 wired directly (not part of the generic per-platform loop — no other
-platform has an equivalent yet), ported unchanged from the old
-`ebay.worker.js`. Handles `SIGTERM`/`SIGINT`: Bull's `Queue#close()` already
+platform has an equivalent yet). Handles `SIGTERM`/`SIGINT`: Bull's `Queue#close()` already
 stops picking up new jobs and waits for active ones before resolving; the
 handler sequences that against closing the Mongo connection, then exits.
 
-`workers/ebay.worker.js` is now a thin delegate:
-`startChannelWorker({ platforms: ["ebay"] })` — kept as a separate entry
-point purely so the *old* docker-compose (`worker-ebay: node
-src/workers/ebay.worker.js`) keeps booting correctly if the code deploy
-lands before the compose file change does (see §5).
-
-`workers/platform.worker.js` merges the old `email.worker.js` and
-`search.worker.js` into one process — both are low-volume, unrelated job
-types that don't need a dedicated container each. Processing logic itself is
-unchanged.
+`workers/platform.worker.js` runs the email, search-index and campaign
+queues in one process: all low-volume job types that don't need a
+container each.
 
 ## 5. API routes (additive only)
 
@@ -358,49 +301,12 @@ one finds the paginated set of qualifying product ids (filtered, as
 before), the second re-fetches every listing for exactly those ids with no
 filters at all.
 
-## 6. Deploy order
+## 6. Deploy order and rollback
 
-1. **Deploy the code** (this migration). `EbaySettings` keeps working as the
-   read/write source for any tenant not yet lazily migrated;
-   `ChannelConnection` starts filling in on demand. `worker-ebay` (old
-   compose) and `worker-channels` (new compose) both work correctly against
-   the *current* production database at this point — nothing here depends
-   on the migration script having run.
-2. **Run the migration script** (optional but recommended before decommissioning
-   `EbaySettings` reads):
-   `node scripts/migrateEbaySettingsToChannelConnection.js` (drop `--dry-run`
-   once the printed plan looks right). Safe to run repeatedly; safe to run
-   while the app is live and taking traffic.
-3. **Switch docker-compose**: replace `worker-ebay` with `worker-channels`
-   (`node src/workers/channel.worker.js`), merge `worker-email`/
-   `worker-search` into `worker-platform`. `worker-stripe` is untouched.
-   `workers/ebay.worker.js` keeps working if this step is delayed relative
-   to step 1 — it's a fully-functional restricted delegate to
-   `channel.worker.js`, not a stub.
-
-## 7. Rollback
-
-- **Step 3 (compose) rollback**: revert `docker-compose.yml` to
-  `worker-ebay`/`worker-email`/`worker-search`. `workers/ebay.worker.js`
-  (step 1's code) still runs the exact same eBay processing as
-  `channel.worker.js` restricted to eBay — no functional loss.
-  `workers/email.worker.js`/`search.worker.js` were left in place, untouched,
-  specifically so this rollback direction has something to point back at.
-- **Step 2 (migration script) rollback**: none needed — it's additive-only
-  (`ChannelConnection` rows) and never modifies or deletes `EbaySettings`.
-  If a migrated `ChannelConnection` row is ever suspected wrong for a
-  tenant, delete just that row; the lazy read-through will re-derive it from
-  `EbaySettings` on the next read.
-- **Step 1 (code) rollback**: reverting to the pre-migration code is safe as
-  long as `EbaySettings` still has accurate data for every tenant that
-  connected *before* the rollback point. A tenant who connects/reconnects
-  *after* this migration deployed (writing only to `ChannelConnection`) would
-  lose that specific update on a full code rollback — for that
-  narrow window, re-run the OAuth connect flow once the rollback is live to
-  re-populate `EbaySettings`. This is the same category of risk any
-  storage-migrating deploy carries; `EbaySettings` is deliberately kept
-  fully intact (not deleted, not migration-locked) specifically to keep this
-  rollback path open.
+The channel rollout is complete: production runs `worker-channels`,
+`worker-platform` and `worker-stripe` (see `docker-compose.yml`), and the
+legacy `worker-ebay`/`worker-email`/`worker-search` entry points were removed
+on 2026-12-03. Routine deploys follow `DEPLOYMENT_RUNBOOK.md`.
 
 ## 8. `// NOTE:` decisions
 
@@ -1172,12 +1078,10 @@ I/O-backed is resolved beforehand by `sync.service.js` / `listing.resolver.js`:
 - `queues/ebay.queue.js` and `registerEnqueueOverride`: removed (see §4).
 - `models/EbayProcessedOrder.js` → `models/ChannelProcessedEvent.js`, pinned to the
   legacy collection `ebayprocessedorders` (no data migration).
-- `workers/ebay.worker.js`: **kept**. `server/package.json#worker:ebay` still
-  references it, and it is the documented target of the old `worker-ebay` compose
-  service (§6), so deleting it is blocked until production is confirmed on
-  `worker-channels`.
-- `EbaySettings`: kept. `scripts/checkEbaySettingsMigrated.js` (read-only; exits 2
-  while any tenant is unmigrated) gates its deletion.
+- `workers/ebay.worker.js`, `email.worker.js`, `search.worker.js`: removed once
+  production was confirmed on `worker-channels` and `worker-platform`.
+- `EbaySettings`: model, migration and check scripts removed once production
+  reported every tenant migrated.
 - The frontend's `ListingCreatePage` / `ListingEditPage` now redirect to the
   product's Sales Channels section (`/products/:slug/edit?channel=<key>#sales-channels`).
 

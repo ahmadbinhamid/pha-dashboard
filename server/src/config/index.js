@@ -107,7 +107,7 @@ const config = {
   },
 
   ebay: {
-    // Our shared eBay app credentials; seller-specific data lives on EbaySettings.
+    // Shared eBay app credentials; seller data lives on each ChannelConnection.
     clientId: get("EBAY_CLIENT_ID", null),
     clientSecret: get("EBAY_CLIENT_SECRET", null),
     // Global override (e.g. a proxy); unset lets each tenant's sandbox flag decide.
