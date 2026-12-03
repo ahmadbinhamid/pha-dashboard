@@ -1,6 +1,6 @@
 import type { RefundReason } from "@/types/refund";
 
-// refund-redesign-spec.md §1.4: one unified reason list for the unified refund dialog (§7), replacing the old Stripe-only/manual-only split, since the dialog no longer branches on settlement method.
+// Spec §1.4: one reason list, since the dialog doesn't branch on settlement.
 export const REFUND_REASONS: { value: RefundReason; label: string }[] = [
   { value: "customer_return", label: "Customer Return" },
   { value: "order_cancelled", label: "Order Cancelled" },
@@ -15,7 +15,7 @@ export const REFUND_REASONS: { value: RefundReason; label: string }[] = [
   { value: "other", label: "Other" },
 ];
 
-// UI default only: pre-checks the restock checkbox when the reason implies goods are coming back. Server never infers restock from reason (§3.5); an admin can always override per line.
+// UI default only; the server never infers restock from the reason (§3.5).
 export const RESTOCK_DEFAULT_REASONS = new Set<RefundReason>([
   "customer_return",
   "order_cancelled",

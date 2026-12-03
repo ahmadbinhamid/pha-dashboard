@@ -12,7 +12,7 @@ export interface OtpInputProps {
   className?: string;
 }
 
-// One box per digit: auto-advances on entry, steps back on backspace/arrows, and a full paste fills every box at once.
+// Auto-advances, steps back on backspace/arrows; a paste fills every box.
 export function OtpInput({ id, value, onChange, length = 6, disabled, autoFocus, className }: OtpInputProps) {
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const digits = Array.from({ length }, (_, i) => value[i] ?? "");

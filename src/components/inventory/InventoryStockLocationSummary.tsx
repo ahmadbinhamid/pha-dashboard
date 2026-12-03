@@ -4,13 +4,12 @@ interface InventoryStockLocationSummaryProps {
   locationName: string;
   currentLabel?: string;
   current: number;
-  /** When provided, renders a "→ {nextLabel}" column next to Current — used
-   * by Adjust Stock once a non-zero adjustment is entered. */
+  /** Adds a "-> next" column, e.g. Adjust Stock's resulting count. */
   next?: number;
   nextLabel?: string;
 }
 
-// Shared "Location / stock count" info box used by Adjust Stock and Set Stock, previously reimplemented inline in each.
+// Location/stock info box shared by Adjust Stock and Set Stock.
 export function InventoryStockLocationSummary({
   locationName,
   currentLabel = "Current",

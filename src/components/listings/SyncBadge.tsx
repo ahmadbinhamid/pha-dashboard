@@ -4,7 +4,7 @@ import { LISTING_SYNC_STATUS_CONFIG } from "@/config/listingStatus";
 
 interface SyncBadgeProps {
   status: ListingSyncStatus;
-  // Optional platform name prefix (e.g. "eBay: Live") — used by the grouped Listings view so each per-channel badge says which channel it's for.
+  // Platform prefix (e.g. "eBay: Live") so grouped badges name their channel.
   label?: string;
 }
 

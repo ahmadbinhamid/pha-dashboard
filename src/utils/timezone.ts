@@ -1,8 +1,8 @@
-// Australia/Sydney is hardcoded — no per-tenant timezone field exists anywhere (single-market app). notification_send_time is stored as UTC "HH:MM"; this converts to/from Sydney local time at the load/save boundary (InventorySettingsModal.tsx).
+// Hardcoded Sydney (single-market); send time is stored as UTC "HH:MM".
 
 const SYDNEY_TZ = "Australia/Sydney";
 
-// Sydney's UTC offset (minutes) for a given date, computed from the real IANA tz database via Intl (not hardcoded +10/+11), so it's correct across DST transitions automatically.
+// Via Intl's tz database, not hardcoded +10/+11, so DST is handled.
 function sydneyOffsetMinutes(referenceDate: Date): number {
   const dtf = new Intl.DateTimeFormat("en-US", {
     timeZone: SYDNEY_TZ,
@@ -15,7 +15,7 @@ function sydneyOffsetMinutes(referenceDate: Date): number {
     second: "2-digit",
   });
   const parts = Object.fromEntries(dtf.formatToParts(referenceDate).map((p) => [p.type, p.value]));
-  // Read the Sydney wall-clock components back as if they were UTC, then diff against the real UTC instant — that difference is the offset.
+  // Sydney wall-clock read as UTC, minus the real instant, is the offset.
   const asIfUtc = Date.UTC(
     Number(parts.year),
     Number(parts.month) - 1,
@@ -34,7 +34,7 @@ function formatHhmm(totalMinutes: number): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
-/** "HH:MM" UTC -> "HH:MM" Sydney-local, for the Send Time input on load. `referenceDate` defaults to now; exposed as a param so tests can pin an AEST/AEDT date. */
+/** UTC "HH:MM" to Sydney "HH:MM"; referenceDate lets tests pin AEST/AEDT. */
 export function utcTimeToSydney(utcHhmm: string, referenceDate: Date = new Date()): string {
   const [h, m] = utcHhmm.split(":").map(Number);
   const refUtc = new Date(
@@ -44,7 +44,7 @@ export function utcTimeToSydney(utcHhmm: string, referenceDate: Date = new Date(
   return formatHhmm(h * 60 + m + offset);
 }
 
-/** "HH:MM" Sydney-local -> "HH:MM" UTC, before saving. Known limitation: a tenant who never reopens the modal after a DST transition keeps the old UTC value, shifting their local send time by an hour — inherent to storing plain "HH:MM", not solved here. */
+/** Sydney "HH:MM" to UTC; stored value goes stale across a DST switch. */
 export function sydneyTimeToUtc(sydneyHhmm: string, referenceDate: Date = new Date()): string {
   const [h, m] = sydneyHhmm.split(":").map(Number);
   const refUtc = new Date(

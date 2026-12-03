@@ -63,7 +63,7 @@ export function SetStockDialogFull({ item, onOpenChange }: SetStockDialogFullPro
     onSuccess: () => {
       toast({ title: "Stock set", tone: "success" });
       queryClient.invalidateQueries({ queryKey: ["inventory"] });
-      // Product.stock_count is a separate cached copy (Products list, live preview) that would otherwise stay stale until an unrelated invalidation or reload.
+      // Product.stock_count is a separate cached copy that would otherwise go stale.
       queryClient.invalidateQueries({ queryKey: ["product"] });
       queryClient.invalidateQueries({ queryKey: ["products"] });
       onOpenChange(false);

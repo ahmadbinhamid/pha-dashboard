@@ -10,7 +10,7 @@ import { useToast } from "@/context";
 import { createDomain } from "@/lib/api/domains";
 import { addDomainSchema, type AddDomainFormValues } from "@/lib/validation/domain";
 
-// Reference react-hook-form + zod pattern: schema in src/lib/validation/*.ts, zodResolver wires it in, errors flow into FormField same as the hand-rolled forms elsewhere.
+// Reference RHF + zod form: schema in lib/validation, errors flow to FormField.
 export function AddDomainModal({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -26,7 +26,7 @@ export function AddDomainModal({ open, onOpenChange }: { open: boolean; onOpenCh
     defaultValues: { hostname: "" },
   });
 
-  // Modal stays mounted between opens (Radix Dialog convention) — reset on close so a re-open never shows the previous attempt.
+  // Modal stays mounted between opens; reset on close so re-open starts clean.
   useEffect(() => {
     if (!open) reset({ hostname: "" });
   }, [open, reset]);
@@ -39,7 +39,7 @@ export function AddDomainModal({ open, onOpenChange }: { open: boolean; onOpenCh
       onOpenChange(false);
     },
     onError: (err: Error) => {
-      // Server-side rejection surfaced on the same field, reading like a client-side validation error.
+      // Server rejection shown on the field, like a client-side validation error.
       setError("hostname", { message: err.message || "Could not add this domain" });
     },
   });

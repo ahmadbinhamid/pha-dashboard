@@ -1,7 +1,7 @@
 import type { ChannelFieldDescriptor, ChannelProductConstraints } from "@/types/channel";
 import type { ListingProductDefaults } from "@/types/marketplace";
 
-// UX mirror of the server's fieldSchema rules (the server re-checks everything).
+// UX mirror of the server's fieldSchema rules; the server re-checks all.
 
 export type ChannelFieldErrors = Record<string, string>;
 

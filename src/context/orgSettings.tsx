@@ -16,7 +16,7 @@ type OrgSettingsApi = {
 
 const OrgSettingsContext = createContext<OrgSettingsApi | null>(null);
 
-// Backed by the authenticated user's own Tenant record, replacing the old localStorage-only mock that showed every tenant the same hardcoded name/logo. Only fetched once authenticated (see AppLogoMark for pre-login).
+// From the user's own Tenant record; fetched only once authenticated.
 export function OrgSettingsProvider({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
 

@@ -5,7 +5,7 @@ interface RefundEbayConfirmationProps {
   onChange: (value: boolean) => void;
 }
 
-// refund-redesign-spec.md §5: eBay payments settle through eBay Managed Payments, so this is bookkeeping only — no gateway call, and restocking is a lie unless the refund was actually issued in Seller Hub. Server enforces this too (refund.service.js#createRefund).
+// eBay refunds are bookkeeping only; must be issued in Seller Hub (spec §5).
 export function RefundEbayConfirmation({ confirmed, onChange }: RefundEbayConfirmationProps) {
   return (
     <div className="rounded-md border border-warn/30 bg-warn/10 p-3">

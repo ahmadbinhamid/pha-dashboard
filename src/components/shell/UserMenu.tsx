@@ -104,7 +104,6 @@ export function UserMenu({ variant = "compact" }: { variant?: "compact" | "full"
         <DropdownMenuSeparator className="mx-0" />
 
         <div className="p-1">
-          {/* Keeps the old one-click Topbar-avatar route to /profile. */}
           <DropdownMenuItem className="px-2 py-1.5 text-xs" onSelect={() => navigate("/profile")}>
             <User className="h-3.5 w-3.5" />
             Profile

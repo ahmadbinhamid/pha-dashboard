@@ -21,7 +21,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
   { className, label, description, id, size = "md", ...props },
   ref,
 ) {
-  // useId() must run unconditionally — calling it inside `id ?? useId()` was a rules-of-hooks violation if `id` toggled between set/unset across renders.
+  // useId() unconditionally; `id ?? useId()` breaks rules-of-hooks.
   const generatedId = React.useId();
   const inputId = id ?? generatedId;
   const s = checkboxSizes[size];
@@ -29,7 +29,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
   return (
     <div className="flex items-start gap-3">
       <div className="flex h-5 items-center">
-        {/* appearance-none + overlaid Check icon: native accent-color ticks render black on light accent colors in some browsers, so we draw our own to guarantee white. */}
+        {/* Own Check icon: native accent ticks render black on light accents. */}
         <div className="relative inline-flex">
           <input
             ref={ref}

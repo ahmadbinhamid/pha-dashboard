@@ -11,7 +11,7 @@ import type { PasswordFormState } from "@/types/auth";
 
 const FORM_ID = "change-password-form";
 
-// Mirrors auth.validation.js#changePassword (6–128 chars, new != current); checking here turns a 400 into an inline message.
+// Mirrors auth.validation.js#changePassword so a 400 shows as inline text.
 const MIN_LENGTH = 6;
 
 const EMPTY_FORM: PasswordFormState = { current_password: "", new_password: "", confirm_password: "" };
@@ -31,7 +31,7 @@ export function ChangePasswordForm() {
     onError: (err: Error) => setError(err.message),
   });
 
-  // Still computed to gate the submit button and inline messages, just not listed as a checklist any more.
+  // Gates the submit button and inline messages.
   const longEnough = form.new_password.length >= MIN_LENGTH;
   const isDifferent = form.new_password.length > 0 && form.new_password !== form.current_password;
   const matches = form.confirm_password.length > 0 && form.new_password === form.confirm_password;
@@ -52,7 +52,7 @@ export function ChangePasswordForm() {
     return (e: React.ChangeEvent<HTMLInputElement>) => {
       const value = e.target.value;
       setForm((f) => ({ ...f, [key]: value }));
-      // Clears the server's error as soon as its input changes, rather than leaving it stale under an edited field.
+      // Clear the server error once its input changes so it doesn't go stale.
       if (error) setError("");
     };
   }

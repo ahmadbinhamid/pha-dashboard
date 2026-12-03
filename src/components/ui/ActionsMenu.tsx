@@ -3,8 +3,7 @@ import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { MoreHorizontal } from "lucide-react";
 import { cn } from "@/utils/cn";
 
-// Radix DropdownMenu renders via Portal so it's never clipped by
-// overflow:auto/hidden on ancestor table/card containers.
+// Portal-rendered, so overflow on ancestor tables/cards can't clip it.
 
 const DropdownMenu = DropdownMenuPrimitive.Root;
 
@@ -15,7 +14,7 @@ const DropdownMenuTrigger = React.forwardRef<
   <DropdownMenuPrimitive.Trigger
     ref={ref}
     asChild={asChild}
-    // The default 28px icon-button sizing is only right for the bare "···" trigger — asChild callers supply their own styled element, so only non-asChild triggers get these classes.
+    // Icon-button sizing only for the bare trigger; asChild brings its own.
     className={cn(
       !asChild &&
         "flex h-7 w-7 items-center justify-center rounded-md text-fg/40 outline-none transition hover:bg-bg-2 hover:text-fg data-[state=open]:bg-bg-2 data-[state=open]:text-fg",
@@ -56,7 +55,7 @@ const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      // outline-none! needed since globals.css's unlayered :focus-visible rule otherwise beats a plain utility — Radix gives highlighted items real DOM focus, and focus:bg-* already communicates "highlighted".
+      // outline-none! beats globals.css's unlayered :focus-visible rule.
       "flex w-full cursor-default select-none items-center gap-2.5 px-3 py-2 text-sm outline-none! transition",
       destructive
         ? "text-danger focus:bg-danger/8"

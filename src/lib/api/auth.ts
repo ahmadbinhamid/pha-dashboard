@@ -12,7 +12,7 @@ export interface VerifyOtpPayload {
   otp: string;
 }
 
-// Creates a brand new tenant plus its first (admin) user — distinct from "join an existing tenant" (a staff-invite scenario, not self-service signup).
+// Creates a new tenant plus its first admin user, not joining an existing one.
 export interface RegisterTenantPayload {
   company_name: string;
   first_name: string;
@@ -21,7 +21,7 @@ export interface RegisterTenantPayload {
   password: string;
 }
 
-// A 2FA-enabled account resolves to just { email } (no token), verified separately via verifyOtp; everyone else gets AuthUser + token in one step.
+// 2FA accounts get just { email }, verified via verifyOtp; others get a token.
 export type LoginResponseData = AuthUser | { email: string };
 
 export async function login(payload: LoginPayload) {
@@ -33,7 +33,7 @@ export async function login(payload: LoginPayload) {
 }
 
 export async function registerTenant(payload: RegisterTenantPayload) {
-  // Same response shape as login — new account is active immediately, no separate verification step.
+  // Same shape as login: the new account is active immediately.
   const { data } = await apiClient.post<BeResponse<AuthUser>>(
     "/auth/register-tenant",
     payload,

@@ -2,7 +2,7 @@ import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
-// Reusable "add/remove rows of free text" input, same pattern as eBay's Superseded Part Numbers list, so other string[] fields don't duplicate the markup.
+// Add/remove rows of free text for string[] fields (e.g. superseded parts).
 export function StringListField({
   values,
   onChange,

@@ -28,8 +28,7 @@ const STATUS_DOT: Record<PageTabStatus, string> = {
   muted: "bg-fg/25",
 };
 
-// relative: anchors the sr-only hints so they can't widen the page.
-/** Underlined top-level tabs; scrolls sideways instead of wrapping. */
+/** Tabs scroll instead of wrapping; `relative` anchors the sr-only hints. */
 export function PageTabBar<T extends string>({ tabs, activeId, onSelect, ariaLabel }: PageTabBarProps<T>) {
   return (
     <div role="tablist" aria-label={ariaLabel} className="no-scrollbar relative -mb-px flex items-center gap-5 overflow-x-auto">

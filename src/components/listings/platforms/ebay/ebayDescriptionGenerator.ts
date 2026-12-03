@@ -22,20 +22,19 @@ function esc(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-// vehicle comes from the PRODUCT's own `vehicle` field, fetched fresh by the caller (never copied onto the listing/form), so Technical Specifications always matches the Product page.
+// vehicle is the PRODUCT's own, fetched fresh, so specs match the Product page.
 export function generateListingHtml(
   form: EbayListingFormState,
   vehicle: ProductVehicle | null | undefined,
-  // This tenant's own branding (TenantSettings.company_name/logo_url) — every tenant shares this generator, so nothing here may hardcode one tenant's name/logo.
+  // Per-tenant branding: the generator is shared, so never hardcode a name/logo.
   businessName?: string | null,
   logoUrl?: string | null,
-  // embedImages is true for both the in-app preview and the real eBay payload — our own hosted HTTPS photos embed directly; hotlink rejection was deliberately reverted (2026-08-04) so real photos show.
-  // fallbackImageUrl: product/variant photo used when the listing has no photo_overrides, mirroring the backend's own fallback (listing.resolver.js#resolvePhotos).
+  // Hosted HTTPS photos embed directly; fallback mirrors resolvePhotos.
   { embedImages = false, fallbackImageUrl }: { embedImages?: boolean; fallbackImageUrl?: string } = {},
 ): string {
   const business = esc(businessName?.trim() || "Your Store");
   const businessNameSpan = `<span style="display:inline-block;vertical-align:middle;font-family:Georgia,serif;font-size:26px;color:#f8e19b;letter-spacing:1px;">${business}</span>`;
-  // Kept flat (no nested <table>) — eBay's sanitizer has dropped doubly-nested table content before, even though it renders fine in our preview iframe.
+  // Flat, no nested <table>: eBay's sanitizer has dropped nested table content.
   const headerLogo = embedImages && logoUrl?.startsWith("https://")
     ? `<div style="white-space:nowrap;">
         <img src="${esc(logoUrl)}" alt="${business}" style="max-height:80px;max-width:200px;vertical-align:middle;display:inline-block;margin-right:16px;">
@@ -83,7 +82,7 @@ export function generateListingHtml(
         <td colspan="4" style="padding:14px 16px;font-family:Georgia,serif;font-size:14px;color:#8a8070;text-align:center;">Please contact us to verify fitment for your vehicle.</td>
       </tr>`;
 
-  // Only our own preview reaches here with a real image (embedImages: false on the real eBay submission); the photo still shows on eBay via its own gallery (ebay.api.service.js#resolveImageUrls).
+  // Only HTTPS photos embed; eBay also shows photos in its own gallery.
   const rawImage = form.photo_overrides?.[0]?.url || fallbackImageUrl || "";
   const firstImage = embedImages && rawImage.startsWith("https://") ? rawImage : "";
   const imageCell = firstImage

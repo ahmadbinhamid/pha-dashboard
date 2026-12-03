@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/Badge";
 import type { OrderPaymentStatus } from "@/types/orders";
 
-// Read-only: payment status is always derived server-side (order.service.js#derivePaymentStatus, refund.service.js#recomputeLedger), never set by hand; kept separate from OrderStatusBadge (order lifecycle).
+// Read-only: payment status is always derived server-side, never set by hand.
 const PAYMENT_STATUS_VARIANT: Record<OrderPaymentStatus, "ok" | "warn" | "danger" | "muted" | "default"> = {
   pending_payment: "muted",
   partially_paid: "warn",

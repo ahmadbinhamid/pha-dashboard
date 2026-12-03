@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Tracking fields are only required when the modal is asking for them — a factory since that's caller-supplied, not derivable from the form's own values.
+// Factory: whether tracking is required comes from the caller, not the form.
 export function sendOrderEmailFormSchema(needsTrackingInput: boolean) {
   return z.object({
     tracking_number: needsTrackingInput

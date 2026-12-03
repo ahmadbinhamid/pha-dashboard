@@ -83,7 +83,7 @@ export function GeneratePaymentLink({
     );
   }
 
-  // One primary action plus a "···" menu for the alternate path — two full buttons side by side used to wrap/crowd in this narrow sidebar column.
+  // Primary action plus a menu: two full buttons crowd this narrow column.
   return (
     <div className="flex items-center gap-1.5">
       <Button

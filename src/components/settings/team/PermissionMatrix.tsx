@@ -2,7 +2,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { cn } from "@/utils/cn";
 import type { PermissionGroup } from "@/types/access";
 
-/** The permission grid, grouped by area. Catalogue is served (GET /roles/permissions), not duplicated, so what can be ticked always matches what the server accepts. `readOnly` renders a system role: shown for reference, can't be changed. */
+/** Grid from GET /roles/permissions so it matches what the server accepts. */
 export function PermissionMatrix({
   groups,
   selected,
@@ -64,7 +64,7 @@ export function PermissionMatrix({
                     disabled={readOnly}
                     onChange={() => toggle(permission)}
                     label={label}
-                    // The raw key, so what's being granted is unambiguous — the same string the API enforces.
+                    // The raw key, so the exact string the API enforces is visible.
                     description={permission}
                   />
                 );

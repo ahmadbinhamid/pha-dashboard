@@ -10,7 +10,7 @@ interface RefundFullOrderSectionProps {
   onRefundShippingChange: (value: boolean) => void;
 }
 
-// refund-redesign-spec.md §7: "Whole invoice" is a read-only line list, one "restock all" checkbox, plus a shipping toggle.
+// Spec §7: read-only lines, one "restock all" checkbox, and a shipping toggle.
 export function RefundFullOrderSection({
   summary,
   restockAll,

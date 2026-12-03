@@ -1,6 +1,6 @@
 import type { InventoryAdjustType } from "@/types/inventory";
 
-// Direction-dependent reason options for Adjust Stock, restricted to values the backend's Joi validator accepts (inventory.constants.js#ADJUSTMENT_TYPE). System-generated entries (eBay/Stripe/manual-sale) are never user-selectable here.
+// Only values the backend Joi accepts; system-generated types never offered.
 export const POSITIVE_ADJUST_REASONS: { value: InventoryAdjustType; label: string }[] = [
   { value: "restock", label: "Restock" },
   { value: "transfer_in", label: "Transfer In" },

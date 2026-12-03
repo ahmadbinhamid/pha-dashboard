@@ -1,12 +1,12 @@
 export type PaymentStatus = "pending" | "requires_action" | "succeeded" | "failed" | "canceled";
 
-// "stripe" = API/webhook is the source of truth; "manual" = staff typed in what they collected (see PaymentMethod for how); "ebay" = auto-created on import since eBay collects payment itself.
+// stripe: API is truth; manual: staff-entered; ebay: eBay collects payment.
 export type PaymentProvider = "stripe" | "manual" | "ebay";
 
-// Only meaningful when provider is "manual"; always null for Stripe, which is inherently a card.
+// Only for provider "manual"; Stripe is always a card, so null there.
 export type PaymentMethod = "cash" | "online_transfer" | "efpos";
 
-// The three choices staff see when creating a manual order. "payment_link" isn't a real PaymentMethod — it means "generate a Stripe Checkout link instead of collecting now".
+// "payment_link" isn't a PaymentMethod: it means send a Stripe Checkout link.
 export type OrderPaymentChoice = PaymentMethod | "payment_link";
 
 export interface PaymentOrderSummary {
@@ -38,7 +38,7 @@ export interface Payment {
   updated_at: string;
 }
 
-// Moved to types/refund.ts (refund-redesign-spec.md §1.3/§1.4) — order-scoped now, not just "the refund a Payment has." Re-exported so old imports from "@/types/payment" keep working.
+// Re-exported so imports from "@/types/payment" keep working.
 export type { RefundReason, RefundStatus, Refund } from "@/types/refund";
 import type { Refund } from "@/types/refund";
 

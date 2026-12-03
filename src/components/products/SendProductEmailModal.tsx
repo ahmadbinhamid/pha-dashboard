@@ -26,9 +26,7 @@ interface SendProductEmailModalProps {
 
 const EMPTY_FORM: SendProductEmailFormValues = { name: "", email: "" };
 
-// Emails the product's title/SKU (plus every product image as an
-// attachment) to a recipient the admin picks — triggered by the "Send
-// Email" item in the Add to Cart split button's dropdown on the product edit page.
+// Emails title/SKU plus every product image as attachments.
 export function SendProductEmailModal({ product, open, onOpenChange }: SendProductEmailModalProps) {
   const { toast } = useToast();
 

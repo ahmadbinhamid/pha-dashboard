@@ -10,8 +10,7 @@ import {
 } from "@/components/profile/ProfileSectionNav";
 import { useAuth } from "@/context/auth";
 
-// Side nav + active section's body, the same two-level shape as Settings. Section lives in the URL (?section=password), not component state, so it's linkable and survives a refresh; each card keeps its own Save.
-// Signing out lives in the Topbar account menu (UserMenu), not here.
+// Section lives in ?section= so it's linkable and survives a refresh.
 export default function ProfilePage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();

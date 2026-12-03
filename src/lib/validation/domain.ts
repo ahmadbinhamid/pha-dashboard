@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Mirrors the backend's HOSTNAME_PATTERN (domain.validation.js), kept in sync manually. Purely for fast feedback — the backend re-validates and is the source of truth.
+// Mirrors backend HOSTNAME_PATTERN (domain.validation.js); keep in sync.
 const HOSTNAME_PATTERN = /^(?!-)[a-zA-Z0-9-]{1,63}(?<!-)(\.(?!-)[a-zA-Z0-9-]{1,63}(?<!-))+$/;
 
 export const addDomainSchema = z.object({

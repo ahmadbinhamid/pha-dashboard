@@ -1,6 +1,4 @@
-// Rich-text fields (Settings → Fitment & Warranty Policies) store TipTap's HTML, but the invoice PDF is drawn by pdfkit, which only paints strings — so this parses the HTML into a tiny document model (blocks of styled runs) both the on-screen invoice and the PDF can draw identically. server/src/utils/richText.js mirrors this; change them together.
-// Kept: paragraph/heading/list-item structure (incl. numbered-list numbering), bold, italic. Dropped: colours, alignment, heading size — a 7pt invoice footer has no room, and pdfkit's standard-14 font can't draw more anyway.
-// Must survive: pre-rich-text plain strings with real newlines (no tags = treated as that), and TipTap's empty "<p></p>" reading as empty, not a blank line.
+// Parses TipTap HTML for invoice and PDF; mirror server/src/utils/richText.js.
 
 export interface RichTextRun {
   text: string;
@@ -9,7 +7,7 @@ export interface RichTextRun {
 }
 
 export interface RichTextBlock {
-  /** List marker to print before the line — "•" or "3." — or null for a plain block. */
+  /** List marker ("•" or "3.") to print before the line; null if plain. */
   marker: string | null;
   runs: RichTextRun[];
 }
@@ -66,13 +64,13 @@ export function richTextToBlocks(value?: string | null): RichTextBlock[] {
 
   const blocks: RichTextBlock[] = [];
   let runs: RichTextRun[] = [];
-  // Counters, not booleans: <strong>a <em>b</em> c</strong> must stay bold after the inner tag closes.
+  // Counters, not booleans, so nested bold/italic survives inner tag closes.
   let bold = 0;
   let italic = 0;
   let heading = 0;
-  // Open <ul>/<ol> elements, so an ordered list numbers its own items without a nested list disturbing its parent's count.
+  // Open lists, so nested lists don't disturb a parent list's numbering.
   const lists: { ordered: boolean; count: number }[] = [];
-  // Set by <li>, consumed by the first block with text — must survive the inner <p> the editor writes as <li><p>…</p></li>.
+  // Set by <li>; must survive the inner <p> TipTap writes inside <li>.
   let pendingMarker: string | null = null;
 
   const endBlock = () => {
@@ -80,7 +78,7 @@ export function richTextToBlocks(value?: string | null): RichTextBlock[] {
     runs = [];
     if (!normalized.length) return;
     blocks.push({ marker: pendingMarker, runs: normalized });
-    // Only the first line of a list item is marked; a second paragraph in the same <li> continues unmarked.
+    // Only a list item's first line gets the marker.
     pendingMarker = null;
   };
 

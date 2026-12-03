@@ -18,7 +18,7 @@ interface EditableOrderTextProps {
   errorMessage: string;
 }
 
-// Inline click-to-edit text field, same interaction as EditableOrderAmount, generalized for optional order-level string fields.
+// Click-to-edit like EditableOrderAmount, for optional order string fields.
 export function EditableOrderText({
   orderId,
   label,

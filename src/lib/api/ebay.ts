@@ -26,7 +26,7 @@ export const updateEbaySettings = async (payload: UpdateEbaySettingsPayload) => 
   return data;
 };
 
-// Returns eBay's hosted consent-screen URL; the caller navigates there directly (window.location.href), not via XHR.
+// Caller navigates to this consent URL directly, not via XHR.
 export const getEbayConnectUrl = async (sandbox: boolean) => {
   const { data } = await apiClient.get<BeResponse<EbayConnectUrlResponse>>("/ebay/oauth/connect-url", {
     params: { sandbox },

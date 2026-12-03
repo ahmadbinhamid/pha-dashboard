@@ -1,7 +1,7 @@
 import { cn } from "@/utils/cn";
 import { Image } from "@/components/ui/Image";
 
-// Every tenant has its own logo_url (Settings → Business Info → Branding); falls back to an initial-letter badge when none is uploaded.
+// Per-tenant logo_url; falls back to an initial-letter badge when unset.
 export function TenantLogo({
   logoUrl,
   name,
@@ -9,7 +9,7 @@ export function TenantLogo({
   sizeClass = "h-12",
   maxWidthClass = "max-w-[220px]",
   priority,
-  // "contain" (default): full logo, no cropping. "cover": fills the box edge-to-edge, needed for compact square/rounded badge slots (Sidebar) so a non-square logo's corners don't show inside the rounded ring.
+  // "cover" fills square badge slots so a non-square logo's corners don't show.
   objectFit = "contain",
 }: {
   logoUrl?: string | null;
@@ -22,7 +22,7 @@ export function TenantLogo({
 }) {
   if (logoUrl) {
     if (objectFit === "cover") {
-      // fill mode: ancestor (Sidebar/MobileSidebar's badge wrapper) must be `relative` with an explicit square size to crop correctly.
+      // fill mode: the ancestor must be `relative` with an explicit square size.
       return <Image src={logoUrl} alt={name || "Business logo"} priority={priority} fill objectFit="cover" className={className} />;
     }
     return (

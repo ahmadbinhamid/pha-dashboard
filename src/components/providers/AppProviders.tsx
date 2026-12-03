@@ -13,7 +13,7 @@ const queryClient = new QueryClient({
     queries: {
       retry: 1,
       staleTime: 1000 * 60 * 5,
-      // Kept longer than staleTime (which defaults gcTime to the same value) so an unmounted, gone-stale query still has a cache entry to show instantly on remount instead of a full skeleton flash — standard stale-while-revalidate.
+      // Longer than staleTime so remounts show stale cache, not a skeleton flash.
       gcTime: 1000 * 60 * 15,
       refetchOnWindowFocus: false,
     },

@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, Blocks } from "lucide-react";
 
-// A blank strip (the old behavior) reads as a bug, not "nothing connected yet" — this is the one place on the Products/Listings pages that says so and points at where to fix it.
+// An empty strip reads as a bug; say nothing's connected and where to fix it.
 export function NoChannelsConnectedCard() {
   const navigate = useNavigate();
 

@@ -42,7 +42,7 @@ interface ConfirmModalProps {
   confirming?: boolean;
 }
 
-// Generic yes/no confirmation dialog, the one place standing in for window.confirm()/alert(). A dialog needing its own inputs or a more complex body still gets its own one-off Modal.
+// Stands in for window.confirm()/alert(); dialogs with inputs use Modal.
 export function ConfirmModal({
   open,
   onOpenChange,

@@ -5,25 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/Tooltip";
 import { cn } from "@/utils/cn";
 
-// A refresh icon for the pages that auto-refetch on a timer (Dashboard,
-// Reports — see config/refresh.ts), with the data's age in its tooltip.
-//
-// Both halves earn their place:
-//   * The button re-pulls everything at once, for the "I just recorded a
-//     payment, show me" case that a timer can't answer.
-//   * The age is the only way to tell a figure from 10 seconds ago from one
-//     from an hour ago. It matters most after a tab has been in the
-//     background, where TanStack suspends the interval entirely, so the page
-//     can be arbitrarily out of date with nothing on screen saying so. It sits
-//     in the tooltip rather than on the page: it's a question people ask
-//     occasionally, not a number worth a permanent slot in every header.
-//
-// Takes a LIST of key prefixes because a page's data isn't always under one
-// root: Reports reads six /reports endpoints plus the dashboard's stats.
-//
-// Age and busy state are both read from the query cache rather than tracked
-// here, so they stay honest when a refetch happens for some other reason (a
-// timer tick, a mutation invalidating the key, a component mounting).
+// Age in tooltip: background tabs pause TanStack's refetch with no sign of it.
 const AGE_TICK_MS = 30_000;
 
 function formatAge(updatedAt: number | null) {
@@ -52,12 +34,10 @@ export function RefreshControl({
     updatedAt: null,
     fetching: false,
   });
-  // Re-renders on the half minute so a stale timestamp doesn't sit there
-  // reading "just now" while the page ages.
+  // Re-render every 30s so "just now" doesn't stick as the page ages.
   const [, setTick] = useState(0);
 
-  // Serialized, so a caller can pass an inline array literal without the
-  // effect below re-subscribing on every render.
+  // Serialized so an inline array literal doesn't re-subscribe each render.
   const keysSignature = JSON.stringify(queryKeys);
 
   useEffect(() => {
@@ -97,18 +77,14 @@ export function RefreshControl({
           variant="outline"
           size="icon"
           className={cn("h-9 w-9", className)}
-          // Not disabled while fetching: a disabled button swallows pointer
-          // events, which would hide the very tooltip carrying the age. A
-          // second click mid-flight is harmless — TanStack dedupes an
-          // in-flight fetch for the same key.
+          // Not disabled: that swallows hover and hides the age tooltip.
           onClick={refresh}
           aria-label={tooltip}
         >
           <RefreshCw className={cn("h-4 w-4", state.fetching && "animate-spin")} />
         </Button>
       </TooltipTrigger>
-      {/* No `title` on the button: it would duplicate this as a second,
-          slower native tooltip. */}
+      {/* No `title` on the button: it'd duplicate this as a native tooltip. */}
       <TooltipContent>{tooltip}</TooltipContent>
     </Tooltip>
   );

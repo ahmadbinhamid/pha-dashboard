@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Blank treated as "0" (matches the original `Number(value)` coercion) — only NaN/negative rejected.
+// Blank counts as "0", like Number(value); only NaN/negative rejected.
 export const editableAmountFormSchema = z.object({
   amount: z.string().refine(
     (s) => {

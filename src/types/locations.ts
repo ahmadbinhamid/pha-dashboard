@@ -1,4 +1,4 @@
-// Mirrors server/src/models/Location.js — the tenant's physical warehouses/pickup hubs that inventory rows are counted against.
+// Mirrors server Location model: warehouses/pickup hubs stock is counted at.
 export interface StoreLocation {
   _id: string;
   name: string;

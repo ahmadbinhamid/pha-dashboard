@@ -1,4 +1,4 @@
-// Extracted from ActiveChannelsCard.tsx so ChannelSummaryCard doesn't reimplement the same "Nm/h/d ago" logic.
+// "Nm/h/d ago" label shared by the channel cards.
 export function formatRelativeTime(iso: string | null): string | null {
   if (!iso) return null;
   const diffMs = Date.now() - new Date(iso).getTime();

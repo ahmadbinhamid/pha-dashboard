@@ -1,7 +1,7 @@
 import { formatCurrencyFromCents } from "@/utils/format";
 import { RefundSummaryRow } from "@/components/refunds/RefundSummaryRow";
 
-// refund-redesign-spec.md §7: the client computes no money — post the intent, render what the server returns. Before submit, shows an estimate from /refundable's own figures, never re-derived discount/GST; the authoritative total comes only from the POST response.
+// Spec §7: client computes no money; shows /refundable's estimate until POST.
 export interface RefundSummaryFigures {
   items: number; // cents
   shipping: number;

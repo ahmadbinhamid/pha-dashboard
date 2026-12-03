@@ -6,10 +6,10 @@ import { cn } from "@/utils/cn";
 import type { ActivityEvent } from "@/types/dashboard";
 import type { OrderChannel } from "@/types/orders";
 
-// Compact variant of ActivityEventRow for the dashboard's Recent Activity card; channel/SKU get their own row below the description since sharing its line truncated it mid-word.
+// Channel/SKU get their own row; sharing the description's line truncated it.
 export function RecentActivityRow({ event }: { event: ActivityEvent }) {
   const { icon: Icon, style } = eventVisual(event);
-  // Order events tag their channel as tags[0] (mapOrderEvent in dashboard.service.js) — only ever a real OrderChannel for an "order" event.
+  // Order events carry their channel in tags[0] (see mapOrderEvent).
   const channel = event.type === "order" ? (event.tags[0] as OrderChannel) : null;
 
   return (

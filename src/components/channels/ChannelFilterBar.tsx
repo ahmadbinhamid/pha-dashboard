@@ -3,14 +3,7 @@ import { ViewToggle, type ViewMode } from "@/components/ui/ViewToggle";
 import type { ChannelSummary } from "@/types/channel";
 import { ChannelPill } from "@/components/channels/ChannelPill";
 
-// Quick "which channel is this product listed on" filter for the Products
-// tab — pill row (not a dropdown) so the channel set and its listing counts
-// are visible at a glance instead of hidden behind a click. Channel set
-// comes from `channels` (GET /channels), never a hardcoded platform list,
-// matching every other channel-aware view on this page. `value` is exactly
-// ProductsTab's own p_channel query param ("" = all, a channel key, or
-// "none" for unlisted) — this bar and that tab just share the URL, no prop
-// plumbing needed between them.
+// Pills, not a dropdown, so counts show; shares ProductsTab's p_channel param.
 export function ChannelFilterBar({
   channels,
   totalProducts,

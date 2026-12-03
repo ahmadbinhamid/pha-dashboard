@@ -11,7 +11,7 @@ export const editableUnitPriceFormSchema = z.object({
 });
 export type EditableUnitPriceFormValues = z.infer<typeof editableUnitPriceFormSchema>;
 
-// Blank treated as "0" (matches the original `Number(value)` coercion) — only NaN/negative rejected.
+// Blank counts as "0", like Number(value); only NaN/negative rejected.
 export const editableDiscountFormSchema = z.object({
   amount: z.string().refine(
     (s) => {

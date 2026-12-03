@@ -11,7 +11,7 @@ export interface BreadcrumbItem {
 interface BreadcrumbNavProps {
   items: BreadcrumbItem[];
   className?: string;
-  // Set false to hide the back button, e.g. a page that's always a direct entry point.
+  // False hides the back button, e.g. on a page that's always an entry point.
   showBack?: boolean;
 }
 

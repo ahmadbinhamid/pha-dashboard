@@ -1,4 +1,4 @@
-// refund-redesign-spec.md §1.3/§1.4/§2: order-scoped refunds with three scopes (whole invoice, line items, bare amount) and a settlement adapter per allocation's provider. Split out of types/payment.ts as its own domain.
+// Spec §1.3/§1.4/§2: order-scoped refunds in three scopes.
 
 import type { PaymentProvider } from "@/types/payment";
 
@@ -7,7 +7,7 @@ export type RefundScope = "full_order" | "line_items" | "amount";
 export type RefundStatus = "pending" | "processing" | "succeeded" | "failed" | "canceled" | "voided";
 
 export type RefundReason =
-  // Goods physically returned — restock defaults ON (config/refundReasons.ts's RESTOCK_DEFAULT_REASONS).
+  // Goods physically returned: restock defaults on.
   | "customer_return"
   | "order_cancelled"
   | "wrong_item_sent"
@@ -67,13 +67,13 @@ export interface Refund {
   status: RefundStatus;
   failure_reason: string | null;
 
-  // Set once the restock/eBay leg has been attempted — not a correctness guard on money (that's always derived/idempotent server-side).
+  // Set once restock/eBay effects ran; not a money guard (that's server-side).
   effects_applied_at: string | null;
 
-  // True for a refund reconciled from a Stripe-dashboard-issued refund we didn't create — no line data or restock option was ever presented; badge as needing manual reconciliation.
+  // Stripe-dashboard refund we didn't create; needs manual reconciliation.
   needs_reconciliation: boolean;
 
-  // §5: true when this refund touches an eBay allocation and the admin confirmed (via RefundEbayConfirmation) it was already issued in Seller Hub. Always false with no eBay allocation.
+  // Spec §5: admin confirmed an eBay allocation was refunded in Seller Hub.
   ebay_refund_confirmed: boolean;
 
   initiated_via: "admin_api" | "stripe_dashboard" | "manual";
@@ -87,8 +87,7 @@ export interface Refund {
   updated_at: string;
 }
 
-// ── GET /order/:orderId/refundable — server tells the UI what's possible;
-// the UI computes nothing (§2.1). ─────────────────────────────────────────
+// GET /order/:orderId/refundable: server says what's possible (§2.1).
 
 export interface RefundableLine {
   order_item_id: string;
@@ -116,7 +115,7 @@ export interface RefundablePayment {
   settlement: "stripe" | "manual";
 }
 
-// A refund stuck reserving long enough to be worth an admin's attention (getRefundableSummary server-side): a PENDING one has already stopped counting toward max_refundable, a PROCESSING one is still fully counted (see `still_reserved`).
+// PENDING stops counting toward max_refundable; PROCESSING still counts.
 export interface StuckRefund {
   refund_number: string;
   status: RefundStatus;
@@ -136,7 +135,7 @@ export interface RefundableSummary {
   stuck_refunds: StuckRefund[];
 }
 
-// ── POST /order/:orderId/refunds request body (§2.2): the client never sends money amounts for item/full-invoice refunds, only order_item_id + quantity + restock; `amount` only applies to scope: "amount". ──
+// POST /order/:orderId/refunds (§2.2): no money sent except scope "amount".
 
 export interface CreateRefundLineInput {
   order_item_id: string;
@@ -155,6 +154,6 @@ export interface CreateRefundPayload {
   reason: RefundReason;
   internal_note?: string | null;
   payment_allocations?: { payment_id: string; amount: number }[]; // optional — server auto-allocates
-  // §5: required true whenever this resolves to an eBay payment allocation; the server rejects otherwise (RefundEbayConfirmation).
+  // Spec §5: must be true for an eBay allocation, or the server rejects.
   ebay_refund_confirmed?: boolean;
 }

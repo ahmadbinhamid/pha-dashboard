@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Kept as a string (not z.coerce.number()) so the inferred type matches the controlled <input>'s value type.
+// String, not z.coerce.number(), to match the controlled <input> value type.
 export const recordReorderFormSchema = z.object({
   quantity: z.string().refine(
     (s) => {

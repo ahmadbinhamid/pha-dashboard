@@ -4,7 +4,7 @@ import { TableHead, TableCell } from "@/components/ui/Table";
 import { ColumnResizeHandle } from "@/components/ui/ColumnResizeHandle";
 import { useColumnResize } from "@/hooks/useColumnResize";
 
-// Every table pins its first column (`sticky left-0`) so row identity stays visible while scrolling. `size` picks a mobile-first width that widens to the desktop value at `sm:`, since a fixed desktop min-w ate 70-80% of a phone viewport. Centralizing this also fixed header/cell width mismatches on a couple of pages.
+// Pinned first column; narrower below sm, since desktop min-w ate phones.
 const STICKY_SIZES = {
   // original desktop width -> [mobile min-w/max-w, sm: min-w/max-w]
   32: { head: "min-w-28 sm:min-w-32", cell: "max-w-28 sm:max-w-32" },
@@ -19,7 +19,7 @@ type StickyColumnSize = keyof typeof STICKY_SIZES;
 
 interface StickyTableHeadProps extends React.ThHTMLAttributes<HTMLTableCellElement> {
   size: StickyColumnSize;
-  // User-resized width (px): when set, replaces the size-based min/max-w with a fixed pixel width. Omit `onResize` to keep the column fixed at `size`.
+  // User-resized px width overrides `size`; omit `onResize` to keep it fixed.
   width?: number;
   onResize?: (width: number) => void;
   minWidth?: number;
@@ -65,9 +65,9 @@ StickyTableHead.displayName = "StickyTableHead";
 
 interface StickyTableCellProps extends React.TdHTMLAttributes<HTMLTableCellElement> {
   size: StickyColumnSize;
-  // Mirrors the header's user-resized width so the pinned cell stays aligned; set from the same state StickyTableHead's onResize writes to.
+  // Mirrors the header's resized width so the pinned cell stays aligned.
   width?: number;
-  // Pass the same callback given to the header's onResize, repeating the drag handle on every row so resizing doesn't require a trip back to the top.
+  // Same callback as the header's onResize, so any row can be dragged.
   onResize?: (width: number) => void;
   minWidth?: number;
   maxWidth?: number;

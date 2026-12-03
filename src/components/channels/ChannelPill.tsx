@@ -9,7 +9,7 @@ export function ChannelPill({
   onClick,
 }: {
   label: string;
-  /** Real channel key ("ebay", "google", ...) — shows that brand's own logo... */
+  /** Real channel key ("ebay", "google", ...); shows that brand's logo. */
   channelKey?: string;
   count?: number;
   active: boolean;

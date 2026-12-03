@@ -36,7 +36,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     getProfile()
       .then((res) => setUser(res.data))
       .catch((err: Error & { status?: number }) => {
-        // Only kill the session on a genuine 401 — network errors/500s/timeouts shouldn't log the user out (the axios interceptor handles the 401 redirect).
+        // Only a genuine 401 ends the session; network errors/500s shouldn't.
         if (err.status === 401) {
           queryClient.clear();
           clearToken();
@@ -51,7 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const setAuth = useCallback(
     (user: AuthUser, token: string) => {
-      // Query client is a single app-wide instance shared across tenant sessions — without clearing it, logging in as a different tenant re-renders the previous tenant's still-cached queries until a manual refresh.
+      // App-wide client: clear it or another tenant sees this tenant's cache.
       queryClient.clear();
       setToken(token);
       setTokenState(token);

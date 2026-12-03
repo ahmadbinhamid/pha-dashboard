@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-// Shared by UserMenu's quick Light/Dark picker and Settings → Appearance's full three-way picker — an external store, not per-component useState, so changing the theme in one reflects immediately in the other.
-// Two levels: the MODE picked (can be "system") and the PREFERENCE it resolves to (only ever light/dark, what <html>'s class and isDark need).
+// External store so UserMenu and Settings -> Appearance stay in sync live.
 export type ThemePreference = "light" | "dark";
 export type ThemeMode = ThemePreference | "system";
 
@@ -40,7 +39,7 @@ function emit() {
   listeners.forEach((listener) => listener());
 }
 
-// While mode is "system", the OS switching light/dark must re-resolve the theme live — the index.html bootstrap only runs once at load.
+// In "system" mode, follow live OS changes; index.html only resolves at load.
 const media = window.matchMedia?.("(prefers-color-scheme: dark)");
 media?.addEventListener?.("change", () => {
   if (currentMode !== "system") return;
@@ -71,7 +70,7 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-// One snapshot object per state change, not per call — a fresh object literal on every getSnapshot() would make useSyncExternalStore loop.
+// One snapshot per change; a fresh object per call loops useSyncExternalStore.
 let snapshot = { mode: currentMode, preference: currentPreference };
 listeners.add(() => {
   snapshot = { mode: currentMode, preference: currentPreference };

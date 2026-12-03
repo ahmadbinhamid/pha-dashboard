@@ -11,10 +11,10 @@ export function DashboardSectionLabel({
   description,
 }: {
   children: React.ReactNode;
-  /** Small pill next to the title — e.g. "Daily Cycle", "6 Months", "3 Urgent". */
+  /** Small pill next to the title, e.g. "Daily Cycle", "3 Urgent". */
   badge?: React.ReactNode;
   badgeVariant?: BadgeVariant;
-  // Shown via a small (i) tooltip rather than a subheading, so card headers stay the same height whether or not one is set.
+  // An (i) tooltip, not a subheading, so card headers keep the same height.
   description?: React.ReactNode;
 }) {
   return (

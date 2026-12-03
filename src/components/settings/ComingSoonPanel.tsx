@@ -2,7 +2,7 @@ import { Hammer, Sparkles } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 
-// Stands in for a settings area with no backend yet. Shows no inputs at all (a disabled form would imply the data exists and is just locked); shows what the area will cover instead, so the tab isn't a dead end.
+// No inputs: a disabled form would imply the data exists; describe it instead.
 export function ComingSoonPanel({
   title,
   summary,

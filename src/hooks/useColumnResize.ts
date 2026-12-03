@@ -4,11 +4,11 @@ interface UseColumnResizeOptions {
   onResize: (width: number) => void;
   minWidth?: number;
   maxWidth?: number;
-  // Starting width to measure from if the tracked element hasn't rendered with a real width yet (e.g. before any resize has set one).
+  // Start width if the element hasn't rendered with a real width yet.
   fallbackWidth?: number;
 }
 
-// Generic drag-to-resize for any horizontally-resizable element, not table-specific: attach `elementRef` to the measured node and `onMouseDown` to an edge handle. Plain window listeners, not React drag state, since nothing here needs a re-render per pixel.
+// Window listeners, not React state: no re-render needed per pixel dragged.
 export function useColumnResize<T extends HTMLElement>({
   onResize,
   minWidth = 160,

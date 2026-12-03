@@ -9,7 +9,7 @@ interface RefundAmountSectionProps {
   error?: string;
 }
 
-// refund-redesign-spec.md §7: "Amount only" is a single input capped at max_refundable, no restock control — this scope never touches quantities/lines (§3.5).
+// Spec §7: amount-only refund, capped at max_refundable, never touches lines.
 export function RefundAmountSection({ amountDollars, onAmountChange, maxRefundable, error }: RefundAmountSectionProps) {
   return (
     <FormField label="Refund Amount" required error={error}>

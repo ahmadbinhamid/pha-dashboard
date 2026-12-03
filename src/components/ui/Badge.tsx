@@ -23,7 +23,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        // whitespace-nowrap: a badge is a single-line label by design, so a narrow column shouldn't wrap it onto two lines.
+        // whitespace-nowrap: a badge is a one-line label, even in narrow columns.
         "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold",
         styles[variant],
         className,

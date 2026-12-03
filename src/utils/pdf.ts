@@ -1,9 +1,9 @@
-// Client-side PDF export, same role as csv.ts's downloadCsv (no backend report-generation feature, so this turns page-loaded data into a real file). Same (filename, rows) shape so every call site swaps over unchanged.
+// Client-side PDF export with downloadCsv's (filename, rows) signature.
 
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 
-// "avgOrderValue" -> "Avg Order Value": same column keys the CSV export used verbatim, made readable instead of showing raw camelCase.
+// "avgOrderValue" -> "Avg Order Value".
 function humanizeHeader(key: string): string {
   return key
     .replace(/_/g, " ")
@@ -19,7 +19,7 @@ function cellText(value: unknown): string {
 
 export function downloadPdf(filename: string, rows: Record<string, unknown>[], options: { title?: string } = {}) {
   const headers = rows.length > 0 ? Object.keys(rows[0]) : [];
-  // Landscape once enough columns exist that portrait would squeeze them unreadably narrow, matching how wide the turnover export's per-category columns get.
+  // Landscape past six columns so wide exports stay readable.
   const doc = new jsPDF({ orientation: headers.length > 6 ? "landscape" : "portrait", unit: "pt" });
 
   const title = options.title ?? humanizeHeader(filename.replace(/\.pdf$/i, ""));

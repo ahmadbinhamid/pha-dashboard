@@ -1,7 +1,6 @@
 import { richTextToBlocks } from "@/utils/richText";
 
-// A policy field on the invoice: one line per block, bold/italic preserved, list markers printed as characters instead of <ul>/<ol>.
-// Not dangerouslySetInnerHTML: raw HTML would bring its own margins/heading sizes the footer column can't fit, and the PDF must draw from the same parsed blocks (server/src/utils/pdf/invoicePdf.js#drawRichText) to avoid drift.
+// Not innerHTML: the footer can't fit raw HTML, and the PDF draws these blocks.
 export function InvoiceRichText({
   value,
   className,

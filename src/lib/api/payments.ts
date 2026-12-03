@@ -17,5 +17,3 @@ export const getPayment = async (id: string) => {
   const { data } = await apiClient.get<BeResponse<PaymentDetail>>(`/payment/${id}`);
   return data;
 };
-
-// refundPayment/refundPaymentManual removed (refund-redesign-spec.md §9) — see src/lib/api/refunds.ts#createRefund.

@@ -1,6 +1,4 @@
-// Categorical palette (globals.css --cat-1..6) shared by every place that colors a list of
-// channels/avatars/categories by index (charts, avatars, legends) — cycled in case a tenant has
-// more of something than the palette has slots.
+// Palette (--cat-1..6) for index-colored lists; cycles past six entries.
 export const CATEGORICAL_COLOR_VARS = [
   "var(--color-cat-1)",
   "var(--color-cat-2)",

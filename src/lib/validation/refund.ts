@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Mirrors commonFields.ts's priceSchema pattern, kept separate since the max bound is refund-specific (cents, dynamic per order).
+// Like priceSchema, but bounded by the order's max refundable (cents).
 export function refundAmountSchema(maxRefundableCents: number) {
   return z.string().superRefine((s, ctx) => {
     const n = Number(s);

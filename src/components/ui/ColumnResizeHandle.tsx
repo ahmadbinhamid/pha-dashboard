@@ -1,6 +1,6 @@
 import { cn } from "@/utils/cn";
 
-// Presentational drag handle for useColumnResize; parent must be `position: relative` (or `sticky`) for this to sit where intended.
+// Parent must be `relative` (or `sticky`) for the handle to sit correctly.
 export function ColumnResizeHandle({
   onMouseDown,
   className,
@@ -14,7 +14,7 @@ export function ColumnResizeHandle({
       aria-orientation="vertical"
       aria-label="Resize column"
       onMouseDown={(e) => {
-        // Rows this renders inside (e.g. a clickable row) must never treat a resize drag as a row click.
+        // A resize drag must never register as a click on the row it sits in.
         e.stopPropagation();
         onMouseDown(e);
       }}

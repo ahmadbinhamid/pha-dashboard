@@ -5,7 +5,7 @@ import { cn } from "@/utils/cn";
 
 export type PasswordInputProps = Omit<InputProps, "type">;
 
-// Single source of truth for the show/hide-password affordance so it behaves and looks identical across every form instead of being reimplemented per form.
+// Shared show/hide-password field so every form behaves the same.
 export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(function PasswordInput(
   { className, ...props },
   ref,

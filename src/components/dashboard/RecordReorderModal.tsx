@@ -24,7 +24,7 @@ interface RecordReorderModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
-// Quick "I've restocked this" action from the Critical Stock table, using the same adjustStock endpoint as the Inventory page so history/sync stay consistent.
+// Uses Inventory's adjustStock endpoint so history and sync stay consistent.
 export function RecordReorderModal({ item, onOpenChange }: RecordReorderModalProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();

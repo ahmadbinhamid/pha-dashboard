@@ -1,4 +1,4 @@
-// Imperative handle for wizard steps whose "continue" needs internal validation/async submit first; exposed via forwardRef for the page header's Next/Create button to trigger.
+// Lets the page header's Next button run a step's own validation/submit.
 export interface StepHandle {
   submit: () => void;
 }

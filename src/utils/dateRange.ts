@@ -1,6 +1,6 @@
-// Shared by DateRangePicker and every date-filtered page (Dashboard charts, Activity Log) so every "what period" label agrees instead of each place formatting {from, to} independently.
+// Shared so every "what period" label agrees across date-filtered pages.
 
-// yyyy-mm-dd — a range with no filter is `{}`, not two empty strings, so "unset" can't be confused with an actual date.
+// yyyy-mm-dd; no filter is `{}`, not empty strings, so unset isn't a date.
 export interface DateRangeValue {
   from?: string;
   to?: string;
@@ -14,13 +14,13 @@ function formatLongLabel(iso: string) {
   return new Date(`${iso}T00:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
 }
 
-// A range with no filter has no "what period" to show — the caller decides what that reads as (e.g. "Last 14 days" or "All time").
+// No filter: the caller picks the label, e.g. "Last 14 days" or "All time".
 export function formatDateRangeLabel(range: DateRangeValue, placeholder = "Select range") {
   if (!range.from || !range.to) return placeholder;
   return `${formatIsoLabel(range.from)} – ${formatLongLabel(range.to)}`;
 }
 
-// yyyy-mm-dd from local calendar fields, not toISOString() which converts through UTC and can shift the date by a day (same bug class fixed in dashboard.service.js's date-bucketing).
+// Local calendar fields; toISOString() goes via UTC and can shift the day.
 export function toIsoDate(date: Date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -32,7 +32,7 @@ export function parseIsoDate(iso: string) {
   return new Date(`${iso}T00:00:00`);
 }
 
-// The concrete [today - (days-1), today] window a "7D" preset resolves to, computed once here so a picker button and a page's initial filter state can't drift apart.
+// Shared so a preset button and a page's initial filter can't drift apart.
 export function getPresetRange(days: number): Required<DateRangeValue> {
   const to = new Date();
   const from = new Date();
