@@ -4,14 +4,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardHeader, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
 import { SecretInput } from "@/components/ui/SecretInput";
 import { CopyField } from "@/components/ui/CopyField";
 import { SkeletonText } from "@/components/ui/Skeleton";
 import { getStripeStatus, updateStripeKeys, updateStripeWebhookSecret } from "@/lib/api/tenantSettings";
-import type { ConnectionStatus, UpdateStripeKeysPayload } from "@/types/tenantSettings";
+import type { UpdateStripeKeysPayload } from "@/types/tenantSettings";
 import {
   stripeKeysFormSchema,
   webhookSecretFormSchema,
@@ -19,29 +18,17 @@ import {
   type WebhookSecretFormValues,
 } from "@/lib/validation/stripeKeys";
 import { InlineNotice } from "@/components/ui/InlineNotice";
+import { IntegrationFormActions } from "@/components/settings/integrations/IntegrationFormActions";
+import { useToast } from "@/context";
 
-export const STRIPE_KEYS_FORM_ID = "stripe-keys-form";
+const STRIPE_KEYS_FORM_ID = "stripe-keys-form";
 
-const STATUS_VARIANT: Record<ConnectionStatus, "ok" | "danger" | "muted"> = {
-  connected: "ok",
-  error: "danger",
-  not_connected: "muted",
-};
-
-const STATUS_LABEL: Record<ConnectionStatus, string> = {
-  connected: "Connected",
-  error: "Connection error",
-  not_connected: "Not connected",
-};
-
-export function StripeKeysCard({
-  onMutationStateChange,
-}: {
-  onMutationStateChange?: (state: { isPending: boolean; isSuccess: boolean; error: string | null }) => void;
-}) {
+/** Stripe API keys, plus the webhook fallback when auto-setup failed. */
+export function StripeKeysCard() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
-  const { register, handleSubmit, reset } = useForm<StripeKeysFormValues>({
+  const { register, handleSubmit, reset, formState: { isDirty } } = useForm<StripeKeysFormValues>({
     resolver: zodResolver(stripeKeysFormSchema),
     defaultValues: { secret_key: "", publishable_key: "" },
   });
@@ -73,24 +60,18 @@ export function StripeKeysCard({
     mutationFn: updateStripeKeys,
     onSuccess: () => {
       reset((current) => ({ ...current, secret_key: "" }));
-      queryClient.invalidateQueries({ queryKey: ["stripe-status"] });
+      void queryClient.invalidateQueries({ queryKey: ["stripe-status"] });
+      void queryClient.invalidateQueries({ queryKey: ["tenant-settings"] });
+      toast({ title: "Stripe keys saved", tone: "success" });
     },
+    onError: (err: Error) => toast({ title: "Couldn't save Stripe keys", description: err.message, tone: "danger" }),
   });
-
-  useEffect(() => {
-    onMutationStateChange?.({
-      isPending: keysMutation.isPending,
-      isSuccess: keysMutation.isSuccess,
-      error: keysMutation.isError ? (keysMutation.error as Error)?.message || "Failed to save" : null,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keysMutation.isPending, keysMutation.isSuccess, keysMutation.isError]);
 
   const webhookSecretMutation = useMutation({
     mutationFn: updateStripeWebhookSecret,
     onSuccess: () => {
       resetWebhook({ webhook_secret: "" });
-      queryClient.invalidateQueries({ queryKey: ["stripe-status"] });
+      void queryClient.invalidateQueries({ queryKey: ["stripe-status"] });
     },
   });
 
@@ -111,11 +92,8 @@ export function StripeKeysCard({
 
   return (
     <Card>
-      <CardHeader
-        title="Stripe payments"
-        description="Connect this store's own Stripe account to accept card payments."
-        right={status ? <Badge variant={STATUS_VARIANT[status.connection_status]}>{STATUS_LABEL[status.connection_status]}</Badge> : null}
-      />
+      <IntegrationFormActions formId={STRIPE_KEYS_FORM_ID} dirty={isDirty} saving={keysMutation.isPending} onDiscard={() => reset()} />
+      <CardHeader title="API keys" description="Card payments go straight to this store's own Stripe account." />
       <CardContent className="space-y-6">
         {isLoading ? (
           <SkeletonText lines={3} />
@@ -155,8 +133,8 @@ export function StripeKeysCard({
                 <div>
                   <p className="text-sm font-semibold text-fg">Webhook</p>
                   <p className="mt-0.5 text-xs text-fg/55">
-                    Confirms payments and refunds automatically. Registered on your Stripe account when you connected —
-                    if that failed (e.g. a restricted API key), set it up manually below.
+                    Confirms payments and refunds automatically. It's added to Stripe when you connect; if that failed
+                    (for example with a restricted key), add it by hand below.
                   </p>
                 </div>
 

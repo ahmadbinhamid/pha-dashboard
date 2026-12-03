@@ -23,7 +23,7 @@ export function CategoryMappingsPanel() {
     <Card>
       <CardHeader
         title="Default channel categories"
-        description="eBay and Google use unrelated category systems, so map each of your product categories once. Meta uses Google's categories, so its column is an optional override. New listings pick these up automatically, a category set on an individual listing still wins. eBay ids must come from eBay's live category search."
+        description="Map each product category once and new listings pick it up. A category set on a listing still wins. Meta uses Google's mapping unless you override it."
       />
       <CardContent className="divide-y divide-border/60 py-0 sm:py-0">
         {overview.categories.length === 0 ? (

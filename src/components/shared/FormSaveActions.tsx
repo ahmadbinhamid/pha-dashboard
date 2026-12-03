@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/Button";
 import { SaveStatusText } from "@/components/shared/SaveStatusText";
 
-interface FormSaveActionsProps {
+export interface FormSaveActionsProps {
   dirty: boolean;
   saving: boolean;
   onDiscard: () => void;

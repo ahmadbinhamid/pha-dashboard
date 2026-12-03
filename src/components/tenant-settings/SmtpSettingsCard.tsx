@@ -4,40 +4,27 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardHeader, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
 import { SecretInput } from "@/components/ui/SecretInput";
 import { SkeletonText } from "@/components/ui/Skeleton";
 import { getSmtpStatus, updateSmtpCredentials } from "@/lib/api/tenantSettings";
-import type { ConnectionStatus, UpdateSmtpCredentialsPayload } from "@/types/tenantSettings";
+import type { UpdateSmtpCredentialsPayload } from "@/types/tenantSettings";
 import { smtpSettingsFormSchema, type SmtpSettingsFormValues } from "@/lib/validation/smtpSettings";
 import { InlineNotice } from "@/components/ui/InlineNotice";
+import { IntegrationFormActions } from "@/components/settings/integrations/IntegrationFormActions";
+import { useToast } from "@/context";
 
-export const SMTP_SETTINGS_FORM_ID = "smtp-settings-form";
-
-const STATUS_VARIANT: Record<ConnectionStatus, "ok" | "danger" | "muted"> = {
-  connected: "ok",
-  error: "danger",
-  not_connected: "muted",
-};
-
-const STATUS_LABEL: Record<ConnectionStatus, string> = {
-  connected: "Connected",
-  error: "Connection error",
-  not_connected: "Not connected",
-};
+const SMTP_SETTINGS_FORM_ID = "smtp-settings-form";
 
 const EMPTY_FORM: SmtpSettingsFormValues = { host: "", port: "", user: "", pass: "", from_name: "", from_email: "" };
 
-export function SmtpSettingsCard({
-  onMutationStateChange,
-}: {
-  onMutationStateChange?: (state: { isPending: boolean; isSuccess: boolean; error: string | null }) => void;
-}) {
+/** SMTP account that order emails are sent from. */
+export function SmtpSettingsCard() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
-  const { register, handleSubmit, reset } = useForm<SmtpSettingsFormValues>({
+  const { register, handleSubmit, reset, formState: { isDirty } } = useForm<SmtpSettingsFormValues>({
     resolver: zodResolver(smtpSettingsFormSchema),
     defaultValues: EMPTY_FORM,
   });
@@ -65,18 +52,11 @@ export function SmtpSettingsCard({
     mutationFn: updateSmtpCredentials,
     onSuccess: () => {
       reset((current) => ({ ...current, pass: "" }));
-      queryClient.invalidateQueries({ queryKey: ["smtp-status"] });
+      void queryClient.invalidateQueries({ queryKey: ["smtp-status"] });
+      toast({ title: "Email settings saved", tone: "success" });
     },
+    onError: (err: Error) => toast({ title: "Couldn't save email settings", description: err.message, tone: "danger" }),
   });
-
-  useEffect(() => {
-    onMutationStateChange?.({
-      isPending: mutation.isPending,
-      isSuccess: mutation.isSuccess,
-      error: mutation.isError ? (mutation.error as Error)?.message || "Failed to save" : null,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mutation.isPending, mutation.isSuccess, mutation.isError]);
 
   const onSubmit = (form: SmtpSettingsFormValues) => {
     // Blank pass is omitted, not sent as "", so the saved password is kept.
@@ -97,11 +77,8 @@ export function SmtpSettingsCard({
 
   return (
     <Card>
-      <CardHeader
-        title="Order emails"
-        description="Send order confirmations, shipping, and receipts from this store's own mailbox instead of the platform default."
-        right={status ? <Badge variant={STATUS_VARIANT[status.connection_status]}>{STATUS_LABEL[status.connection_status]}</Badge> : null}
-      />
+      <IntegrationFormActions formId={SMTP_SETTINGS_FORM_ID} dirty={isDirty} saving={mutation.isPending} onDiscard={() => reset()} />
+      <CardHeader title="SMTP account" description="Order confirmations, shipping updates and receipts are sent from this mailbox." />
       <CardContent className="space-y-6">
         {isLoading ? (
           <SkeletonText lines={4} />
@@ -112,9 +89,9 @@ export function SmtpSettingsCard({
             )}
 
             {!status?.connected && (
-              <p className="text-sm text-fg/65">
-                No SMTP account connected yet — order emails currently send from the platform's default mailbox.
-              </p>
+              <InlineNotice variant="warn">
+                Until you add one, order emails are sent from the platform's mailbox, so replies won't reach you.
+              </InlineNotice>
             )}
 
             <form id={SMTP_SETTINGS_FORM_ID} className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
@@ -151,8 +128,8 @@ export function SmtpSettingsCard({
 
               {status?.connected && (
                 <div>
-                  <Button type="button" variant="outline" onClick={handleDisconnect} disabled={mutation.isPending}>
-                    Disconnect
+                  <Button type="button" variant="outline" size="sm" onClick={handleDisconnect} disabled={mutation.isPending}>
+                    Disconnect mailbox
                   </Button>
                 </div>
               )}

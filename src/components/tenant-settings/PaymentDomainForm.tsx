@@ -3,40 +3,28 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardHeader, CardContent } from "@/components/ui/Card";
-import { FormField } from "@/components/ui/FormField";
-import { SingleSelect } from "@/components/ui/SingleSelect";
+import { OptionTile } from "@/components/ui/OptionTile";
+import { IntegrationFormActions } from "@/components/settings/integrations/IntegrationFormActions";
+import { useToast } from "@/context";
 import { updateTenantSettings } from "@/lib/api/tenantSettings";
-import type { TenantSettings } from "@/types/tenantSettings";
+import type { PaymentDomainMode, TenantSettings } from "@/types/tenantSettings";
 import { paymentDomainFormSchema, type PaymentDomainFormValues } from "@/lib/validation/tenantSettings";
 
-export const PAYMENT_DOMAIN_FORM_ID = "payment-domain-form";
+const PAYMENT_DOMAIN_FORM_ID = "payment-domain-form";
 
 function toFormState(settings: TenantSettings): PaymentDomainFormValues {
-  return {
-    payment_domain_mode: settings.payment_domain_mode ?? "default",
-  };
+  return { payment_domain_mode: settings.payment_domain_mode ?? "default" };
 }
 
-export function PaymentDomainForm({
-  settings,
-  onMutationStateChange,
-}: {
-  settings: TenantSettings;
-  onMutationStateChange?: (state: { isPending: boolean; isSuccess: boolean; error: string | null }) => void;
-}) {
+/** Which domain payment links use, as two choices with a link preview. */
+export function PaymentDomainForm({ settings }: { settings: TenantSettings }) {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
-  const {
-    control,
-    handleSubmit,
-    reset,
-    watch,
-  } = useForm<PaymentDomainFormValues>({
+  const { control, handleSubmit, reset, formState: { isDirty } } = useForm<PaymentDomainFormValues>({
     resolver: zodResolver(paymentDomainFormSchema),
     defaultValues: toFormState(settings),
   });
-
-  const paymentDomainMode = watch("payment_domain_mode");
 
   useEffect(() => {
     reset(toFormState(settings));
@@ -45,55 +33,43 @@ export function PaymentDomainForm({
   const mutation = useMutation({
     mutationFn: updateTenantSettings,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tenant-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["tenant-settings"] });
+      toast({ title: "Payment link domain saved", tone: "success" });
     },
+    onError: (err: Error) => toast({ title: "Couldn't save payment link domain", description: err.message, tone: "danger" }),
   });
 
-  useEffect(() => {
-    onMutationStateChange?.({
-      isPending: mutation.isPending,
-      isSuccess: mutation.isSuccess,
-      error: mutation.isError ? (mutation.error as Error)?.message || "Failed to save" : null,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mutation.isPending, mutation.isSuccess, mutation.isError]);
-
-  const onSubmit = (values: PaymentDomainFormValues) => mutation.mutate(values);
+  const choices: { value: PaymentDomainMode; label: string; preview: string }[] = [
+    { value: "default", label: "Platform domain", preview: settings.payment_link_preview.default },
+    { value: "vendor_slug", label: `Your store domain (${settings.slug})`, preview: settings.payment_link_preview.vendor_slug },
+  ];
 
   return (
-    <form id={PAYMENT_DOMAIN_FORM_ID} className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
+    <form id={PAYMENT_DOMAIN_FORM_ID} onSubmit={handleSubmit((values) => mutation.mutate(values))}>
+      <IntegrationFormActions formId={PAYMENT_DOMAIN_FORM_ID} dirty={isDirty} saving={mutation.isPending} onDiscard={() => reset()} />
       <Card>
-        <CardHeader
-          title="Payment page address"
-          description="Choose which domain hosts your payment, link, and subscription pages."
-        />
-        <CardContent className="space-y-4">
-          <div className="rounded-md border border-border bg-card/50 p-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-fg/50">Your customers will see links like</p>
-            <p className="mt-2 break-all font-mono text-sm text-fg">
-              {paymentDomainMode === "vendor_slug"
-                ? settings.payment_link_preview.vendor_slug
-                : settings.payment_link_preview.default}
-            </p>
-          </div>
-
-          <FormField label="Payment domain">
-            <Controller
-              control={control}
-              name="payment_domain_mode"
-              render={({ field }) => (
-                <SingleSelect
-                  options={[
-                    { value: "default", label: "Use default payment domain" },
-                    { value: "vendor_slug", label: `Use my store domain (${settings.slug})` },
-                  ]}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                />
-              )}
-            />
-          </FormField>
+        <CardHeader title="Payment page address" description="The domain shoppers see on payment, link and subscription pages." />
+        <CardContent>
+          <Controller
+            control={control}
+            name="payment_domain_mode"
+            render={({ field }) => (
+              <div role="radiogroup" aria-label="Payment domain" className="grid gap-3 sm:grid-cols-2">
+                {choices.map((choice) => (
+                  <OptionTile
+                    key={choice.value}
+                    selected={field.value === choice.value}
+                    onSelect={() => field.onChange(choice.value)}
+                    className="space-y-2 p-3 pr-8"
+                  >
+                    <span className="block text-sm font-semibold text-fg">{choice.label}</span>
+                    <span className="block text-2xs text-fg/55">Links look like</span>
+                    <span className="block break-all rounded-md bg-bg-2 px-2 py-1.5 font-mono text-xs text-fg/80">{choice.preview}</span>
+                  </OptionTile>
+                ))}
+              </div>
+            )}
+          />
         </CardContent>
       </Card>
     </form>

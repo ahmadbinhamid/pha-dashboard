@@ -3,19 +3,13 @@ import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardHeader, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
 import { SkeletonText } from "@/components/ui/Skeleton";
 import { ChannelAttentionNotice } from "@/components/channels/ChannelAttentionNotice";
 import { ChannelDisconnectButton } from "@/components/channels/ChannelDisconnectButton";
 import { CHANNEL_CONNECT_PLUGINS } from "@/components/channels/channelConnectRegistry";
 import { getChannels } from "@/lib/api/channels";
 import { formatRelativeTime } from "@/utils/formatRelativeTime";
-import {
-  CHANNEL_STATUS_DISPLAY,
-  CHANNEL_NEEDS_ATTENTION_LABEL,
-  CHANNEL_UNAVAILABLE_LABEL,
-  CHANNEL_COMING_SOON_LABEL,
-} from "@/config/channelConnect";
+import { CHANNEL_STATUS_DISPLAY } from "@/config/channelConnect";
 import { comingSoonText, isChannelComingSoon } from "@/lib/marketplace/channelRelease";
 import { PLATFORM_LABEL } from "@/config/marketplacePlatforms";
 import type { ChannelConnectOptions, ChannelConnectPlugin, ChannelStatusDisplay } from "@/types/channelConnect";
@@ -28,12 +22,12 @@ interface ChannelConnectCardProps {
 
 const NO_PLUGIN: Partial<ChannelConnectPlugin> = {};
 
-function badgeFor(channel: ChannelSummary | undefined, plugin: Partial<ChannelConnectPlugin>): ChannelStatusDisplay {
-  if (isChannelComingSoon(channel)) return { variant: "muted", label: CHANNEL_COMING_SOON_LABEL };
-  if (channel && !channel.available) return { variant: "muted", label: CHANNEL_UNAVAILABLE_LABEL };
-  const status = channel?.connection.status ?? "disconnected";
+// The page header shows the status; only a warning with a next step repeats.
+function statusWarning(channel: ChannelSummary | undefined, plugin: Partial<ChannelConnectPlugin>): ChannelStatusDisplay | null {
+  if (!channel || isChannelComingSoon(channel) || !channel.available || channel.connection.status_reason) return null;
+  const status = channel.connection.status;
   const display = plugin.statusOverrides?.[status] ?? CHANNEL_STATUS_DISPLAY[status];
-  return channel?.connection.status_reason ? { ...display, label: CHANNEL_NEEDS_ATTENTION_LABEL } : display;
+  return display.variant === "warn" || display.variant === "danger" ? display : null;
 }
 
 // Manifest-driven connect card; platform specifics come from the registry.
@@ -60,7 +54,7 @@ export function ChannelConnectCard({ platform }: ChannelConnectCardProps) {
   useEffect(() => {
     if (!callbackResult || callbackResult === plugin.inlineStepValue) return;
     for (const queryKey of [["channels"], ...(plugin.invalidateQueryKeys ?? [])]) {
-      queryClient.invalidateQueries({ queryKey: [...queryKey] });
+      void queryClient.invalidateQueries({ queryKey: [...queryKey] });
     }
     clearCallback();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -73,7 +67,7 @@ export function ChannelConnectCard({ platform }: ChannelConnectCardProps) {
   const connected = status === "connected";
   const unavailable = channel ? !channel.available : false;
   const lastSynced = connected ? formatRelativeTime(channel?.last_synced_at ?? null) : null;
-  const badge = badgeFor(channel, plugin);
+  const warning = statusWarning(channel, plugin);
 
   const connectMutation = useMutation({
     mutationFn: () => {
@@ -100,9 +94,8 @@ export function ChannelConnectCard({ platform }: ChannelConnectCardProps) {
     <div className="space-y-6">
       <Card>
         <CardHeader
-          title={`${name} integration`}
+          title="Connection"
           description={plugin.description ?? channel?.description}
-          right={<Badge variant={badge.variant}>{badge.label}</Badge>}
         />
         <CardContent>
           {isLoading ? (
@@ -119,6 +112,7 @@ export function ChannelConnectCard({ platform }: ChannelConnectCardProps) {
                 <InlineNotice variant="ok">{completedText}</InlineNotice>
               )}
 
+              {warning && <InlineNotice variant={warning.variant === "danger" ? "danger" : "warn"}>{warning.label}</InlineNotice>}
               {channel?.connection.status_reason ? (
                 <ChannelAttentionNotice channel={channel} />
               ) : (

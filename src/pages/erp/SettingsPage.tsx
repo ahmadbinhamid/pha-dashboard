@@ -1,4 +1,4 @@
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { StickyHeaderPage } from "@/components/layouts/StickyHeaderPage";
 import { SettingsNav } from "@/components/settings/SettingsNav";
@@ -20,12 +20,10 @@ import {
   type SettingsNavItem,
   type StoreSectionId,
 } from "@/config/settingsTabs";
-import type { IntegrationId } from "@/config/integrations";
 import { getTenantSettings } from "@/lib/api/tenantSettings";
 
 // Both nav levels live in the URL (/settings/:tab/:section): all linkable.
 export default function SettingsPage() {
-  const navigate = useNavigate();
   const { tab, section } = useParams<{ tab?: string; section?: string }>();
 
   const activeTab = findSettingsTab(tab) ?? findSettingsTab(DEFAULT_SETTINGS_TAB)!;
@@ -56,11 +54,7 @@ export default function SettingsPage() {
           ) : activeTab.id === "store" ? (
             <StoreSettingsTab sectionId={storeSection} settings={settings} loading={isLoading} />
           ) : activeTab.id === "integrations" ? (
-            <IntegrationsTab
-              providerId={section as IntegrationId | undefined}
-              onSelectProvider={(id) => navigate(id ? `/settings/integrations/${id}` : "/settings/integrations")}
-              settings={settings}
-            />
+            <IntegrationsTab providerId={section} settings={settings} />
           ) : activeTab.id === "users" ? (
             <UsersTab />
           ) : activeTab.id === "roles" ? (

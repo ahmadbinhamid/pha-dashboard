@@ -6,6 +6,8 @@ import { Card, CardHeader, CardContent } from "@/components/ui/Card";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
 import { SingleSelect } from "@/components/ui/SingleSelect";
+import { IntegrationFormActions } from "@/components/settings/integrations/IntegrationFormActions";
+import { useToast } from "@/context";
 import { updateEbaySettings, getBusinessPolicies } from "@/lib/api/ebay";
 import type { EbaySettings } from "@/types/ebaySettings";
 import { ebaySettingsFormSchema, type EbaySettingsFormValues } from "@/lib/validation/ebaySettingsForm";
@@ -32,18 +34,13 @@ function toFormState(settings: EbaySettings): EbaySettingsFormValues {
   };
 }
 
-export const EBAY_SETTINGS_FORM_ID = "ebay-settings-form";
+const EBAY_SETTINGS_FORM_ID = "ebay-settings-form";
 
-export function EbaySettingsForm({
-  settings,
-  onMutationStateChange,
-}: {
-  settings: EbaySettings;
-  onMutationStateChange?: (state: { isPending: boolean; isSuccess: boolean; error: string | null }) => void;
-}) {
+export function EbaySettingsForm({ settings }: { settings: EbaySettings }) {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
-  const { register, control, handleSubmit, reset } = useForm<EbaySettingsFormValues>({
+  const { register, control, handleSubmit, reset, formState: { isDirty } } = useForm<EbaySettingsFormValues>({
     resolver: zodResolver(ebaySettingsFormSchema),
     defaultValues: toFormState(settings),
   });
@@ -63,18 +60,11 @@ export function EbaySettingsForm({
   const mutation = useMutation({
     mutationFn: updateEbaySettings,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["ebay-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["ebay-settings"] });
+      toast({ title: "eBay settings saved", tone: "success" });
     },
+    onError: (err: Error) => toast({ title: "Couldn't save eBay settings", description: err.message, tone: "danger" }),
   });
-
-  useEffect(() => {
-    onMutationStateChange?.({
-      isPending: mutation.isPending,
-      isSuccess: mutation.isSuccess,
-      error: mutation.isError ? (mutation.error as Error)?.message || "Failed to save" : null,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mutation.isPending, mutation.isSuccess, mutation.isError]);
 
   const onSubmit = (values: EbaySettingsFormValues) => mutation.mutate(values);
 
@@ -103,8 +93,9 @@ export function EbaySettingsForm({
 
   return (
     <Card>
+      <IntegrationFormActions formId={EBAY_SETTINGS_FORM_ID} dirty={isDirty} saving={mutation.isPending} onDiscard={() => reset()} />
       <CardHeader
-        title="eBay settings"
+        title="Listing defaults"
         description="Marketplace, warehouse address, and default business policies for eBay listings."
       />
       <CardContent>

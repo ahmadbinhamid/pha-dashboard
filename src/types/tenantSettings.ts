@@ -117,9 +117,3 @@ export interface UpdateSmtpCredentialsPayload {
   from_email?: string;
 }
 
-// Save state a settings form reports up to the page header.
-export interface SettingsMutationState {
-  isPending: boolean;
-  isSuccess: boolean;
-  error: string | null;
-}
