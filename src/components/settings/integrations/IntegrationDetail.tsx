@@ -49,7 +49,7 @@ export function IntegrationDetail({ integration, state, settings }: IntegrationD
     <div className="space-y-6">
       <IntegrationDetailHeader integration={integration} state={state} logoUrl={settings?.logo_url} />
       {needs ? (
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_15rem]">
+        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_15rem]">
           <div className="min-w-0">{body}</div>
           <div className="order-first xl:order-last">
             <IntegrationSetupGuide needs={needs} />

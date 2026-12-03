@@ -49,7 +49,7 @@ export function CampaignTemplatePickerModal({ open, onOpenChange, onPick }: Camp
         <div className="max-h-[65vh] space-y-5 overflow-y-auto">
           <section className="space-y-2">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-fg/50">Starters</h3>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <CampaignTemplateTile
                 icon={FilePlus2}
                 title="Blank"
@@ -65,7 +65,7 @@ export function CampaignTemplatePickerModal({ open, onOpenChange, onPick }: Camp
           <section className="space-y-2">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-fg/50">Your templates</h3>
             {saved.length ? (
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {saved.map((t) => (
                   <div key={t._id} className="relative">
                     <CampaignTemplateTile

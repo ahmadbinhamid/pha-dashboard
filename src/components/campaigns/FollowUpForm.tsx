@@ -88,7 +88,7 @@ export function FollowUpForm({ followUp, canEdit, saving, onSubmit, onCancel }: 
                 description="Counted from when the order is marked shipped or completed. Couriers take a few days, so shipped orders wait longer."
               />
               <CardContent className="space-y-5">
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <FormField label="Days after shipping" hint="Courier orders" error={errors.shipped_delay_days?.message}>
                     <Input type="number" min={FOLLOW_UP_DAYS.min} max={FOLLOW_UP_DAYS.max} {...register("shipped_delay_days", { valueAsNumber: true })} />
                   </FormField>
@@ -158,7 +158,7 @@ export function FollowUpForm({ followUp, canEdit, saving, onSubmit, onCancel }: 
                   )}
                 />
                 {v.ask_for_rating ? (
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField label="Email me when someone rates" hint="So you can contact unhappy customers quickly">
                       <Controller
                         control={control}

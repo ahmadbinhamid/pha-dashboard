@@ -16,6 +16,7 @@ import { DEFAULT_PAGE_SIZE, SEARCH_DEBOUNCE_MS } from "@/config/pagination";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { pluralize } from "@/utils/format";
 import { FEEDBACK_QUERY_KEY, getFeedback, getFeedbackStats } from "@/lib/api/followups";
+import { MetricGrid } from "@/components/dashboard/MetricGrid";
 
 const ALL = "all";
 
@@ -44,7 +45,7 @@ export function FeedbackPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <MetricGrid>
         <MetricCard
           size="sm"
           label="Average rating"
@@ -82,7 +83,7 @@ export function FeedbackPanel() {
           icon={<TrendingUp className="h-4 w-4" />}
           loading={statsLoading}
         />
-      </div>
+      </MetricGrid>
 
       <Card>
         <div className="flex flex-col gap-2 border-b border-border px-5 py-4 sm:flex-row sm:items-center">

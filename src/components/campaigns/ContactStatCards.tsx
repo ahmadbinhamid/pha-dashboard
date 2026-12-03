@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Globe, MailCheck, MailX, Users } from "lucide-react";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { CONTACTS_QUERY_KEY, getContactStats } from "@/lib/api/campaigns";
+import { MetricGrid } from "@/components/dashboard/MetricGrid";
 
 // Headline contact counts; refreshes with any contacts invalidation.
 export function ContactStatCards() {
@@ -10,7 +11,7 @@ export function ContactStatCards() {
   const value = (n: number | undefined) => (stats ? (n ?? 0) : "—");
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <MetricGrid>
       <MetricCard size="sm" label="Contacts" value={value(stats?.total)} icon={<Users className="h-4 w-4" />} loading={isLoading} />
       <MetricCard
         size="sm"
@@ -37,6 +38,6 @@ export function ContactStatCards() {
         icon={<Globe className="h-4 w-4" />}
         loading={isLoading}
       />
-    </div>
+    </MetricGrid>
   );
 }

@@ -39,9 +39,9 @@ export function ReportsMetricCard({
   const sparklineData = sparkline.map((v) => ({ v }));
 
   return (
-    <Card className="group relative flex min-w-0 flex-col gap-3 overflow-hidden p-4 transition-all duration-200 hover:shadow-md">
+    <Card className="group relative flex min-w-0 flex-col gap-3 overflow-hidden p-3.5 transition-all sm:p-4 duration-200 hover:shadow-md">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <span
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors duration-200 group-hover:bg-[var(--tone)] group-hover:text-white"
             style={
@@ -54,7 +54,7 @@ export function ReportsMetricCard({
           >
             {icon}
           </span>
-          <span className="text-xs font-medium text-fg/55">{label}</span>
+          <span className="min-w-0 text-xs font-medium text-fg/55">{label}</span>
         </div>
       </div>
 
@@ -62,7 +62,7 @@ export function ReportsMetricCard({
         <Skeleton className="h-7 w-24" />
       ) : (
         <div>
-          <div className="text-xl font-bold tracking-tight text-fg tabular-nums">{value}</div>
+          <div className="truncate text-lg font-bold tracking-tight text-fg tabular-nums sm:text-xl">{value}</div>
           {changePct !== null ? (
             <div className={cn("mt-1 flex items-center gap-1 text-2xs font-semibold", isUp ? "text-ok" : "text-danger")}>
               {isUp ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}

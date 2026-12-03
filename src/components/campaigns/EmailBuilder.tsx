@@ -112,7 +112,7 @@ export function EmailBuilder({ value: design, onChange, disabled, subject, prehe
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragLabel(null)}>
-      <div className="grid items-start gap-4 xl:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
         <Card className="p-3 xl:sticky xl:top-4 xl:col-span-2">
           <EmailBuilderPalette disabled={disabled || full} onAdd={(type) => insertBlock(type)} />
         </Card>

@@ -81,7 +81,7 @@ export function DiscountForm({ discount, initialValues, categories, canEdit, sav
   );
 
   return (
-    <form id={FORM_ID} onSubmit={handleSubmit(onSubmit)} className="grid items-start gap-6 lg:grid-cols-3">
+    <form id={FORM_ID} onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
       {canEdit ? (
         <PageHeaderActions>
           <FormSaveActions
@@ -155,7 +155,7 @@ export function DiscountForm({ discount, initialValues, categories, canEdit, sav
             render={({ field }) => <SegmentedControl options={ORDER_RULE_OPTIONS} value={field.value} onChange={field.onChange} ariaLabel="Which orders" />}
           />
           {values.order_rule === "custom" ? (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField label="From order #" hint="Blank = their first order" error={errors.order_min?.message}>
                 <Input type="number" min={1} max={MAX_ORDER_NUMBER} step={1} {...register("order_min", { setValueAs: nullableNumber })} placeholder="1" />
               </FormField>
@@ -234,7 +234,7 @@ export function DiscountForm({ discount, initialValues, categories, canEdit, sav
         </Disclosure>
 
         <Disclosure title="Schedule" summary={discountSchedule(values)} defaultOpen={!!(values.starts_at || values.ends_at)}>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField label="Starts">{dateField("starts_at")}</FormField>
             <FormField label="Ends" error={errors.ends_at?.message}>
               {dateField("ends_at")}

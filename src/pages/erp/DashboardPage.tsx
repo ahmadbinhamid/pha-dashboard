@@ -23,6 +23,7 @@ import { PAGE_REFETCH_MS } from "@/config/refresh";
 import { formatDateRangeLabel, getPresetRange } from "@/utils/dateRange";
 import type { DateRangeValue } from "@/utils/dateRange";
 import { Boxes, AlertTriangle, Clock, Radio } from "lucide-react";
+import { MetricGrid } from "@/components/dashboard/MetricGrid";
 
 // Polls faster than PAGE_REFETCH_MS: lag here reads as "nothing is happening".
 const ACTIVITY_REFETCH_MS = 30_000;
@@ -89,7 +90,7 @@ export default function DashboardPage() {
         <RefreshControl queryKeys={[["dashboard"]]} />
       </PageHeader>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <MetricGrid>
         <MetricCard
           label="Total Inventory Value"
           value={stats ? formatCurrency(stats.totalInventoryValue) : "—"}
@@ -142,7 +143,7 @@ export default function DashboardPage() {
           loading={statsLoading}
           onClick={() => navigate("/channel-sync")}
         />
-      </div>
+      </MetricGrid>
 
       <RevenueTrendChart
         points={volumePoints}

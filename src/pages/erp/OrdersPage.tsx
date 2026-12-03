@@ -25,6 +25,8 @@ import { DELIVERY_METHODS, DELIVERY_METHOD_LABEL } from "@/config/deliveryMethod
 import { formatCurrencyFromCents, formatInvoiceNumber } from "@/utils/format";
 import type { Order, OrderFulfillmentStatus, OrderPaymentStatus, OrderChannel, OrderDeliveryMethod } from "@/types/orders";
 import { Search, ShoppingCart, Banknote, Clock, CreditCard } from "lucide-react";
+import { MetricGrid } from "@/components/dashboard/MetricGrid";
+import { FilterGroup } from "@/components/shared/FilterGroup";
 
 // Order lifecycle, independent of payment status.
 const STATUS_FILTERS: { label: string; value: OrderFulfillmentStatus | "" }[] = [
@@ -206,7 +208,7 @@ export default function OrdersPage() {
     <div className="space-y-6">
       <PageHeader title="Orders" />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <MetricGrid>
         <MetricCard
           size="sm"
           label="Total Orders"
@@ -240,13 +242,13 @@ export default function OrdersPage() {
           icon={<Banknote className="h-4 w-4" />}
           loading={statsLoading}
         />
-      </div>
+      </MetricGrid>
 
       <Card className="overflow-hidden">
         {/* Filter bar */}
         <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-1 flex-wrap items-center gap-2">
-            <div className="relative min-w-48 flex-1 sm:max-w-xs">
+            <div className="relative w-full sm:min-w-48 sm:max-w-xs sm:flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg/40" />
               <Input
                 placeholder="Search order #, name, email…"
@@ -256,10 +258,12 @@ export default function OrdersPage() {
                 size="sm"
               />
             </div>
-            <SingleSelect size="sm" options={CHANNEL_FILTERS} value={channel} onChange={setChannel} />
-            <SingleSelect size="sm" options={STATUS_FILTERS} value={fulfillmentStatus} onChange={setFulfillmentStatus} />
-            <SingleSelect size="sm" options={PAYMENT_STATUS_FILTERS} value={paymentStatus} onChange={setPaymentStatus} />
-            <SingleSelect size="sm" options={MODE_FILTERS} value={deliveryMethod} onChange={setDeliveryMethod} />
+            <FilterGroup className="max-sm:w-full">
+              <SingleSelect size="sm" options={CHANNEL_FILTERS} value={channel} onChange={setChannel} />
+              <SingleSelect size="sm" options={STATUS_FILTERS} value={fulfillmentStatus} onChange={setFulfillmentStatus} />
+              <SingleSelect size="sm" options={PAYMENT_STATUS_FILTERS} value={paymentStatus} onChange={setPaymentStatus} />
+              <SingleSelect size="sm" options={MODE_FILTERS} value={deliveryMethod} onChange={setDeliveryMethod} />
+            </FilterGroup>
             {isFetching && !isLoading && <span className="text-xs text-fg/40">Updating…</span>}
           </div>
 

@@ -41,6 +41,7 @@ import { GOOGLE_LISTING_FORM_INITIAL } from "@/types/marketplace";
 import { Plus, Package, Trash2, AlertTriangle, Info } from "lucide-react";
 import { Can } from "@/components/auth/Can";
 import { PERMISSIONS } from "@/config/permissions";
+import { FilterGroup } from "@/components/shared/FilterGroup";
 
 const STATUS_FILTERS = [
   { label: "All Status", value: "" },
@@ -240,7 +241,7 @@ export function ProductsTab({ channels }: { channels: ChannelSummary[] }) {
     mutationFn: (id: string) => deleteProduct(id),
     onSuccess: () => {
       toast({ title: "Product deleted", tone: "success" });
-      queryClient.invalidateQueries({ queryKey: ["products"] });
+      void queryClient.invalidateQueries({ queryKey: ["products"] });
       setDeleteTarget(null);
     },
     onError: (err: Error) => {
@@ -257,7 +258,7 @@ export function ProductsTab({ channels }: { channels: ChannelSummary[] }) {
     },
     onSuccess: (_data, { published }) => {
       toast({ title: published ? "Product published" : "Product hidden", tone: "success" });
-      queryClient.invalidateQueries({ queryKey: ["products"] });
+      void queryClient.invalidateQueries({ queryKey: ["products"] });
     },
     onError: (err: Error) => toast({ title: "Update failed", description: err.message, tone: "danger" }),
   });
@@ -267,7 +268,7 @@ export function ProductsTab({ channels }: { channels: ChannelSummary[] }) {
     mutationFn: (productId: string) => createGoogleListing(productId, null, GOOGLE_LISTING_FORM_INITIAL),
     onSuccess: () => {
       toast({ title: "Queued for Google Shopping sync", tone: "success" });
-      queryClient.invalidateQueries({ queryKey: ["listings"] });
+      void queryClient.invalidateQueries({ queryKey: ["listings"] });
     },
     onError: (err: Error) => toast({ title: err.message, tone: "danger" }),
   });
@@ -305,16 +306,18 @@ export function ProductsTab({ channels }: { channels: ChannelSummary[] }) {
             {isFetching && !isLoading && (
               <span className="text-xs text-fg/40">Updating…</span>
             )}
-            <SingleSelect size="sm" options={STATUS_FILTERS} value={status} onChange={setStatus} />
-            <SingleSelect size="sm" options={STOCK_FILTERS} value={stock} onChange={setStock} />
-            <MultiSelect
-              options={categoryOptions}
-              value={selectedCategories}
-              onChange={setCategories}
-              placeholder="All categories"
-              searchPlaceholder="Search categories…"
-              className="w-48"
-            />
+            <FilterGroup className="max-sm:w-full">
+              <SingleSelect size="sm" options={STATUS_FILTERS} value={status} onChange={setStatus} />
+              <SingleSelect size="sm" options={STOCK_FILTERS} value={stock} onChange={setStock} />
+              <MultiSelect
+                options={categoryOptions}
+                value={selectedCategories}
+                onChange={setCategories}
+                placeholder="All categories"
+                searchPlaceholder="Search categories…"
+                className="sm:w-48"
+              />
+            </FilterGroup>
             {view === "list" && (
               <ManageColumns columns={PRODUCT_COLUMNS} visibility={visibility} onToggle={toggleColumn} />
             )}

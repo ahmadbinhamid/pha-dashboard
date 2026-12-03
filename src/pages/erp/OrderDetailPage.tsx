@@ -60,7 +60,7 @@ function OrderDetailSkeleton() {
         </div>
         <Skeleton className="h-9 w-32" />
       </div>
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <div className="rounded-xs border border-border bg-card p-5 space-y-4">
             <Skeleton className="h-4 w-24" />
@@ -230,7 +230,7 @@ export default function OrderDetailPage() {
           </div>
         )}
 
-        <div className="grid gap-5 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           {/* min-w-0 lets the items table scroll instead of widening the grid. */}
           <div className="min-w-0 space-y-5 lg:col-span-2">
             <Card>
@@ -320,7 +320,7 @@ export default function OrderDetailPage() {
                   )
                 }
               />
-              <CardContent className="grid gap-5 sm:grid-cols-2">
+              <CardContent className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div>
                   <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg/45">Customer</div>
                   <div className="text-sm text-fg">{order.customer.name}</div>

@@ -61,13 +61,13 @@ export function HeroCarouselSettingsCard({ settings, canEdit, onDraftChange }: H
       <form id={FORM_ID} className="space-y-4" onSubmit={handleSubmit((v) => mutation.mutate(v))}>
         <fieldset disabled={!canEdit} className="min-w-0 space-y-4">
           <FieldDensityProvider density="compact">
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {toggle("autoplay", "Autoplay")}
               {toggle("show_arrows", "Arrows")}
               {toggle("show_dots", "Progress dots")}
             </div>
           </FieldDensityProvider>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField label="Time per slide">
               <Controller
                 control={control}

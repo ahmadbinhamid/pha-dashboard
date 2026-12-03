@@ -98,7 +98,7 @@ export function SignupPopupPanel({ popup, canEdit }: SignupPopupPanelProps) {
                 <FormField label="Message" error={errors.body?.message}>
                   <Textarea {...register("body")} maxLength={300} size="sm" placeholder="Join our newsletter for deals and new arrivals." />
                 </FormField>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <FormField label="Button text" error={errors.button_label?.message}>
                     <Input {...register("button_label")} maxLength={30} />
                   </FormField>
@@ -140,7 +140,7 @@ export function SignupPopupPanel({ popup, canEdit }: SignupPopupPanelProps) {
               </FormSubsection>
 
               <FormSubsection title="Where & when">
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <FormField label="Open after (seconds)" error={errors.delay_seconds?.message}>
                     <Input
                       type="number"
@@ -167,7 +167,7 @@ export function SignupPopupPanel({ popup, canEdit }: SignupPopupPanelProps) {
                     )}
                   />
                 </FormField>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <FormField label="Starts">{dateField("starts_at", "Straight away", "00:00")}</FormField>
                   <FormField label="Ends" error={errors.ends_at?.message}>
                     {dateField("ends_at", "No end date", "23:59")}

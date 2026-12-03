@@ -67,7 +67,7 @@ export function AddCustomProductModal({ open, onOpenChange }: AddCustomProductMo
             <FormField label="Price" required error={errors.price?.message}>
               <Input {...register("price")} type="number" min={0} step="0.01" placeholder="0.00" />
             </FormField>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField label="Shipping (per unit)" error={errors.shipping?.message}>
                 <Input {...register("shipping")} type="number" min={0} step="0.01" placeholder="0.00" />
               </FormField>
@@ -75,7 +75,7 @@ export function AddCustomProductModal({ open, onOpenChange }: AddCustomProductMo
                 <Input {...register("discount")} type="number" min={0} step="0.01" placeholder="0.00" />
               </FormField>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField label="Condition" hint="Optional, shown on the invoice">
                 <Controller
                   control={control}

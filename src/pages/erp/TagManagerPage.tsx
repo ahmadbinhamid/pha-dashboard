@@ -80,7 +80,7 @@ export default function TagManagerPage() {
         description="Queue, print and track shelf tags for your whole inventory."
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard icon={Tags} label="Tags to print">
           {pendingTags}
         </StatCard>
@@ -95,7 +95,7 @@ export default function TagManagerPage() {
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="flex-wrap">
+        <TabsList>
           <TabsTrigger value="products">
             Product tags
             {pendingTags > 0 && (
@@ -112,7 +112,7 @@ export default function TagManagerPage() {
         </TabsList>
 
         <TabsContent value="products">
-          <div className="grid items-start gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
             <div className="lg:col-span-2">
               <TagQueuePanel
                 items={queue}

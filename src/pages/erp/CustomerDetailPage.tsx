@@ -68,7 +68,7 @@ export default function CustomerDetailPage() {
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* min-w-0: the table's own min-w would widen the page on mobile. */}
         <div className="min-w-0 space-y-5 lg:col-span-2">
           <Card className="overflow-hidden">

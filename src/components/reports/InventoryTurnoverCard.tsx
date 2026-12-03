@@ -21,18 +21,18 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { DashboardSectionLabel } from "@/components/dashboard/DashboardSectionLabel";
 import { DashboardStatTile } from "@/components/dashboard/DashboardStatTile";
 import type { StatTileTone } from "@/components/dashboard/DashboardStatTile";
-import { cn } from "@/utils/cn";
 import { downloadPdf } from "@/utils/pdf";
 import { formatCurrencyFromCents } from "@/utils/format";
 import { CATEGORICAL_COLOR_VARS as CATEGORY_COLOR_VARS } from "@/config/categoricalColors";
 import type { InventoryTurnoverResponse } from "@/types/reports";
+import { SegmentedControl, type SegmentedOption } from "@/components/ui/SegmentedControl";
 
 type ViewMode = "rate" | "dsi" | "categories";
 
-const VIEW_TABS: { key: ViewMode; label: string }[] = [
-  { key: "rate", label: "Turnover Rate (x)" },
-  { key: "dsi", label: "Days of Supply (DSI)" },
-  { key: "categories", label: "Category Comparison" },
+const VIEW_TABS: SegmentedOption<ViewMode>[] = [
+  { value: "rate", label: "Turnover rate" },
+  { value: "dsi", label: "Days of supply" },
+  { value: "categories", label: "By category" },
 ];
 
 function formatDayLabel(dateStr: string) {
@@ -161,21 +161,7 @@ export function InventoryTurnoverCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex shrink-0 rounded-md border border-border bg-bg-2/40 p-0.5 text-xs">
-            {VIEW_TABS.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setViewMode(tab.key)}
-                className={cn(
-                  "rounded-sm px-2.5 py-1.5 font-semibold transition-colors",
-                  viewMode === tab.key ? "bg-card text-fg shadow-sm" : "text-fg/50 hover:text-fg",
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl size="sm" ariaLabel="Turnover view" options={VIEW_TABS} value={viewMode} onChange={setViewMode} />
 
           {viewMode === "categories" && categoryNames.length > 0 && (
             <SingleSelect

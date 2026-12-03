@@ -34,7 +34,7 @@ export function SegmentedControl<T extends string>({
       role="radiogroup"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-lg bg-bg-2 p-0.5 ring-1 ring-inset ring-border",
+        "no-scrollbar inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-bg-2 p-0.5 ring-1 ring-inset ring-border",
         fullWidth && "flex w-full",
         className,
       )}
@@ -52,7 +52,7 @@ export function SegmentedControl<T extends string>({
             disabled={disabled}
             onClick={() => onChange(option)}
             className={cn(
-              "flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors",
+              "flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors",
               "outline-none! focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
               size === "sm" ? "h-7 text-xs" : "h-8 text-compact",
               iconOnly ? (size === "sm" ? "w-7" : "w-8") : "px-2.5",

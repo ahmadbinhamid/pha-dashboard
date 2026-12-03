@@ -40,7 +40,7 @@ export function PromotionTickerCard({ preview, canEdit }: PromotionTickerCardPro
           <p className="text-center text-sm text-fg/55">The preview appears once a live discount is picked and the promotion is on.</p>
         )}
       </div>
-      <CardContent className="grid gap-6 lg:grid-cols-2">
+      <CardContent className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="space-y-4">
           <FormField
             label="Text"
@@ -75,7 +75,7 @@ export function PromotionTickerCard({ preview, canEdit }: PromotionTickerCardPro
             />
           </FormField>
           {theme === "custom" ? (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {colorField("ticker_bg_color", "Background")}
               {colorField("ticker_text_color", "Text")}
             </div>

@@ -119,7 +119,7 @@ export function EbayCategoryInput({ label, value, onChange, required, error, ini
                       type="button"
                       variant="ghost"
                       onClick={() => handleSelect(s)}
-                      className="h-auto w-full flex-col items-start gap-0 rounded-none px-3 py-2 text-left font-normal"
+                      className="h-auto w-full flex-col items-start gap-0 whitespace-normal rounded-none px-3 py-2 text-left font-normal"
                     >
                       <span className="text-sm font-medium text-fg">{s.categoryName}</span>
                       <span className="text-xs text-fg/50">{s.breadcrumb} · ID: {s.categoryId}</span>

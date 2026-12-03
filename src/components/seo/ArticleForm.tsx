@@ -67,7 +67,7 @@ export function ArticleForm({ article, canEdit, canPublish, saving, onSubmit, on
 
   return (
     <form id={FORM_ID} onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div className="grid items-start gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         <fieldset disabled={!canEdit} className="min-w-0 space-y-4 lg:col-span-2">
           <Card>
             <CardContent className="space-y-5 pt-5">

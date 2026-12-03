@@ -102,7 +102,7 @@ export function AnnouncementPanel({ announcement, canEdit, onDraftChange }: Anno
                     placeholder="Free Express Delivery on orders over $150 · Same-Day Melbourne Dispatch before 2PM!"
                   />
                 </FormField>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <FormField label="Link" hint="A /path or a full URL. Leave blank for no link" error={errors.link_url?.message}>
                     <Input {...register("link_url")} placeholder="/shipping" />
                   </FormField>
@@ -135,7 +135,7 @@ export function AnnouncementPanel({ announcement, canEdit, onDraftChange }: Anno
                   )}
                 />
                 {draft.theme === "custom" ? (
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {colorField("bg_color", "Background")}
                     {colorField("text_color", "Text")}
                   </div>
@@ -150,7 +150,7 @@ export function AnnouncementPanel({ announcement, canEdit, onDraftChange }: Anno
                     render={({ field }) => <SegmentedControl options={BANNER_PLACEMENT_OPTIONS} value={field.value} onChange={field.onChange} ariaLabel="Show on" />}
                   />
                 </FormField>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <FormField label="Starts">{dateField("starts_at", "Straight away", "00:00")}</FormField>
                   <FormField label="Ends" error={errors.ends_at?.message}>
                     {dateField("ends_at", "No end date", "23:59")}

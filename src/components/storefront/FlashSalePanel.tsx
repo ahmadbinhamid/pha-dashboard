@@ -110,7 +110,7 @@ export function FlashSalePanel({ sale, featuredDiscount, categories, canEdit, on
         >
           {/* Fieldsets default to min-content, the ticker would widen the page. */}
           <fieldset disabled={!canEdit} className="min-w-0 space-y-4">
-            <div className="grid items-start gap-4 *:min-w-0 xl:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-4 *:min-w-0 xl:grid-cols-2">
               <PromotionDiscountCard
                 discounts={discounts}
                 selected={selected}

@@ -21,7 +21,7 @@ const timezoneOptions = (current: string) =>
 /** Repeat cadence, day, time and zone for a recurring newsletter. */
 export function CampaignRecurrenceFields({ control, register, errors, frequency, disabled }: CampaignRecurrenceFieldsProps) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <FormField label="Repeats">
         <Controller
           control={control}

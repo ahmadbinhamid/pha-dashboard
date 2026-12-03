@@ -5,7 +5,7 @@ import { formatCurrencyFromCents } from "@/utils/format";
 
 export function DiscountUsageStats({ usage }: { usage: DiscountUsage }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <StatCard icon={ShoppingCart} label="Orders">
         {usage.orders_count}
       </StatCard>

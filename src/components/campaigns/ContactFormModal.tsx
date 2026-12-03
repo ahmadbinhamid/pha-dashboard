@@ -67,7 +67,7 @@ export function ContactFormModal({ open, onOpenChange, contact }: ContactFormMod
               <Input type="email" {...register("email")} placeholder="name@example.com" autoFocus />
             </FormField>
           ) : null}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField label="First name" error={errors.first_name?.message}>
               <Input {...register("first_name")} />
             </FormField>

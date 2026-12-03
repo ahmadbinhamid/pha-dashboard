@@ -81,7 +81,7 @@ export function CategoryMappingRow({ category, parentName, platforms, row, saved
   }
 
   return (
-    <div className="grid gap-3 py-3 lg:grid-cols-(--mapping-cols) lg:items-start lg:gap-4">
+    <div className="grid grid-cols-1 gap-3 py-3 lg:grid-cols-(--mapping-cols) lg:items-start lg:gap-4">
       <div className="flex min-w-0 items-center gap-2.5 lg:min-h-10">
         <span aria-hidden="true" title={PROGRESS[progress].label} className={cn("h-2 w-2 shrink-0 rounded-full", PROGRESS[progress].dot)} />
         <div className="min-w-0">

@@ -85,7 +85,7 @@ export function CampaignForm({ campaign, canEdit, saving, onSubmit, onCancel, on
         </TabsList>
 
         <TabsContent value="details" forceMount className="pt-4 data-[state=inactive]:hidden">
-          <div className="grid items-start gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
             <fieldset disabled={!canEdit} className="min-w-0 space-y-4 lg:col-span-2">
               <CampaignEditorSection step="details" number={1} title="Name and type" description="The name is only for your team." done={done.details}>
                 <FormField label="Campaign name" required error={errors.name?.message}>

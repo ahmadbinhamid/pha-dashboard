@@ -11,7 +11,7 @@ export function CustomerDetailSkeleton() {
         </div>
         <Skeleton className="h-9 w-32" />
       </div>
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <div className="rounded-xs border border-border bg-card p-5 space-y-4">
             <Skeleton className="h-4 w-24" />

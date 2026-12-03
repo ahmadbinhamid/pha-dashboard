@@ -38,7 +38,7 @@ function orderToForm(order: OrderDetail): EditOrderDetailsFormValues {
   };
 }
 
-// Edits the order's own customer/address snapshot, never the linked Customer profile — same separation the backend keeps (order.service.js#updateOrderCustomerDetails).
+// Edits the order's customer snapshot, never the linked Customer profile.
 export function EditOrderDetailsModal({ order, open, onOpenChange }: EditOrderDetailsModalProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -60,7 +60,7 @@ export function EditOrderDetailsModal({ order, open, onOpenChange }: EditOrderDe
 
   const useDifferentBilling = watch("useDifferentBilling");
 
-  // Re-sync only when the modal opens, not on every order change — a background refetch mid-edit shouldn't clobber in-progress input.
+  // Re-sync on open only, so a background refetch can't clobber typing.
   useEffect(() => {
     if (open) reset(orderToForm(order));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -83,8 +83,8 @@ export function EditOrderDetailsModal({ order, open, onOpenChange }: EditOrderDe
       }),
     onSuccess: () => {
       toast({ title: "Order updated", tone: "success" });
-      queryClient.invalidateQueries({ queryKey: ["order", order._id] });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      void queryClient.invalidateQueries({ queryKey: ["order", order._id] });
+      void queryClient.invalidateQueries({ queryKey: ["orders"] });
       onOpenChange(false);
     },
     onError: (err: Error) => {
@@ -110,7 +110,7 @@ export function EditOrderDetailsModal({ order, open, onOpenChange }: EditOrderDe
             <FormField label="Name" required error={errors.name?.message}>
               <Input {...register("name")} placeholder="Customer name" />
             </FormField>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField label="Email" error={errors.email?.message}>
                 <Input type="email" {...register("email")} placeholder="name@example.com" />
               </FormField>

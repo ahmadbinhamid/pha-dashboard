@@ -31,6 +31,7 @@ import { downloadPdf } from "@/utils/pdf";
 import { formatCurrencyFromCents } from "@/utils/format";
 import { formatDateRangeLabel, getPresetRange } from "@/utils/dateRange";
 import type { DateRangeValue } from "@/utils/dateRange";
+import { MetricGrid } from "@/components/dashboard/MetricGrid";
 
 const DEFAULT_RANGE_DAYS = 7;
 export default function ReportsPage() {
@@ -141,7 +142,7 @@ export default function ReportsPage() {
         <RefreshControl queryKeys={[["reports"], ["dashboard", "stats"]]} />
       </PageHeader>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <MetricGrid columns={5}>
         <ReportsMetricCard
           label="Total Revenue"
           value={summary ? formatCurrencyFromCents(summary.revenueCents) : "—"}
@@ -192,7 +193,7 @@ export default function ReportsPage() {
               : undefined
           }
         />
-      </div>
+      </MetricGrid>
 
       <InventoryTurnoverCard turnover={turnover} loading={turnoverLoading} error={turnoverFailed} />
 

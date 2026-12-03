@@ -69,7 +69,7 @@ export function TagStyleEditor({ style, sample }: TagStyleEditorProps) {
   });
 
   return (
-    <div className="grid gap-6 lg:grid-cols-5">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
       <Card className="lg:col-span-3">
         <CardHeader
           title="Tag style"
@@ -90,7 +90,7 @@ export function TagStyleEditor({ style, sample }: TagStyleEditorProps) {
         <CardContent className="space-y-6">
           <section className="space-y-3">
             <p className="text-2xs font-semibold uppercase tracking-wider text-fg/55">Layout</p>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <FormField label="Label size (W × H)">
                 <SingleSelect options={TAG_SIZE_OPTIONS} value={draft.size} onChange={(v) => set("size", v as TagStyle["size"])} />
               </FormField>

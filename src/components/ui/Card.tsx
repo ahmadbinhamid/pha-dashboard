@@ -9,7 +9,7 @@ export function Card({
   children: React.ReactNode;
 }) {
   return (
-    // A real border, not `ring-1 ring-inset`: an inset ring paints beneath descendants, so a full-bleed child painted over it (card edges vanishing alongside a table header). A border sits outside the padding box.
+    // A border, not an inset ring: full-bleed children painted over the ring.
     <div className={cn("rounded-2xl border border-border bg-card shadow-card", className)} {...rest}>
       {children}
     </div>
@@ -28,14 +28,14 @@ export function CardHeader({
   right?: React.ReactNode;
 }) {
   return (
-    // Always a row, even on mobile: `right` is usually a small action that reads naturally next to the title; dropping to its own line looked broken. Title keeps min-w-0 so it wraps/truncates instead of pushing `right` off-screen.
+    // Wraps: a wide action drops below the title instead of squeezing it.
     <div
       className={cn(
-        "flex flex-row items-start justify-between gap-3 border-b border-border px-4 py-4 sm:gap-4 sm:px-5",
+        "flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-4 sm:gap-4 sm:px-5",
         className,
       )}
     >
-      <div className="min-w-0">
+      <div className="min-w-48 flex-1">
         <div className="text-sm font-semibold">{title}</div>
         {description ? <div className="mt-1 text-xs text-fg/65">{description}</div> : null}
       </div>

@@ -6,12 +6,12 @@ import { Switch } from "@/components/ui/Switch";
 import { CopyField } from "@/components/ui/CopyField";
 import { TableRow, TableCell } from "@/components/ui/Table";
 import { useToast } from "@/context";
-import { deleteDomain, setDefaultDomain, verifyDomain } from "@/lib/api/domains";
+import { setDefaultDomain, verifyDomain } from "@/lib/api/domains";
 import { DOMAIN_STATUS_CONFIG } from "@/config/domainStatus";
 import type { Domain } from "@/types/domain";
 import { RefreshCw, Trash2 } from "lucide-react";
 
-// TXT verification host = this fixed prefix + hostname (server/src/services/domain.service.js#getVerificationRecordName); kept in sync manually, no shared FE/BE package.
+// TXT host prefix; must match domain.service.js#getVerificationRecordName.
 const VERIFICATION_SUBDOMAIN = "_pha-verify";
 
 export function DomainRow({ domain, onRequestDelete }: { domain: Domain; onRequestDelete: (domain: Domain) => void }) {
@@ -34,7 +34,7 @@ export function DomainRow({ domain, onRequestDelete }: { domain: Domain; onReque
           tone: "warning",
         });
       }
-      invalidate();
+      void invalidate();
     },
     onError: (err: Error) => toast({ title: "Verification failed", description: err.message, tone: "danger" }),
   });
@@ -43,7 +43,7 @@ export function DomainRow({ domain, onRequestDelete }: { domain: Domain; onReque
     mutationFn: () => setDefaultDomain(domain._id),
     onSuccess: () => {
       toast({ title: "Default domain updated", tone: "success" });
-      invalidate();
+      void invalidate();
     },
     onError: (err: Error) => toast({ title: "Couldn't set as default", description: err.message, tone: "danger" }),
   });
@@ -99,7 +99,7 @@ export function DomainRow({ domain, onRequestDelete }: { domain: Domain; onReque
                 Add this TXT record at your DNS provider, then check again — it can take a few minutes (sometimes
                 longer) to propagate.
               </p>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-fg/45">Host</div>
                   <CopyField value={`${VERIFICATION_SUBDOMAIN}.${domain.hostname}`} />

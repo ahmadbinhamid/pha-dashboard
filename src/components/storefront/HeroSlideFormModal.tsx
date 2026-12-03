@@ -92,7 +92,7 @@ export function HeroSlideFormModal({ open, onOpenChange, slide, saving, onSubmit
                 )}
               />
               {errors.image_url ? <p className="text-xs text-danger">{errors.image_url.message}</p> : null}
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField label="Phone photo" hint="Optional portrait crop for phones" error={errors.mobile_image_url?.message}>
                   <div className="flex gap-2">
                     <Input {...register("mobile_image_url")} placeholder="https://…" />
@@ -126,7 +126,7 @@ export function HeroSlideFormModal({ open, onOpenChange, slide, saving, onSubmit
             </FormSubsection>
 
             <FormSubsection title="Buttons" divided>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField label="Main button" error={errors.cta_label?.message}>
                   <Input {...register("cta_label")} placeholder="Shop now" />
                 </FormField>
@@ -143,7 +143,7 @@ export function HeroSlideFormModal({ open, onOpenChange, slide, saving, onSubmit
             </FormSubsection>
 
             <FormSubsection title="Layout" divided>
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 {segmented("align", HERO_ALIGN_OPTIONS, "Horizontal")}
                 {segmented("vertical", HERO_VERTICAL_OPTIONS, "Vertical")}
                 {segmented("text_tone", HERO_TEXT_TONE_OPTIONS, "Text colour")}
@@ -160,7 +160,7 @@ export function HeroSlideFormModal({ open, onOpenChange, slide, saving, onSubmit
             </FormSubsection>
 
             <FormSubsection title="Schedule" divided>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField label="Show from">{dateField("starts_at", "Straight away", "00:00")}</FormField>
                 <FormField label="Hide after" error={errors.ends_at?.message}>
                   {dateField("ends_at", "Never", "23:59")}

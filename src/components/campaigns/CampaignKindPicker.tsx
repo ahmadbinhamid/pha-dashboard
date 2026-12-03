@@ -11,7 +11,7 @@ interface CampaignKindPickerProps {
 /** One-off vs recurring, as two described tiles rather than bare labels. */
 export function CampaignKindPicker({ value, onChange, disabled }: CampaignKindPickerProps) {
   return (
-    <div role="radiogroup" aria-label="Campaign type" className="grid gap-3 sm:grid-cols-2">
+    <div role="radiogroup" aria-label="Campaign type" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {CAMPAIGN_KIND_OPTIONS.map((o) => (
         <OptionTile
           key={o.value}

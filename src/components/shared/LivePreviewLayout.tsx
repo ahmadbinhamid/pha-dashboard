@@ -29,7 +29,7 @@ export function LivePreviewLayout({ preview, placement, off = false, children }:
   }
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-5">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-5">
       {/* Preview leads on phones, where a column after the form goes unseen. */}
       <div className="min-w-0 lg:col-span-3">{children}</div>
       <Card className="order-first lg:order-last lg:sticky lg:top-below-header lg:col-span-2">

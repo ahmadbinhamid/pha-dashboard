@@ -5,8 +5,7 @@ import { cn } from "@/utils/cn";
 
 export type MetricCardTone = "accent" | "danger" | "warn" | "ok";
 
-// Tailwind can't resolve a template-literal class like `bg-${tone}/10` at build time, so each tone's full class string is spelled out here.
-// `bar` is a two-stop gradient; only `danger` shifts hue (to `warn`, both real semantic tokens) — the other three just fade the same token toward transparent.
+// Full class strings: Tailwind can't see template-literal ones like bg-${tone}.
 const TONE_STYLES: Record<
   MetricCardTone,
   { icon: string; iconHover: string; bar: string; ring: string; caption: string }
@@ -43,12 +42,12 @@ const TONE_STYLES: Record<
 
 export type MetricCardSize = "sm" | "md";
 
-// Two densities: "md" for the Dashboard's hero row, "sm" for pages (Activity Log) where numbers are context, not the point.
+// md: hero rows (Dashboard); sm: where numbers are context (Activity Log).
 const SIZE_STYLES: Record<MetricCardSize, { card: string; icon: string; value: string; gap: string; footer: string }> = {
   md: {
-    card: "p-4 sm:p-5",
-    icon: "h-9 w-9",
-    value: "text-2xl sm:text-3xl",
+    card: "p-3.5 sm:p-5",
+    icon: "h-8 w-8 sm:h-9 sm:w-9",
+    value: "text-lg sm:text-2xl lg:text-3xl",
     gap: "mt-3",
     footer: "mt-3 pt-2.5",
   },
@@ -81,7 +80,7 @@ export function MetricCard({
 }: {
   label: string;
   value: React.ReactNode;
-  /** Small colored pill next to the value — e.g. a trend or a status word. */
+  /** Small pill beside the value, e.g. a trend or status word. */
   badge?: React.ReactNode;
   subLabel?: React.ReactNode;
   icon: React.ReactNode;
@@ -126,7 +125,7 @@ export function MetricCard({
         aria-hidden="true"
       />
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-fg/55 transition-colors group-hover:text-fg/70">{label}</span>
+        <span className="min-w-0 text-xs font-medium text-fg/55 transition-colors group-hover:text-fg/70">{label}</span>
         <span
           className={cn(
             "flex shrink-0 items-center justify-center rounded-full transition-all duration-300",
@@ -142,7 +141,7 @@ export function MetricCard({
       {loading ? (
         <Skeleton className={cn("h-7 w-20", sizeStyles.gap)} />
       ) : (
-        // flex-wrap + min-w-0: without these, a long value + badge got hard-clipped by overflow-hidden instead of wrapping (seen live with an extreme "+2094..." badge).
+        // Wraps rather than clipping a long value plus badge.
         <div className={cn("flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1", sizeStyles.gap)}>
           <span className={cn("min-w-0 truncate font-bold tracking-tight text-fg tabular-nums", sizeStyles.value)}>
             {value}

@@ -47,7 +47,7 @@ export function PromotionStyleCard({ discount, canEdit }: PromotionStyleCardProp
   );
   const customColors = (part: Part) =>
     v[`${part}_theme` as const] === "custom" ? (
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {(["bg", "text"] as const).map((kind) => {
           const name = `${part}_${kind}_color` as const;
           return (
@@ -62,7 +62,7 @@ export function PromotionStyleCard({ discount, canEdit }: PromotionStyleCardProp
   return (
     <Card>
       <CardHeader title="Sale card & badge colours" description="Match the promotion to your brand. Previews use the picked discount." />
-      <CardContent className="grid gap-6 lg:grid-cols-2">
+      <CardContent className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <FormSubsection title="Sale card on product pages">
           <SaleCardPreview theme={v.card_theme} bgColor={v.card_bg_color} textColor={v.card_text_color} headline={headline} code={discount?.code ?? null} />
           {themeField("card", "Card colours")}

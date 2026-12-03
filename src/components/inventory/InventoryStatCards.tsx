@@ -3,6 +3,7 @@ import { Boxes, Package, PackageX, TriangleAlert } from "lucide-react";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { INVENTORY_STATS_QUERY_KEY, getInventoryStats } from "@/lib/api/inventory";
 import { pluralize } from "@/utils/format";
+import { MetricGrid } from "@/components/dashboard/MetricGrid";
 
 // Headline stock counts; refreshes with any ["inventory"] invalidation.
 export function InventoryStatCards() {
@@ -12,7 +13,7 @@ export function InventoryStatCards() {
   const hasOut = !!stats && stats.outOfStockCount > 0;
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <MetricGrid>
       <MetricCard
         size="sm"
         label="Tracked Items"
@@ -47,6 +48,6 @@ export function InventoryStatCards() {
         tone={hasOut ? "danger" : "ok"}
         loading={isLoading}
       />
-    </div>
+    </MetricGrid>
   );
 }

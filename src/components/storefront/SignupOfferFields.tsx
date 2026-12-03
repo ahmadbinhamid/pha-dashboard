@@ -54,7 +54,7 @@ export function SignupOfferFields({ control, register, errors, offer, saved, can
               <SegmentedControl options={DISCOUNT_TYPE_OPTIONS} value={field.value} onChange={field.onChange} ariaLabel="Discount type" fullWidth />
             )}
           />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {offer.discount_type !== "free_shipping" ? (
               <FormField
                 label={offer.discount_type === "percent" ? "Percent off" : "Dollars off the order"}

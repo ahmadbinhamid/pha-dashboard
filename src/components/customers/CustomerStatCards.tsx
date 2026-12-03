@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CreditCard, UserCheck, UserPlus, Users } from "lucide-react";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { CUSTOMER_STATS_QUERY_KEY, getCustomerStats } from "@/lib/api/customers";
+import { MetricGrid } from "@/components/dashboard/MetricGrid";
 
 // Headline customer counts; refreshes with any ["customers"] invalidation.
 export function CustomerStatCards() {
@@ -10,7 +11,7 @@ export function CustomerStatCards() {
   const hasUnpaid = !!stats && stats.withUnpaidInvoices > 0;
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <MetricGrid>
       <MetricCard
         size="sm"
         label="Total Customers"
@@ -42,6 +43,6 @@ export function CustomerStatCards() {
         icon={<UserPlus className="h-4 w-4" />}
         loading={isLoading}
       />
-    </div>
+    </MetricGrid>
   );
 }

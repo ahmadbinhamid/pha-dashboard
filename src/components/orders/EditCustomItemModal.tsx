@@ -59,7 +59,7 @@ export function EditCustomItemModal({ open, onOpenChange, orderId, version, item
             <FormField label="Title" required error={errors.name?.message}>
               <Input {...register("name")} autoFocus />
             </FormField>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField label="Condition">
                 <Controller
                   control={control}

@@ -5,6 +5,7 @@ import { LISTING_FAILURES_STATUS, LISTING_STATUS_FILTER_ALL, type ListingStatusF
 import { channelListingTotals } from "@/lib/marketplace/channelListingSummary";
 import { pluralize } from "@/utils/format";
 import type { ChannelSummary } from "@/types/channel";
+import { MetricGrid } from "@/components/dashboard/MetricGrid";
 
 interface ChannelSyncStatCardsProps {
   channels: ChannelSummary[];
@@ -27,7 +28,7 @@ export function ChannelSyncStatCards({ channels, loading }: ChannelSyncStatCards
     );
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <MetricGrid>
       <MetricCard
         size="sm"
         label="Total Listings"
@@ -66,6 +67,6 @@ export function ChannelSyncStatCards({ channels, loading }: ChannelSyncStatCards
         loading={loading}
         onClick={() => showStatus(LISTING_FAILURES_STATUS)}
       />
-    </div>
+    </MetricGrid>
   );
 }

@@ -173,7 +173,7 @@ export const CustomerDeliveryStep = forwardRef<StepHandle, CustomerDeliveryStepP
       <Card>
         <CardHeader title="Fulfilment" />
         <CardContent className="space-y-5">
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <FulfilmentOption
               icon={Store}
               label="Pickup"

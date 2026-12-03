@@ -6,7 +6,7 @@ type Template = (typeof DISCOUNT_TEMPLATES)[number];
 /** Empty-state starter cards, same templates as the "New discount" menu. */
 export function DiscountTemplateGrid({ onPick }: { onPick: (template: Template) => void }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {DISCOUNT_TEMPLATES.map((t) => (
         <OptionTile key={t.id} selected={false} showCheck={false} onSelect={() => onPick(t)} className="p-4">
           <t.icon className="h-5 w-5 text-accent" />

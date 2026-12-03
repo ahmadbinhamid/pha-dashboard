@@ -26,6 +26,7 @@ import { useToast } from "@/context";
 import type { ChannelSummary } from "@/types/channel";
 import type { AnyMarketplaceListing, ListingSyncStatus } from "@/types/marketplace";
 import { Search, CheckCircle2, RefreshCw } from "lucide-react";
+import { FilterGroup } from "@/components/shared/FilterGroup";
 
 const STATUS_FILTERS = [
   { label: "All statuses", value: "" },
@@ -155,13 +156,15 @@ export function ChannelSyncTable({ channels }: { channels: ChannelSummary[] }) {
                 {retryMutation.isPending ? "Retrying…" : `Retry selected${selectedListings.length ? ` (${selectedListings.length})` : ""}`}
               </Button>
             </Can>
-            <SingleSelect size="sm" options={platformFilters} value={platform} onChange={(v) => updateParams({ platform: v || null })} />
-            <SingleSelect
-              size="sm"
-              options={STATUS_FILTERS}
-              value={syncStatus}
-              onChange={(v) => updateParams({ status: v === LISTING_FAILURES_STATUS ? null : v || LISTING_STATUS_FILTER_ALL })}
-            />
+            <FilterGroup className="max-sm:w-full">
+              <SingleSelect size="sm" options={platformFilters} value={platform} onChange={(v) => updateParams({ platform: v || null })} />
+              <SingleSelect
+                size="sm"
+                options={STATUS_FILTERS}
+                value={syncStatus}
+                onChange={(v) => updateParams({ status: v === LISTING_FAILURES_STATUS ? null : v || LISTING_STATUS_FILTER_ALL })}
+              />
+            </FilterGroup>
           </div>
         </div>
 

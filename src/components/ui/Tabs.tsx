@@ -4,13 +4,14 @@ import { cn } from "@/utils/cn";
 
 const Tabs = TabsPrimitive.Root;
 
+// Scrolls sideways on narrow screens rather than wrapping labels.
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.List
     ref={ref}
-    className={cn("flex items-center gap-1 border-b border-border", className)}
+    className={cn("no-scrollbar relative flex items-center gap-1 overflow-x-auto border-b border-border", className)}
     {...props}
   />
 ));
@@ -23,7 +24,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "relative -mb-px flex items-center gap-2 border-b-2 border-transparent px-1 py-2.5 text-sm font-medium text-fg/55 transition-colors",
+      "relative flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-1 py-2.5 text-sm font-medium text-fg/55 transition-colors",
       "hover:text-fg/80",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
       "data-[state=active]:border-primary data-[state=active]:text-fg",

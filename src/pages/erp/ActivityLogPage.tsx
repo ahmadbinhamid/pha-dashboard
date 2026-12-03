@@ -14,6 +14,7 @@ import { listActivityLog, getActivityAnalytics } from "@/lib/api/dashboard";
 import { DEFAULT_PAGE_SIZE } from "@/config/pagination";
 import type { DateRangeValue } from "@/utils/dateRange";
 import type { ActivityEventType } from "@/types/dashboard";
+import { MetricGrid } from "@/components/dashboard/MetricGrid";
 
 const TYPE_FILTERS: { label: string; value: ActivityEventType | "" }[] = [
   { label: "All Activity", value: "" },
@@ -127,7 +128,7 @@ export default function ActivityLogPage() {
         description="Every order and inventory change across your store, newest first"
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <MetricGrid columns={3}>
         <MetricCard
           label="Total Events"
           value={analytics?.totalEvents ?? 0}
@@ -150,19 +151,19 @@ export default function ActivityLogPage() {
           size="sm"
           loading={analyticsLoading}
         />
-      </div>
+      </MetricGrid>
 
       <Card>
-        <div className="flex flex-col gap-3 border-b border-border px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-3 border-b border-border px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Input
               type="search"
               placeholder="Search order #, customer, product…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-9 w-64 sm:w-80 lg:w-96"
+              className="h-9 w-full sm:w-80 lg:w-96"
             />
-            <SingleSelect size="sm" options={TYPE_FILTERS} value={type} onChange={(v) => updateFilter("type", v)} />
+            <SingleSelect size="sm" options={TYPE_FILTERS} value={type} onChange={(v) => updateFilter("type", v)} className="max-sm:w-full" />
           </div>
 
           {/* Date range opposite text filters; fetch hint rides with it */}
