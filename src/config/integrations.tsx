@@ -110,6 +110,7 @@ export const INTEGRATION_STATUS_BADGE: Record<IntegrationStatus, { label: string
   connected: { label: "Connected", variant: "ok" },
   default: { label: "Using default", variant: "muted" },
   incomplete: { label: "Incomplete", variant: "warn" },
+  not_started: { label: "Not started", variant: "muted" },
   not_connected: { label: "Not connected", variant: "muted" },
   error: { label: CHANNEL_NEEDS_ATTENTION_LABEL, variant: "danger" },
   unavailable: { label: CHANNEL_UNAVAILABLE_LABEL, variant: "muted" },

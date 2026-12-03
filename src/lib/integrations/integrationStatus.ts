@@ -1,3 +1,4 @@
+import { requiredPlatformKeys, rowProgress, toMappingDraft } from "@/lib/categoryMappings/mappingDraft";
 import { isChannelComingSoon } from "@/lib/marketplace/channelRelease";
 import { formatRelativeTime } from "@/utils/formatRelativeTime";
 import type { CategoryMappingOverview } from "@/types/categoryMapping";
@@ -21,17 +22,16 @@ export function channelState(channel: ChannelSummary | undefined, loaded: boolea
   return { status: "connected", note: synced ? `Synced ${synced}` : undefined };
 }
 
-// Meta falls back to Google's mapping, so only platforms without one count.
 export function categoryMappingState(overview: CategoryMappingOverview | undefined): IntegrationState {
   if (!overview) return LOADING;
   const total = overview.categories.length;
   if (!total) return { status: "not_connected", note: "No product categories yet" };
-  const required = overview.platforms.filter((p) => !p.fallback_platform).map((p) => p.key);
-  const mappedKeys = new Set(overview.mappings.map((m) => `${m.product_category_id}:${m.platform}`));
-  const mapped = overview.categories.filter((c) => required.every((p) => mappedKeys.has(`${c._id}:${p}`))).length;
+  const required = requiredPlatformKeys(overview);
+  const draft = toMappingDraft(overview);
+  const mapped = overview.categories.filter((c) => rowProgress(draft[c._id], required) === "mapped").length;
   const note = `${mapped} of ${total} categories mapped`;
   if (mapped === total) return { status: "connected", note };
-  return { status: mapped ? "incomplete" : "not_connected", note };
+  return { status: mapped ? "incomplete" : "not_started", note };
 }
 
 export function stripeState(settings: TenantSettings | undefined): IntegrationState {

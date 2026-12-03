@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { FormField } from "@/components/ui/FormField";
+import { cn } from "@/utils/cn";
 import { getCategorySuggestions } from "@/lib/api/ebay";
 import type { CategorySuggestion } from "@/types/ebay";
 
@@ -11,10 +12,14 @@ interface Props {
   onChange: (id: string, name?: string) => void;
   required?: boolean;
   error?: string;
+  // Saved category's name, shown in the search box until edited.
+  initialName?: string | null;
+  // In a table whose column header already names the field.
+  hideLabel?: boolean;
 }
 
-export function EbayCategoryInput({ label, value, onChange, required, error }: Props) {
-  const [query, setQuery] = useState("");
+export function EbayCategoryInput({ label, value, onChange, required, error, initialName, hideLabel = false }: Props) {
+  const [query, setQuery] = useState(initialName ?? "");
   const [suggestions, setSuggestions] = useState<CategorySuggestion[]>([]);
   const [selectedName, setSelectedName] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -23,7 +28,6 @@ export function EbayCategoryInput({ label, value, onChange, required, error }: P
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown on outside click
   useEffect(() => {
     function handle(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -81,13 +85,14 @@ export function EbayCategoryInput({ label, value, onChange, required, error }: P
 
   return (
     <div ref={containerRef} className="space-y-1.5">
-      <FormField label={label} required={required} error={error}>
+      <FormField label={hideLabel ? undefined : label} required={required} error={error}>
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative min-w-0 flex-1">
             <Input
               value={query}
               onChange={(e) => handleQueryChange(e.target.value)}
-              placeholder={sandboxMode ? "Sandbox mode — enter the ID instead" : "Search eBay categories…"}
+              placeholder={sandboxMode ? "Sandbox: use the ID" : hideLabel ? "Search eBay…" : "Search eBay categories…"}
+              aria-label={hideLabel ? label : undefined}
               disabled={sandboxMode}
               className={selectedName ? "pr-16" : ""}
             />
@@ -129,9 +134,9 @@ export function EbayCategoryInput({ label, value, onChange, required, error }: P
           <Input
             value={value}
             onChange={(e) => { onChange(e.target.value); setSelectedName(null); }}
-            placeholder="Category ID"
+            placeholder={hideLabel ? "ID" : "Category ID"}
             aria-label="eBay category ID"
-            className="tabular-nums sm:w-36"
+            className={cn("tabular-nums", hideLabel ? "sm:w-24" : "sm:w-36")}
           />
         </div>
       </FormField>

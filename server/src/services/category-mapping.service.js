@@ -4,7 +4,7 @@
 const CategoryMapping = require("../models/CategoryMapping");
 const Product = require("../models/Product");
 const registry = require("./marketplace/registry");
-const { listCategoryOptions, getCategoryById } = require("./category.service");
+const { listCategoryOptions, getCategoryById, findUnknownCategoryIds } = require("./category.service");
 const {
   GOOGLE_AUTO_PARTS_CATEGORIES,
   GOOGLE_DEFAULT_PARTS_CATEGORY_ID,
@@ -84,6 +84,25 @@ async function deleteMapping(tenantId, productCategoryId, platform) {
   return deletedCount > 0;
 }
 
+// A null external_category_id clears that mapping.
+function toBulkOp(tenantId, { product_category_id, platform, external_category_id, external_category_name = null }) {
+  const filter = { tenant_id: tenantId, product_category_id, platform };
+  if (!external_category_id) return { deleteOne: { filter } };
+  return {
+    updateOne: { filter, update: { $set: { external_category_id, external_category_name } }, upsert: true },
+  };
+}
+
+/** Saves many mappings in one write; all-or-nothing on validation. */
+async function saveMappings(tenantId, changes) {
+  for (const platform of new Set(changes.map((c) => c.platform))) assertMappablePlatform(platform);
+  const categoryIds = [...new Set(changes.map((c) => String(c.product_category_id)))];
+  if ((await findUnknownCategoryIds(categoryIds, tenantId)).length) throw httpError("Category not found", 404);
+
+  if (changes.length) await CategoryMapping.bulkWrite(changes.map((c) => toBulkOp(tenantId, c)), { ordered: false });
+  return CategoryMapping.find({ tenant_id: tenantId, product_category_id: { $in: categoryIds } }).lean();
+}
+
 // One query for a whole batch's category ids.
 async function findMappingsByCategory(tenantId, platform, categoryIds) {
   if (!categoryIds.length) return new Map();
@@ -153,6 +172,7 @@ module.exports = {
   getMappingOverview,
   upsertMapping,
   deleteMapping,
+  saveMappings,
   resolveMappedCategories,
   resolvePlatformCategories,
   resolveEffectiveCategoryId,

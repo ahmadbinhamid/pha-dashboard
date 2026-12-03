@@ -17,6 +17,7 @@ const CTA: Record<IntegrationStatus, string | null> = {
   connected: "Manage",
   default: "Change",
   incomplete: "Finish setup",
+  not_started: "Start mapping",
   not_connected: "Set up",
   error: "Fix it",
   unavailable: "See what's needed",

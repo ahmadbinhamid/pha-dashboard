@@ -94,6 +94,30 @@ test("category mappings are tenant-scoped and upsert in place", async () => {
   assert.deepEqual(await service.getMappedCategoriesForProduct(b.tenantId, a.product._id), null);
 });
 
+test("saveMappings: upserts and clears in one call, tenant-checked", async () => {
+  const a = await fixture();
+  const b = await fixture();
+  await service.upsertMapping(a.tenantId, a.pads._id, "google", { external_category_id: "5" });
+
+  const saved = await service.saveMappings(a.tenantId, [
+    { product_category_id: a.discs._id, platform: "ebay", external_category_id: "33", external_category_name: "Discs" },
+    { product_category_id: a.discs._id, platform: "google", external_category_id: "7" },
+    { product_category_id: a.pads._id, platform: "google", external_category_id: null },
+  ]);
+  const keys = saved.map((m) => `${m.platform}:${m.external_category_id}`).sort();
+  assert.deepEqual(keys, ["ebay:33", "google:7"], "pads' google mapping is cleared");
+
+  await assert.rejects(
+    () => service.saveMappings(b.tenantId, [{ product_category_id: a.discs._id, platform: "ebay", external_category_id: "1" }]),
+    (err) => err.status === 404,
+    "a tenant cannot bulk-map another tenant's category",
+  );
+  await assert.rejects(
+    () => service.saveMappings(a.tenantId, [{ product_category_id: a.discs._id, platform: "nope", external_category_id: "1" }]),
+    (err) => err.status === 404,
+  );
+});
+
 test("eBay push validation accepts a mapped category in place of a listing one", async () => {
   const { tenantId, discs, product } = await fixture();
   const listing = { ebay_category_id: null, photo_overrides: [] };

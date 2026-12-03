@@ -3,7 +3,7 @@
 const categoryMappingService = require("../services/category-mapping.service");
 const { success, notFound, systemfailure } = require("../utils/http/response");
 
-// Service 404s (unknown category/platform) pass through; everything else is a 500.
+// Service 404s (unknown category/platform) pass through; the rest are 500s.
 function handleError(res, err) {
   if (err.status === 404) return notFound(res, err.message);
   return systemfailure(res, err);
@@ -22,6 +22,15 @@ exports.upsertMapping = async (req, res) => {
     const { categoryId, platform } = req.params;
     const mapping = await categoryMappingService.upsertMapping(req.tenantId, categoryId, platform, req.body);
     return success(res, mapping, "Category mapping saved");
+  } catch (err) {
+    return handleError(res, err);
+  }
+};
+
+exports.saveMappings = async (req, res) => {
+  try {
+    const mappings = await categoryMappingService.saveMappings(req.tenantId, req.body.changes);
+    return success(res, mappings, "Category mappings saved");
   } catch (err) {
     return handleError(res, err);
   }

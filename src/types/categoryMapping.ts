@@ -49,3 +49,14 @@ export interface MappedCategory {
 
 // Per-platform default for one product (null when unmapped).
 export type ProductMappedCategories = Record<string, MappedCategory | null>;
+
+// Settings-page edit state: category id -> platform key -> chosen category.
+export type CategoryMappingDraft = Record<string, Record<string, { id: string; name: string | null }>>;
+
+// One row of a bulk save; a null id clears that mapping.
+export interface CategoryMappingChange {
+  product_category_id: string;
+  platform: string;
+  external_category_id: string | null;
+  external_category_name: string | null;
+}

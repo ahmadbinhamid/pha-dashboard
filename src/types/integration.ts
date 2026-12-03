@@ -4,6 +4,7 @@ export type IntegrationStatus =
   | "connected"
   | "default"
   | "incomplete"
+  | "not_started"
   | "not_connected"
   | "error"
   | "unavailable"

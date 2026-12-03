@@ -18,7 +18,7 @@ const SelectTrigger = React.forwardRef<
       "placeholder:text-fg/45 text-fg transition-shadow duration-150",
       "outline-none! focus-visible:border-accent focus-visible:shadow-(--shadow-input-focus)",
       "disabled:cursor-not-allowed disabled:opacity-50",
-      "[&>span]:line-clamp-1",
+      "text-left [&>span]:line-clamp-1",
       className,
     )}
     {...props}
