@@ -3,6 +3,7 @@
 
 require("dotenv").config({ path: require("path").resolve(__dirname, "../.env") });
 const mongoose = require("mongoose");
+const config = require("../src/config");
 const { USER_ROLE, USER_STATUS } = require("../src/constants/user.constants");
 const { SYSTEM_ROLE } = require("../src/constants/access.constants");
 const { seedSystemRoles } = require("../src/services/role.service");
@@ -31,9 +32,7 @@ const CATEGORIES = [
 ];
 
 /** Creates the superadmin, or reactivates one left inactive. */
-async function ensureSuperAdmin(tenantId) {
-  const email = process.env.SUPERADMIN_EMAIL || "superadmin@xyz.com";
-  const password = process.env.SUPERADMIN_PASSWORD || "dewdrops123";
+async function ensureSuperAdmin(tenantId, { email, password }) {
   const user = await findUserByEmail(email, tenantId);
   if (!user) {
     console.log(`SuperAdmin created: ${email}`);
@@ -60,6 +59,17 @@ async function ensureSuperAdmin(tenantId) {
 }
 
 // `names` maps the seed key (e.g. a category slug) back to its display name.
+const MIN_PASSWORD_LENGTH = 8;
+
+// No fallback login: a default in source is a known credential.
+function readAdminCredentials() {
+  const email = process.env.SUPERADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.SUPERADMIN_PASSWORD;
+  if (!email || !password) throw new Error("Set SUPERADMIN_EMAIL and SUPERADMIN_PASSWORD in server/.env first.");
+  if (password.length < MIN_PASSWORD_LENGTH) throw new Error(`SUPERADMIN_PASSWORD needs ${MIN_PASSWORD_LENGTH}+ characters.`);
+  return { email, password };
+}
+
 function logSeeded(label, { created, existing }, names = {}) {
   for (const key of created) console.log(`${label} created: ${names[key] ?? key}`);
   for (const key of existing) console.log(`${label} already exists: ${names[key] ?? key}`);
@@ -68,13 +78,14 @@ function logSeeded(label, { created, existing }, names = {}) {
 // NOTE: the IIFE never rejects; failures exit via the catch below.
 void (async () => {
   try {
-    await mongoose.connect(process.env.MONGO_URI);
+    const credentials = readAdminCredentials();
+    await mongoose.connect(config.mongoUri);
     await syncUserIndexes();
 
     const { tenant, created } = await ensureTenant(DEFAULT_TENANT);
     console.log(`Tenant ${created ? "created" : "already exists"}: ${tenant.name}`);
 
-    const user = await ensureSuperAdmin(tenant._id);
+    const user = await ensureSuperAdmin(tenant._id, credentials);
     // Membership, not User.tenant_id, grants dashboard access.
     const roles = await seedSystemRoles(tenant._id);
     await addMember({ tenantId: tenant._id, userId: user._id, roleId: roles[SYSTEM_ROLE.ADMIN]._id });
@@ -84,7 +95,7 @@ void (async () => {
     const categoryNames = Object.fromEntries(CATEGORIES.map((c) => [c.slug, c.name]));
     logSeeded("Category", await ensureCategories(tenant._id, CATEGORIES), categoryNames);
   } catch (err) {
-    console.error("Seed failed:", err);
+    console.error(`Seed failed: ${err.message}`);
     process.exit(1);
   } finally {
     await mongoose.disconnect();
