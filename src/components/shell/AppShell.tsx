@@ -5,12 +5,23 @@ import { Sidebar } from "@/components/shell/Sidebar";
 import { Topbar } from "@/components/shell/Topbar";
 import { MobileSidebar } from "@/components/shell/MobileSidebar";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { isSidebarAutoCollapsed } from "@/config/nav";
+import { usePathname } from "@/hooks/usePathname";
 
 const SIDEBAR_COLLAPSED_KEY = "pha-erp-sidebar-collapsed";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const autoCollapse = isSidebarAutoCollapsed(usePathname());
+  // Expanded by hand on an auto-collapse page; not saved as the preference.
+  const [peek, setPeek] = useState(false);
+  const [prevAutoCollapse, setPrevAutoCollapse] = useState(autoCollapse);
+  if (prevAutoCollapse !== autoCollapse) {
+    setPrevAutoCollapse(autoCollapse);
+    setPeek(false);
+  }
+  const collapsed = autoCollapse ? !peek : sidebarCollapsed;
 
   useEffect(() => {
     try {
@@ -19,7 +30,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     } catch { /* ignore */ }
   }, []);
 
-  const toggleSidebar = useMemo(
+  const togglePreference = useMemo(
     () => () => {
       setSidebarCollapsed((prev) => {
         const next = !prev;
@@ -30,34 +41,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const toggleSidebar = autoCollapse ? () => setPeek((p) => !p) : togglePreference;
+
   const close = useMemo(() => () => setMobileOpen(false), []);
 
   return (
-    // print:block here and below: a flex/grid container never fragments across printed pages in Chrome/Firefox, so switching to block layout for print is what lets a multi-page invoice (InvoicePrintView.tsx) print in full.
+    // Block layout for print: flex never splits across pages, cutting invoices.
     <div className="flex h-dvh w-full overflow-hidden bg-bg print:block print:h-auto print:overflow-visible">
       <div className="pointer-events-none absolute inset-0 noise" aria-hidden="true" />
 
-      {/* Sidebar — fixed, never scrolls */}
       <aside
         className={cn(
           "hidden h-dvh shrink-0 transition-[width] duration-200 ease-out lg:block print:hidden",
-          sidebarCollapsed ? "w-18" : "w-65",
+          collapsed ? "w-18" : "w-65",
         )}
       >
-        <Sidebar collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebar} />
+        <Sidebar collapsed={collapsed} onToggleCollapse={toggleSidebar} />
       </aside>
 
       <div className="print:hidden">
         <MobileSidebar open={mobileOpen} onClose={close} />
       </div>
 
-      {/* Outer column: not overflow-y-auto, so the toggle button (-translate-x-1/2 onto the sidebar border) is never clipped. Only the inner content div scrolls. */}
+      {/* Not a scroller, so the toggle overhanging the sidebar isn't clipped. */}
       <div className="relative flex h-dvh min-w-0 flex-1 flex-col print:block print:h-auto">
-        {/* Toggle button — lives here so overflow-y-auto can't clip it */}
         <button
           type="button"
           onClick={toggleSidebar}
-          aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           className={cn(
             "absolute left-0 top-5 z-30 hidden -translate-x-1/2 lg:flex print:hidden",
             "h-6 w-6 items-center justify-center",
@@ -65,7 +76,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             "text-fg/40 transition hover:bg-bg-2 hover:text-fg",
           )}
         >
-          {sidebarCollapsed
+          {collapsed
             ? <PanelLeftOpen className="h-3.5 w-3.5" />
             : <PanelLeftClose className="h-3.5 w-3.5" />
           }
@@ -75,7 +86,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Topbar onOpenMobile={() => setMobileOpen(true)} />
         </div>
 
-        {/* Inner scroll container — only this scrolls */}
         <div className="min-h-0 flex-1 overflow-y-auto print:h-auto print:overflow-visible">
           <main
             className={cn(
@@ -84,7 +94,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               "print:px-0 print:py-0",
             )}
           >
-            {/* max-w caps content width on ultra-wide monitors so grids/charts don't spread out with huge gaps; mx-auto centers the capped column. */}
+            {/* Capped so grids and charts don't sprawl on ultra-wide screens. */}
             <div className="mx-auto w-full min-w-0 max-w-[1600px]">{children}</div>
           </main>
         </div>

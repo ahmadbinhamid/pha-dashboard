@@ -103,3 +103,10 @@ export function isNavItemActive(item: Pick<NavItem, "href" | "activeMatch">, pat
   const prefixes = [href, ...(activeMatch ?? [])];
   return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
+
+// Pages with their own side menu, where the full app sidebar crowds it.
+export const SIDEBAR_AUTO_COLLAPSE_PATHS = ["/settings"];
+
+export function isSidebarAutoCollapsed(pathname: string): boolean {
+  return SIDEBAR_AUTO_COLLAPSE_PATHS.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}

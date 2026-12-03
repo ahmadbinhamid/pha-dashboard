@@ -33,11 +33,11 @@ export function SettingsNav({ groups, isActive, className }: SettingsNavProps) {
         )}
       />
 
-      <nav aria-label="Settings" className="hidden space-y-5 lg:block">
+      <nav aria-label="Settings" className="hidden space-y-4 lg:block">
         {groups.map((group) => (
           <div key={group.label}>
-            <p className="px-2.5 pb-1 text-2xs font-semibold tracking-wide text-fg/45 uppercase">{group.label}</p>
-            <ul className="space-y-0.5">
+            <p className="px-2 pb-1 text-3xs font-semibold tracking-wide text-fg/45 uppercase">{group.label}</p>
+            <ul className="space-y-px">
               {group.items.map((item) => {
                 const { label, icon, available } = settingsNavMeta(item);
                 const active = isActive(item);
@@ -46,13 +46,13 @@ export function SettingsNav({ groups, isActive, className }: SettingsNavProps) {
                     <Link
                       href={settingsNavPath(item)}
                       aria-current={active ? "page" : undefined}
-                      className={cn(erpNavRowClass(active, false), !available && !active && "text-fg/45")}
+                      className={cn(erpNavRowClass(active, false, "compact"), !available && !active && "text-fg/45")}
                     >
                       <span className={erpNavIconClass(active)} aria-hidden="true">
-                        {icon?.({ className: "h-[15px] w-[15px]" })}
+                        {icon?.({ className: "h-3.5 w-3.5" })}
                       </span>
                       <span className="min-w-0 flex-1 truncate">{label}</span>
-                      {available ? null : <span className="text-3xs font-medium text-fg/40 uppercase">Soon</span>}
+                      {available ? null : <span className="text-4xs font-medium text-fg/40 uppercase">Soon</span>}
                     </Link>
                   </li>
                 );

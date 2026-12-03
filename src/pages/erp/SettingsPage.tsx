@@ -49,7 +49,7 @@ export default function SettingsPage() {
   return (
     <StickyHeaderPage title="Settings" description="Your store, brand, team, connections and personal preferences.">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <SettingsNav groups={navGroups} isActive={isActive} className="lg:sticky lg:top-below-header lg:w-56 lg:shrink-0" />
+        <SettingsNav groups={navGroups} isActive={isActive} className="lg:sticky lg:top-below-header lg:w-48 lg:shrink-0" />
         <div className="min-w-0 flex-1 space-y-6">
           {activeTab.id === "appearance" ? (
             <AppearanceTab settings={settings} loading={isLoading} />
