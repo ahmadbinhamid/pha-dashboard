@@ -1,14 +1,13 @@
 // services/membershipAudit.service.js
-// Users with no active membership, and the legacy owners safe to backfill.
+// Read-only: users with no active membership, and why.
 
 const { Types } = require("mongoose");
 const User = require("../models/User");
 const Tenant = require("../models/Tenant");
 const Membership = require("../models/Membership");
 const Invitation = require("../models/Invitation");
-const { seedSystemRoles } = require("./role.service");
-const { addMember, isAdminRole } = require("./membership.service");
-const { MEMBERSHIP_STATUS, SYSTEM_ROLE, OWNER_ACCOUNT_ROLES } = require("../constants/access.constants");
+const { isAdminRole } = require("./membership.service");
+const { MEMBERSHIP_STATUS, OWNER_ACCOUNT_ROLES } = require("../constants/access.constants");
 const { USER_STATUS } = require("../constants/user.constants");
 
 const pairKey = (tenantId, email) => `${tenantId}:${email}`;
@@ -90,19 +89,4 @@ async function auditUsersWithoutMembership({ tenantId = null } = {}) {
   return users.map((u) => classify(u, evidence));
 }
 
-/** Gives legacy owners with no membership history an Admin membership. */
-async function backfillOwnerMemberships({ tenantId = null, confirm = false } = {}) {
-  const rows = await auditUsersWithoutMembership({ tenantId });
-  const eligible = rows.filter((r) => r.backfill_eligible);
-  const created = [];
-  if (confirm) {
-    for (const row of eligible) {
-      const roles = await seedSystemRoles(row.tenant_id);
-      await addMember({ tenantId: row.tenant_id, userId: row.user_id, roleId: roles[SYSTEM_ROLE.ADMIN]._id });
-      created.push(row.user_id);
-    }
-  }
-  return { rows, eligible, created };
-}
-
-module.exports = { auditUsersWithoutMembership, backfillOwnerMemberships };
+module.exports = { auditUsersWithoutMembership };

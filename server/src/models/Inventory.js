@@ -5,7 +5,7 @@ const { buildSchema } = require("./base.model");
 
 const inventorySchema = buildSchema(
   {
-    // NOTE: optional until backfillInventoryTenantId runs; reads still use product.
+    // NOTE: optional; old orphaned rows lack it, so reads still use product.
     tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", default: null },
     product: {
       type: Schema.Types.ObjectId,

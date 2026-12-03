@@ -6,16 +6,15 @@ const Membership = require("../models/Membership");
 const { toUploadUrl } = require("../utils/uploadUrl");
 const Role = require("../models/Role");
 const {
+  SYSTEM_ROLE,
   MEMBERSHIP_STATUS,
-  TENANT_ADMIN_ROLE_NAMES,
   LAST_ACTIVE_THROTTLE_MS,
   OWNER_ACCOUNT_ROLES,
 } = require("../constants/access.constants");
 const { ALL_PERMISSIONS } = require("../config/permissions");
 
-// Admin, or the pre-migration Super Admin name for the same owner role.
 function isAdminRole(role) {
-  return TENANT_ADMIN_ROLE_NAMES.includes(role?.name);
+  return role?.name === SYSTEM_ROLE.ADMIN;
 }
 
 function toObjectId(id) {

@@ -18,7 +18,7 @@ import { RoleEditor } from "@/components/settings/team/RoleEditor";
 import { useToast } from "@/context";
 import { deleteRole, getPermissionGroups, getRoles } from "@/lib/api/access";
 import type { Role } from "@/types/access";
-import { TENANT_ADMIN_ROLE_NAMES } from "@/config/access";
+import { ADMIN_ROLE_NAME } from "@/config/access";
 import { PERMISSIONS } from "@/config/permissions";
 import { useMyAccess } from "@/hooks/useMyAccess";
 
@@ -119,7 +119,7 @@ export function RolesTab() {
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onSelect={() => setEditing({ role })}>
                             <Pencil className="h-3.5 w-3.5 text-fg/50" />
-                            {TENANT_ADMIN_ROLE_NAMES.includes(role.name) || !canUpdate ? "View permissions" : "Edit role"}
+                            {role.name === ADMIN_ROLE_NAME || !canUpdate ? "View permissions" : "Edit role"}
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem

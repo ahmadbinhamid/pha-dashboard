@@ -21,9 +21,9 @@ test("tenantMember: any member passes; no tenant (platform superadmin) is refuse
   assert.equal(run(tenantMember, {}).status, 401);
 });
 
-test("tenantAdmin: Admin (and pre-migration Super Admin) pass; Staff is refused", () => {
+test("tenantAdmin: Admin passes; Staff and the retired Super Admin name don't", () => {
   assert.equal(run(tenantAdmin, member("Admin")).nexted, true);
-  assert.equal(run(tenantAdmin, member("Super Admin")).nexted, true);
+  assert.equal(run(tenantAdmin, member("Super Admin")).status, 403);
   assert.equal(run(tenantAdmin, member("Staff")).status, 403);
   // Pre-membership accounts fall back to the legacy account role.
   assert.equal(run(tenantAdmin, { user: { role: "admin" }, tenantId: "t1" }).nexted, true);

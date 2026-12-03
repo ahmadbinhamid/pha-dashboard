@@ -3,8 +3,8 @@
 import type { InvitationStatus, MembershipStatus } from "@/types/access";
 import type { AuthUser } from "@/types/auth";
 
-// The tenant owner role; "Super Admin" until migrateTenantAdminRoles runs.
-export const TENANT_ADMIN_ROLE_NAMES = ["Admin", "Super Admin"];
+// The tenant owner role: full access, never editable.
+export const ADMIN_ROLE_NAME = "Admin";
 
 // Default role for new teammates; fixed name, editable permissions.
 export const STAFF_ROLE_NAME = "Staff";

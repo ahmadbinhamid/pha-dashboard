@@ -6,7 +6,7 @@ const { ADJUSTMENT_TYPE } = require("../constants/inventory.constants");
 
 const inventoryHistorySchema = buildSchema(
   {
-    // NOTE: optional until backfillInventoryTenantId runs; reads still use product.
+    // NOTE: optional; old orphaned rows lack it, so reads still use product.
     tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", default: null },
     inventory: {
       type: Schema.Types.ObjectId,

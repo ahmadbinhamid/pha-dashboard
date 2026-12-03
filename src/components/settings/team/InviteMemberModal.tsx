@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
 import { SingleSelect } from "@/components/ui/SingleSelect";
-import { STAFF_ROLE_NAME, TENANT_ADMIN_ROLE_NAMES } from "@/config/access";
+import { STAFF_ROLE_NAME, ADMIN_ROLE_NAME } from "@/config/access";
 import { Modal, ModalContent, ModalHeader, ModalFooter, ModalTitle, ModalDescription } from "@/components/ui/Modal";
 import { useToast } from "@/context";
 import { sendInvitation } from "@/lib/api/access";
@@ -22,7 +22,7 @@ interface InviteMemberModalProps {
 // Adds a teammate with a role (Staff by default); new emails set a password.
 export function InviteMemberModal({ open, onOpenChange, roles }: InviteMemberModalProps) {
   // The Admin (owner) role is never granted to someone else.
-  const assignable = roles.filter((r) => !TENANT_ADMIN_ROLE_NAMES.includes(r.name));
+  const assignable = roles.filter((r) => r.name !== ADMIN_ROLE_NAME);
   const staffId = assignable.find((r) => r.name === STAFF_ROLE_NAME)?._id ?? "";
   const emptyForm: InviteMemberFormValues = { first_name: "", last_name: "", email: "", role_id: staffId };
   const { toast } = useToast();

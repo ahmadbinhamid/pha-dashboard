@@ -13,7 +13,7 @@ import { useToast } from "@/context";
 import { PageHeaderActions } from "@/context/pageHeaderActions";
 import { createRole, updateRole } from "@/lib/api/access";
 import { roleFormSchema } from "@/lib/validation/access";
-import { TENANT_ADMIN_ROLE_NAMES } from "@/config/access";
+import { ADMIN_ROLE_NAME } from "@/config/access";
 import type { PermissionGroup, Role } from "@/types/access";
 
 /** Create or edit a role; Admin is view-only, built-in Staff keeps its name. */
@@ -53,7 +53,7 @@ export function RoleEditor({
     [...permissions].sort().join() !== [...(role?.permissions ?? [])].sort().join();
 
   // The owner role always holds everything, so it's never edited.
-  const isAdminRole = TENANT_ADMIN_ROLE_NAMES.includes(role?.name ?? "");
+  const isAdminRole = role?.name === ADMIN_ROLE_NAME;
   const readOnly = isAdminRole || !canSave;
   const nameLocked = readOnly || Boolean(role?.is_system);
 

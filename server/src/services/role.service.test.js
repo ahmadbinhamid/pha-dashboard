@@ -15,7 +15,7 @@ const Invitation = require("../models/Invitation");
 const roleService = require("./role.service");
 const membershipService = require("./membership.service");
 const inviteService = require("./invite.service");
-const { SYSTEM_ROLE, LEGACY_OWNER_ROLE } = require("../constants/access.constants");
+const { SYSTEM_ROLE } = require("../constants/access.constants");
 const { ALL_PERMISSIONS } = require("../config/permissions");
 
 async function makeTenant(suffix) {
@@ -151,46 +151,3 @@ test("roles: can't be deleted while a pending invitation still promises it", asy
   }
 });
 
-test("roles: migration folds old Super Admin + Admin into one Admin; dry run writes nothing", async () => {
-  await mongoose.connect(config.mongoUri);
-  const suffix = crypto.randomUUID().slice(0, 8);
-  const tenant = await makeTenant(suffix);
-  const emails = [`owner-${suffix}@example.test`, `manager-${suffix}@example.test`];
-
-  try {
-    const legacy = await Role.create({ tenant_id: tenant._id, name: LEGACY_OWNER_ROLE, permissions: ALL_PERMISSIONS, is_system: true });
-    const oldAdmin = await Role.create({ tenant_id: tenant._id, name: SYSTEM_ROLE.ADMIN, permissions: ["orders.view"], is_system: true });
-    const [owner, manager] = await Promise.all(
-      emails.map((email) => User.create({ tenant_id: tenant._id, first_name: "M", last_name: "T", email, password: "password123", status: "active" })),
-    );
-    await membershipService.addMember({ tenantId: tenant._id, userId: owner._id, roleId: legacy._id });
-    await membershipService.addMember({ tenantId: tenant._id, userId: manager._id, roleId: oldAdmin._id });
-
-    const dry = await roleService.migrateTenantAdminRoles({ dryRun: true, tenantId: tenant._id });
-    assert.equal(dry.results[0].moved_members, 1);
-    assert.ok(await Role.exists({ _id: legacy._id, name: LEGACY_OWNER_ROLE }), "dry run changes nothing");
-
-    await roleService.migrateTenantAdminRoles({ dryRun: false, tenantId: tenant._id });
-    const systemRoles = await Role.find({ tenant_id: tenant._id, is_system: true }).lean();
-    assert.deepEqual(systemRoles.map((r) => r.name), [SYSTEM_ROLE.ADMIN], "one Admin role left");
-    assert.deepEqual([...systemRoles[0].permissions].sort(), [...ALL_PERMISSIONS].sort());
-    assert.equal(await membershipService.isTenantAdmin(owner._id, tenant._id), true);
-    assert.equal(await membershipService.isTenantAdmin(manager._id, tenant._id), true, "old Admins stay admins");
-    assert.equal((await roleService.migrateTenantAdminRoles({ dryRun: false, tenantId: tenant._id })).tenants, 0, "idempotent");
-
-    // An untouched legacy Staff role moves to the new default; edited ones stay.
-    const legacyStaff = await Role.create({ tenant_id: tenant._id, name: SYSTEM_ROLE.STAFF, is_system: true, permissions: [
-      "dashboard.view", "products.view", "categories.view", "inventory.view", "inventory.update", "orders.view",
-      "orders.create", "payments.view", "payments.create", "customers.view", "customers.create", "listings.view", "locations.view",
-    ] });
-    const staffResult = (await roleService.migrateTenantAdminRoles({ dryRun: false, tenantId: tenant._id })).staff;
-    assert.equal(staffResult.updated, 1);
-    assert.deepEqual((await Role.findById(legacyStaff._id)).permissions.sort(), [...roleService.STAFF_DEFAULT_PERMISSIONS].sort());
-  } finally {
-    await Membership.deleteMany({ tenant_id: tenant._id });
-    await Role.deleteMany({ tenant_id: tenant._id });
-    await User.deleteMany({ email: { $in: emails } });
-    await Tenant.deleteOne({ _id: tenant._id });
-    await mongoose.disconnect();
-  }
-});

@@ -11,7 +11,6 @@ const { fixtureId } = require("../testUtils/fixtureTenants");
 const Customer = require("../models/Customer");
 const Business = require("../models/Business");
 const customerService = require("./customer.service");
-const { migrateCustomerCompanies } = require("./business-migration.service");
 const representativeService = require("./representative.service");
 const businessService = require("./business.service");
 const { createBusiness: createBusinessValidation } = require("../validators/business.validation");
@@ -98,25 +97,6 @@ test("clearing the business name unlinks the customer", async () => {
   assert.equal(updated.business, null);
 });
 
-test("migration links legacy company names to one business per name", async () => {
-  const tenantId = fixtureId();
-  const legacy = (name, company_name) => ({ tenant_id: tenantId, name, company_name, business_id: null, deleted_at: null });
-  await Customer.collection.insertMany([
-    legacy("John Smith", "ABC Motors"),
-    legacy("David Smith", " abc motors"),
-    legacy("Walk In", null),
-  ]);
-
-  const dryRows = await migrateCustomerCompanies({ dryRun: true, tenantId: String(tenantId) });
-  assert.deepEqual(dryRows.map((r) => [r.customers, r.action]), [[2, "would link"]]);
-  assert.equal(await Business.countDocuments({ tenant_id: tenantId }), 0);
-
-  await migrateCustomerCompanies({ dryRun: false, tenantId: String(tenantId) });
-  const linked = await Customer.find({ tenant_id: tenantId, business_id: { $ne: null } }).lean();
-  assert.equal(linked.length, 2);
-  assert.equal(String(linked[0].business_id), String(linked[1].business_id));
-  assert.deepEqual(await migrateCustomerCompanies({ dryRun: true, tenantId: String(tenantId) }), []);
-});
 
 test("a business is created with several reps sharing one inbox", async () => {
   const tenantId = fixtureId();

@@ -16,7 +16,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/ActionsMenu";
 import { cn } from "@/utils/cn";
-import { TENANT_ADMIN_ROLE_NAMES } from "@/config/access";
+import { ADMIN_ROLE_NAME } from "@/config/access";
 import { personInitials } from "@/utils/initials";
 import type { Member } from "@/types/access";
 
@@ -58,7 +58,7 @@ export function MemberRow({
   const user = member.user_id;
   const suspended = member.status === "suspended";
   // The Admin is protected server-side too; the menu omits refused actions.
-  const isAdmin = TENANT_ADMIN_ROLE_NAMES.includes(member.role_id?.name ?? "");
+  const isAdmin = member.role_id?.name === ADMIN_ROLE_NAME;
   const locked = isSelf || isAdmin;
   // Added by an Admin but hasn't set a password yet.
   const invitePending = user?.status === "invited";
