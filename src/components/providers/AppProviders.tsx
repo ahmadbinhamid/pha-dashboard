@@ -7,6 +7,7 @@ import {
 } from "@/context";
 import { NotificationSocketProvider } from "@/context/socket";
 import { TooltipProvider } from "@/components/ui/Tooltip";
+import { PwaUpdatePrompt } from "@/components/shell/PwaUpdatePrompt";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -28,7 +29,10 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
           <ToastProvider>
             <NotificationSocketProvider>
               <CartProvider>
-                <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
+                <TooltipProvider delayDuration={200}>
+                  {children}
+                  <PwaUpdatePrompt />
+                </TooltipProvider>
               </CartProvider>
             </NotificationSocketProvider>
           </ToastProvider>

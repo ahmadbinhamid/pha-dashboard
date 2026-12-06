@@ -15,3 +15,4 @@ export * from "./useCountdown";
 export * from "./useImageUpload";
 export * from "./useNotifications";
 export * from "./useNotificationPreferences";
+export * from "./useInstallPrompt";

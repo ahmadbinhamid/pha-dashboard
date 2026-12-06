@@ -7,11 +7,11 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/ActionsMenu";
 import { useAuth } from "@/context/auth";
-import { useThemePreference, type ThemePreference } from "@/hooks";
+import { useInstallPrompt, useThemePreference, type ThemePreference } from "@/hooks";
 import { ACCOUNT_ROLE_LABEL } from "@/config/access";
 import { personInitials } from "@/utils/initials";
 import { cn } from "@/utils/cn";
-import { ChevronsUpDown, LogOut, Moon, Settings, Sun, User } from "lucide-react";
+import { ChevronsUpDown, Download, LogOut, Moon, Settings, Sun, User } from "lucide-react";
 
 const THEME_OPTIONS: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
   { value: "light", label: "Light", icon: Sun },
@@ -22,6 +22,7 @@ const THEME_OPTIONS: { value: ThemePreference; label: string; icon: typeof Sun }
 export function UserMenu({ variant = "compact" }: { variant?: "compact" | "full" }) {
   const { user, logout } = useAuth();
   const { preference, setTheme } = useThemePreference();
+  const { canInstall, install } = useInstallPrompt();
   const navigate = useNavigate();
 
   if (!user) return null;
@@ -112,6 +113,12 @@ export function UserMenu({ variant = "compact" }: { variant?: "compact" | "full"
             <Settings className="h-3.5 w-3.5" />
             Settings
           </DropdownMenuItem>
+          {canInstall ? (
+            <DropdownMenuItem className="px-2 py-1.5 text-xs" onSelect={() => void install()}>
+              <Download className="h-3.5 w-3.5" />
+              Install app
+            </DropdownMenuItem>
+          ) : null}
         </div>
 
         <DropdownMenuSeparator className="mx-0" />
