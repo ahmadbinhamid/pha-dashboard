@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Pagination } from "@/components/ui/Pagination";
@@ -22,6 +22,7 @@ import { cn } from "@/utils/cn";
 import { DEFAULT_PAGE_SIZE } from "@/config/pagination";
 import { ORDER_STATUSES, ORDER_STATUS_LABEL } from "@/config/orderStatus";
 import { DELIVERY_METHODS, DELIVERY_METHOD_LABEL } from "@/config/deliveryMethods";
+import { ORDER_CHANNEL_LABEL } from "@/config/orderChannels";
 import { formatCurrencyFromCents, formatInvoiceNumber } from "@/utils/format";
 import type { Order, OrderFulfillmentStatus, OrderPaymentStatus, OrderChannel, OrderDeliveryMethod } from "@/types/orders";
 import { Search, ShoppingCart, Banknote, Clock, CreditCard } from "lucide-react";
@@ -52,8 +53,7 @@ const PAYMENT_STATUS_FILTERS: { label: string; value: OrderPaymentStatus | typeo
 
 const CHANNEL_FILTERS: { label: string; value: OrderChannel | "" }[] = [
   { label: "All Channels", value: "" },
-  { label: "Storefront", value: "storefront" },
-  { label: "eBay", value: "ebay" },
+  ...(Object.keys(ORDER_CHANNEL_LABEL) as OrderChannel[]).map((value) => ({ label: ORDER_CHANNEL_LABEL[value], value })),
 ];
 
 const ORDER_FILTER_KEYS = ["fulfillment_status", "payment_status", "channel", "delivery_method"] as const;
@@ -153,19 +153,19 @@ export default function OrdersPage() {
     [setSearchParams],
   );
 
+  // Shared by the list and the stats cards, so both count the same orders.
+  const listFilters = {
+    search,
+    fulfillment_status: fulfillmentStatus,
+    payment_status: paymentStatus === OVERDUE_FILTER ? undefined : paymentStatus,
+    overdue: paymentStatus === OVERDUE_FILTER || undefined,
+    channel,
+    delivery_method: deliveryMethod,
+  };
+
   const { data, isLoading, isFetching } = useQuery({
-    queryKey: ["orders", { search, fulfillmentStatus, paymentStatus, channel, deliveryMethod, page, limit }],
-    queryFn: () =>
-      getOrders({
-        search,
-        fulfillment_status: fulfillmentStatus,
-        payment_status: paymentStatus === OVERDUE_FILTER ? undefined : paymentStatus,
-        overdue: paymentStatus === OVERDUE_FILTER || undefined,
-        channel,
-        delivery_method: deliveryMethod,
-        page,
-        limit,
-      }),
+    queryKey: ["orders", { ...listFilters, page, limit }],
+    queryFn: () => getOrders({ ...listFilters, page, limit }),
   });
 
   const orders: Order[] = data?.data?.items ?? [];
@@ -173,8 +173,9 @@ export default function OrdersPage() {
   const totalPages = data?.data?.totalPages ?? 1;
 
   const { data: statsRes, isLoading: statsLoading } = useQuery({
-    queryKey: ["orders", "stats"],
-    queryFn: getOrderStats,
+    queryKey: ["orders", "stats", listFilters],
+    queryFn: () => getOrderStats(listFilters),
+    placeholderData: keepPreviousData,
   });
   const stats = statsRes?.data;
   const hasPending = !!stats && stats.pendingFulfillmentCount > 0;

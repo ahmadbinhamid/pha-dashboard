@@ -47,6 +47,8 @@ const paymentSchema = buildSchema({
   order_effects_applied_at: { type: Date, default: null },
 });
 
+// Payments list: tenant-scoped, newest first.
+paymentSchema.index({ tenant_id: 1, created_at: -1 });
 // Covers payment.service.js's { order } lookups, with or without the sort.
 paymentSchema.index({ order: 1, created_at: -1 });
 // Partial $type filter, not sparse: sparse still indexes explicit nulls.

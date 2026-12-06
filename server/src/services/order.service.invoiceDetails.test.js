@@ -148,10 +148,10 @@ test("a cancelled unpaid order no longer counts as unpaid", async (t) => {
   t.after(() => notifySpy.mock.restore());
   const fixtures = await createFixtures();
   const order = await createOrder(fixtures);
-  const before = await orderService.getOrderStats(fixtures.tenant._id);
+  const before = await orderService.getOrderStats({}, fixtures.tenant._id);
   await orderService.updateOrderStatus(order._id, { status: "cancelled" }, fixtures.tenant._id);
 
-  const after = await orderService.getOrderStats(fixtures.tenant._id);
+  const after = await orderService.getOrderStats({}, fixtures.tenant._id);
   assert.equal(after.unpaidCount, before.unpaidCount - 1);
   const unpaidList = await orderService.listOrders({ payment_status: "pending_payment" }, fixtures.tenant._id);
   assert.equal(unpaidList.items.some((o) => String(o._id) === String(order._id)), false);

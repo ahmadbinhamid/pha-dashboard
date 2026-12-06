@@ -36,4 +36,18 @@ const PAYMENT_STATUS = Object.freeze({
 // Stripe buy-now-pay-later types; offered on storefront orders only.
 const BNPL_METHODS = Object.freeze(["afterpay_clearpay", "zip", "klarna"]);
 
-module.exports = { PAYMENT_PROVIDER, PAYMENT_METHOD, ORDER_PAYMENT_CHOICE, PAYMENT_STATUS, BNPL_METHODS };
+// Payments list "method" filter: card (Stripe), eBay, or one manual method.
+const PAYMENT_METHOD_FILTERS = Object.freeze([
+  PAYMENT_PROVIDER.STRIPE,
+  PAYMENT_PROVIDER.EBAY,
+  ...Object.values(PAYMENT_METHOD),
+]);
+
+module.exports = {
+  PAYMENT_PROVIDER,
+  PAYMENT_METHOD,
+  ORDER_PAYMENT_CHOICE,
+  PAYMENT_STATUS,
+  BNPL_METHODS,
+  PAYMENT_METHOD_FILTERS,
+};

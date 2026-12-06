@@ -45,3 +45,28 @@ import type { Refund } from "@/types/refund";
 export interface PaymentDetail extends Payment {
   refunds: Refund[];
 }
+
+// Card (Stripe), eBay, or one manual method; mirrors the API's method filter.
+export type PaymentMethodFilter = "stripe" | "ebay" | PaymentMethod;
+
+// Request shape for GET /payment and /payment/stats.
+export interface PaymentListParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: string;
+  method?: string;
+  from?: string;
+  to?: string;
+}
+
+// Over the same filters as the list; all amounts in cents.
+export interface PaymentStats {
+  collectedCents: number;
+  collectedCount: number;
+  refundedCents: number;
+  refundedCount: number;
+  pendingCents: number;
+  pendingCount: number;
+  failedCount: number;
+}

@@ -8,4 +8,13 @@ function addDays(date, days) {
   return next;
 }
 
-module.exports = { addDays };
+/** created_at filter for an inclusive YYYY-MM-DD range; null when unset. */
+function dayRangeFilter(from, to) {
+  if (!from && !to) return null;
+  const range = {};
+  if (from) range.$gte = new Date(from);
+  if (to) range.$lt = addDays(new Date(to), 1);
+  return range;
+}
+
+module.exports = { addDays, dayRangeFilter };
