@@ -2,7 +2,9 @@
 
 const Payment = require("../models/Payment");
 const Refund = require("../models/Refund");
-const { PAYMENT_STATUS } = require("../constants/payment.constants");
+const { PAYMENT_STATUS, PAYMENT_PROVIDER } = require("../constants/payment.constants");
+const { dayRangeFilter } = require("../utils/date");
+const { findOrderIdsMatchingSearch } = require("./order-search.service");
 
 // Collected so far: succeeded payments, each net of its own refunds.
 async function getTotalPaidForOrder(orderId) {
@@ -28,9 +30,26 @@ async function getPaymentsForOrder(orderId) {
   return Payment.find({ order: orderId }).sort({ created_at: -1 });
 }
 
-async function listPayments({ page = 1, limit = 20, skip = 0, status } = {}, tenantId) {
+// "method" is a provider (stripe, ebay) or a manual payment_method.
+function methodFilter(method) {
+  if (method === PAYMENT_PROVIDER.STRIPE || method === PAYMENT_PROVIDER.EBAY) return { provider: method };
+  return { provider: PAYMENT_PROVIDER.MANUAL, payment_method: method };
+}
+
+/** Mongo filter for the payments list; its stats count the same payments. */
+async function buildPaymentListFilter({ status, method, from, to, search } = {}, tenantId) {
   const filter = { tenant_id: tenantId };
   if (status) filter.status = status;
+  if (method) Object.assign(filter, methodFilter(method));
+  const createdAt = dayRangeFilter(from, to);
+  if (createdAt) filter.created_at = createdAt;
+  // Searchable fields live on the order, so match orders first.
+  if (search) filter.order = { $in: await findOrderIdsMatchingSearch(search, tenantId) };
+  return filter;
+}
+
+async function listPayments({ page = 1, limit = 20, skip = 0, ...filters } = {}, tenantId) {
+  const filter = await buildPaymentListFilter(filters, tenantId);
 
   const [items, total] = await Promise.all([
     Payment.find(filter)
@@ -53,6 +72,42 @@ async function listPayments({ page = 1, limit = 20, skip = 0, status } = {}, ten
   };
 }
 
+const sumField = (field) => ({ $group: { _id: null, cents: { $sum: field }, count: { $sum: 1 } } });
+
+// One $facet round-trip; "collected" is succeeded money net of refunds.
+async function getPaymentStats(filters, tenantId) {
+  const [result] = await Payment.aggregate([
+    { $match: await buildPaymentListFilter(filters, tenantId) },
+    {
+      $facet: {
+        collected: [
+          { $match: { status: PAYMENT_STATUS.SUCCEEDED } },
+          sumField({ $subtract: ["$amount", { $ifNull: ["$amount_refunded", 0] }] }),
+        ],
+        refunded: [{ $match: { amount_refunded: { $gt: 0 } } }, sumField("$amount_refunded")],
+        pending: [
+          { $match: { status: { $in: [PAYMENT_STATUS.PENDING, PAYMENT_STATUS.REQUIRES_ACTION] } } },
+          sumField("$amount"),
+        ],
+        failed: [
+          { $match: { status: { $in: [PAYMENT_STATUS.FAILED, PAYMENT_STATUS.CANCELED] } } },
+          { $count: "count" },
+        ],
+      },
+    },
+  ]);
+
+  return {
+    collectedCents: result.collected[0]?.cents ?? 0,
+    collectedCount: result.collected[0]?.count ?? 0,
+    refundedCents: result.refunded[0]?.cents ?? 0,
+    refundedCount: result.refunded[0]?.count ?? 0,
+    pendingCents: result.pending[0]?.cents ?? 0,
+    pendingCount: result.pending[0]?.count ?? 0,
+    failedCount: result.failed[0]?.count ?? 0,
+  };
+}
+
 async function getPaymentWithRefunds(paymentId, tenantId) {
   const payment = await Payment.findOne({ _id: paymentId, tenant_id: tenantId }).populate("order");
   if (!payment) return null;
@@ -63,6 +118,7 @@ async function getPaymentWithRefunds(paymentId, tenantId) {
 
 module.exports = {
   listPayments,
+  getPaymentStats,
   getPaymentWithRefunds,
   getTotalPaidForOrder,
   getAmountDueForOrder,

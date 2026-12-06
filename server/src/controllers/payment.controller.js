@@ -30,11 +30,25 @@ exports.createIntent = async (req, res) => {
   }
 };
 
+// Same filter keys for the list and its stats, so the cards match the rows.
+function paymentListFilters(query) {
+  const { status, method, from, to, search } = query;
+  return { status, method, from, to, search };
+}
+
 exports.listPayments = async (req, res) => {
   try {
     const { page, limit, skip } = req.pagination;
-    const result = await paymentService.listPayments({ page, limit, skip, status: req.query.status }, req.tenantId);
+    const result = await paymentService.listPayments({ page, limit, skip, ...paymentListFilters(req.query) }, req.tenantId);
     return success(res, result);
+  } catch (err) {
+    return systemfailure(res, err);
+  }
+};
+
+exports.getPaymentStats = async (req, res) => {
+  try {
+    return success(res, await paymentService.getPaymentStats(paymentListFilters(req.query), req.tenantId));
   } catch (err) {
     return systemfailure(res, err);
   }

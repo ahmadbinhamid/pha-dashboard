@@ -1,15 +1,14 @@
 import { apiClient } from "./client";
 import type { BeResponse, PaginatedData } from "./base";
-import type { Payment, PaymentDetail } from "@/types/payment";
-
-export interface PaymentListParams {
-  page?: number;
-  limit?: number;
-  status?: string;
-}
+import type { Payment, PaymentDetail, PaymentListParams, PaymentStats } from "@/types/payment";
 
 export const getPayments = async (params: PaymentListParams = {}) => {
   const { data } = await apiClient.get<BeResponse<PaginatedData<Payment>>>("/payment", { params });
+  return data;
+};
+
+export const getPaymentStats = async (params: Omit<PaymentListParams, "page" | "limit"> = {}) => {
+  const { data } = await apiClient.get<BeResponse<PaymentStats>>("/payment/stats", { params });
   return data;
 };
 

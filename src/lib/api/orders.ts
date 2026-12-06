@@ -19,8 +19,8 @@ export const getOrders = async (params: OrderListParams = {}) => {
   return data;
 };
 
-export const getOrderStats = async () => {
-  const { data } = await apiClient.get<BeResponse<OrderStats>>("/order/stats");
+export const getOrderStats = async (params: Omit<OrderListParams, "page" | "limit"> = {}) => {
+  const { data } = await apiClient.get<BeResponse<OrderStats>>("/order/stats", { params });
   return data;
 };
 

@@ -7,12 +7,11 @@ const ProductVariant = require("../models/ProductVariant");
 const Payment = require("../models/Payment");
 const Counter = require("../models/Counter");
 const Refund = require("../models/Refund");
-const Tenant = require("../models/Tenant");
 const { tenantCounterKey } = require("../utils/tenantCounterKey");
-const { buildWordSearchOr } = require("../utils/regex");
 const { excludeAbandonedCheckouts, notCancelled, awaitingPayment, overdueInvoices } = require("../utils/orderVisibility");
 const { formatCentsAsDollars } = require("../utils/currency");
-const { formatOrderNumber, stripOrderNumberPrefix } = require("../utils/orderNumberFormat");
+const { formatOrderNumber } = require("../utils/orderNumberFormat");
+const { buildOrderSearchOr } = require("./order-search.service");
 const { getTotalStockForProductVariant, resolveSkuToIds } = require("./inventory.service");
 const { syncOrderStock, DIRECTION } = require("./order-stock-sync.service");
 const {
@@ -830,8 +829,9 @@ async function getOrderForPaymentLink(orderId, tenantId) {
 
 // ── Admin ──
 
-async function listOrders(
-  { page = 1, limit = 20, skip = 0, status, channel, delivery_method, fulfillment_status, payment_status, overdue, search } = {},
+/** Mongo filter for the staff order list; its stats count the same orders. */
+async function buildOrderListFilter(
+  { status, channel, delivery_method, fulfillment_status, payment_status, overdue, search } = {},
   tenantId,
 ) {
   const filter = { tenant_id: tenantId, ...excludeAbandonedCheckouts() };
@@ -843,11 +843,12 @@ async function listOrders(
   // Unpaid means still owed, so cancelled orders drop out unless asked for.
   if (UNPAID_ORDER_PAYMENT_STATUSES.includes(payment_status) && !fulfillment_status) Object.assign(filter, notCancelled());
   if (overdue) Object.assign(filter, overdueInvoices());
-  if (search) {
-    const tenant = await Tenant.findById(tenantId).select("order_number_prefix invoice_number_prefix").lean();
-    const strippedSearch = stripOrderNumberPrefix(search, [tenant?.order_number_prefix, tenant?.invoice_number_prefix]);
-    filter.$or = buildWordSearchOr(["order_number", "customer.name", "customer.email"], strippedSearch);
-  }
+  if (search) filter.$or = await buildOrderSearchOr(search, tenantId);
+  return filter;
+}
+
+async function listOrders({ page = 1, limit = 20, skip = 0, ...filters } = {}, tenantId) {
+  const filter = await buildOrderListFilter(filters, tenantId);
 
   const [items, total] = await Promise.all([
     Order.find(filter)
@@ -867,10 +868,10 @@ async function listOrders(
   };
 }
 
-// One $facet round-trip, revenue excludes cancelled orders.
-async function getOrderStats(tenantId) {
+// One $facet round-trip over the list's filter; revenue excludes cancelled.
+async function getOrderStats(filters, tenantId) {
   const [result] = await Order.aggregate([
-    { $match: { tenant_id: tenantId, ...excludeAbandonedCheckouts() } },
+    { $match: await buildOrderListFilter(filters, tenantId) },
     {
       $facet: {
         revenue: [

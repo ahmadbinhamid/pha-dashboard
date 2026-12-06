@@ -18,7 +18,7 @@ router.post("/", guestOrderLimiter, resolveGuestTenant(), validate(v.createOrder
 router.post("/discount-quote", discountQuoteLimiter, resolveGuestTenant(), validate(v.discountQuote), asyncHandler(ctrl.quoteDiscount));
 
 // Must precede the guest "/:id" route, which would otherwise swallow it.
-router.get("/stats", auth(), requirePermission("orders.view"), asyncHandler(ctrl.getOrderStats));
+router.get("/stats", auth(), requirePermission("orders.view"), validate(v.listOrders), asyncHandler(ctrl.getOrderStats));
 
 router.get("/:id", resolveGuestTenant(), validate(v.byIdParam), asyncHandler(ctrl.getOrder));
 

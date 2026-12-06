@@ -24,6 +24,7 @@ router.post("/webhook", asyncHandler(ctrl.handleWebhook));
 
 // ── Organisation members ──
 router.get("/", auth(), requirePermission("payments.view"), pagination(), validate(v.listPayments), asyncHandler(ctrl.listPayments));
+router.get("/stats", auth(), requirePermission("payments.view"), validate(v.listPayments), asyncHandler(ctrl.getPaymentStats));
 router.get("/:id", auth(), requirePermission("payments.view"), validate(v.byIdParam), asyncHandler(ctrl.getPayment));
 
 module.exports = router;

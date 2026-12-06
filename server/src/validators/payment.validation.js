@@ -1,6 +1,7 @@
 // validators/payment.validation.js
 
 const Joi = require("joi");
+const { PAYMENT_STATUS, PAYMENT_METHOD_FILTERS } = require("../constants/payment.constants");
 
 const createIntent = {
   body: Joi.object({
@@ -16,7 +17,15 @@ const byIdParam = {
 
 const listPayments = {
   query: Joi.object({
-    status: Joi.string().allow(""),
+    search: Joi.string().trim().max(200).allow(""),
+    status: Joi.string()
+      .valid(...Object.values(PAYMENT_STATUS))
+      .allow(""),
+    method: Joi.string()
+      .valid(...PAYMENT_METHOD_FILTERS)
+      .allow(""),
+    from: Joi.date().iso(),
+    to: Joi.date().iso(),
   }),
 };
 

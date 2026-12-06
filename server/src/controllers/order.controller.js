@@ -37,24 +37,16 @@ exports.getOrder = async (req, res) => {
 
 // ── Admin ──
 
+// Same filter keys for the list and its stats, so the cards match the rows.
+function orderListFilters(query) {
+  const { status, channel, delivery_method, fulfillment_status, payment_status, overdue, search } = query;
+  return { status, channel, delivery_method, fulfillment_status, payment_status, overdue, search };
+}
+
 exports.listOrders = async (req, res) => {
   try {
     const { page, limit, skip } = req.pagination;
-    const result = await orderService.listOrders(
-      {
-        page,
-        limit,
-        skip,
-        status: req.query.status,
-        channel: req.query.channel,
-        delivery_method: req.query.delivery_method,
-        fulfillment_status: req.query.fulfillment_status,
-        payment_status: req.query.payment_status,
-        overdue: req.query.overdue,
-        search: req.query.search,
-      },
-      req.tenantId,
-    );
+    const result = await orderService.listOrders({ page, limit, skip, ...orderListFilters(req.query) }, req.tenantId);
     return success(res, result);
   } catch (err) {
     return systemfailure(res, err);
@@ -63,7 +55,7 @@ exports.listOrders = async (req, res) => {
 
 exports.getOrderStats = async (req, res) => {
   try {
-    const stats = await orderService.getOrderStats(req.tenantId);
+    const stats = await orderService.getOrderStats(orderListFilters(req.query), req.tenantId);
     return success(res, stats);
   } catch (err) {
     return systemfailure(res, err);
