@@ -81,10 +81,15 @@ const unauthorized = (response, message = "Unauthorized") =>
   response
     .status(401)
     .json({ status: "Fail", systemfailure: false, message, data: null });
-const forbidden = (response, message = "Forbidden") =>
-  response
-    .status(403)
-    .json({ status: "Fail", systemfailure: false, message, data: null });
+// `code` lands in jsonerr.code, which the dashboard client reads.
+const forbidden = (response, message = "Forbidden", code = null) =>
+  response.status(403).json({
+    status: "Fail",
+    systemfailure: false,
+    message,
+    data: null,
+    ...(code && { jsonerr: { code } }),
+  });
 const notFound = (response, message = "Not Found") =>
   response
     .status(404)

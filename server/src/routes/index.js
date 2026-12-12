@@ -44,5 +44,6 @@ router.use("/discounts", require("./discount.routes"));
 router.use("/campaigns", require("./campaign.routes"));
 router.use("/seo", require("./seo.routes"));
 router.use("/feedback", require("./feedback.routes"));
+router.use("/platform", require("./platform.routes"));
 
 module.exports = router;

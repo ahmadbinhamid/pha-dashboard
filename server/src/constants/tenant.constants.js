@@ -3,7 +3,12 @@
 const TENANT_STATUS = Object.freeze({
   ACTIVE: "active",
   SUSPENDED: "suspended",
+  // Pending permanent deletion; restorable until delete_after passes.
+  ARCHIVED: "archived",
 });
+
+// jsonerr.code on a 403, so the dashboard can show a suspended screen.
+const TENANT_ERROR_CODE = Object.freeze({ UNAVAILABLE: "TENANT_UNAVAILABLE" });
 
 // BYOK integrations; eBay keeps its own enum for its extra OAuth states.
 const CONNECTION_STATUS = Object.freeze({
@@ -22,4 +27,9 @@ const PAYMENT_DOMAIN_MODE = Object.freeze({
 const TENANT_DEFAULT_BRAND_MAX = 70;
 
 module.exports = {
-  TENANT_DEFAULT_BRAND_MAX, TENANT_STATUS, CONNECTION_STATUS, PAYMENT_DOMAIN_MODE };
+  TENANT_DEFAULT_BRAND_MAX,
+  TENANT_STATUS,
+  TENANT_ERROR_CODE,
+  CONNECTION_STATUS,
+  PAYMENT_DOMAIN_MODE,
+};

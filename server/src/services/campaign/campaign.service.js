@@ -18,6 +18,7 @@ const { buildAllWordsSearchAnd } = require("../../utils/regex");
 const { sanitizeEmailHtml, isBlankHtml } = require("../../utils/emailHtml");
 const { computeNextRun, computeFollowingRun } = require("../../utils/campaignSchedule");
 const { logger } = require("../../loaders/logging");
+const { inactiveTenantIds } = require("../tenant.service");
 const {
   CAMPAIGN_KIND,
   CAMPAIGN_STATUS,
@@ -319,7 +320,11 @@ async function runDueCampaign(campaign, now) {
 
 /** Starts every campaign whose next_run_at has passed, across all tenants. */
 async function sweepDueCampaigns(now = new Date()) {
-  const filter = { status: { $in: LIVE_STATUSES }, next_run_at: { $ne: null, $lte: now } };
+  const filter = {
+    status: { $in: LIVE_STATUSES },
+    next_run_at: { $ne: null, $lte: now },
+    tenant_id: { $nin: await inactiveTenantIds() },
+  };
   let started = 0;
   for (;;) {
     const due = await Campaign.find(filter).sort({ next_run_at: 1 }).limit(SWEEP_BATCH_SIZE).lean();

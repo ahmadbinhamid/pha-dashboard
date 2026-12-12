@@ -8,6 +8,7 @@ const inventoryService = require("./inventory.service");
 const { getCompanyProfile } = require("./tenant-settings.service");
 const { buildLowStockReportPdfBuffer } = require("../utils/pdf/lowStockReportPdf");
 const emailService = require("./email/email.service");
+const { inactiveTenantIds } = require("./tenant.service");
 const { DIGEST_FREQUENCY, DIGEST_TIMEZONE } = require("../constants/inventory.constants");
 
 const WEEKDAY_INDEX = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
@@ -50,8 +51,8 @@ async function sweepLowStockDigests({ now = new Date(), tenantIds = null } = {})
   const today = startOfUtcDay(now);
 
   // Cursor, not .find(): worker has a 256MB heap cap and must scale by tenants.
-  const query = { email_notifications: true };
-  if (tenantIds) query.tenant_id = { $in: tenantIds };
+  const query = { email_notifications: true, tenant_id: { $nin: await inactiveTenantIds() } };
+  if (tenantIds) query.tenant_id.$in = tenantIds;
   const cursor = InventorySettings.find(query).cursor();
 
   const summary = { sent: 0, skipped: 0, errored: 0 };

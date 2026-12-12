@@ -9,6 +9,9 @@ export const ADMIN_ROLE_NAME = "Admin";
 // Default role for new teammates; fixed name, editable permissions.
 export const STAFF_ROLE_NAME = "Staff";
 
+// jsonerr.code the API sends when the organisation is suspended or archived.
+export const TENANT_UNAVAILABLE_CODE = "TENANT_UNAVAILABLE";
+
 // Mirrors the server's activateInvitation rule (NIST minimum).
 export const INVITE_PASSWORD_MIN_LENGTH = 8;
 

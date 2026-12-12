@@ -10,4 +10,12 @@ async function findConnection(tenantId, platform, { withTokens = false } = {}) {
   return (await query.lean()) || null;
 }
 
-module.exports = { findConnection };
+/** Every connection a tenant has, tokens never included. */
+async function listConnections(tenantId) {
+  return ChannelConnection.find({ tenant_id: tenantId })
+    .select("platform status status_reason connected_at last_error last_success_at disabled_at")
+    .sort({ platform: 1 })
+    .lean();
+}
+
+module.exports = { findConnection, listConnections };

@@ -54,6 +54,15 @@ async function deleteProductFromIndex(productId) {
   }
 }
 
+/** Drops every indexed product of a purged tenant in one call. */
+async function deleteTenantFromIndex(tenantId) {
+  const client = getTypesenseClient();
+  await client
+    .collections(PRODUCTS_COLLECTION)
+    .documents()
+    .delete({ filter_by: `tenant_id:=${String(tenantId)}` });
+}
+
 // Typesense half of buildProductFilter; vehicle fit is matched in Mongo.
 function buildFilterBy({ tenantId, categories, condition, authenticity, priceMin, priceMax, publishedOnly }) {
   const clauses = [`tenant_id:=${tenantId}`];
@@ -158,6 +167,7 @@ async function suggestProducts({ tenantId, q, limit = 6 }) {
 }
 
 module.exports = {
+  deleteTenantFromIndex,
   toSearchDocument,
   indexProduct,
   deleteProductFromIndex,

@@ -79,6 +79,11 @@ async function findUserAmongIdsForTenant(userIds, tenantId) {
   return User.findOne({ _id: { $in: userIds }, tenant_id: tenantId });
 }
 
+// Console OTP: the pending token names the account, so no email ambiguity.
+async function findUserByIdWithOtp(id) {
+  return User.findById(id).select("+otp +otp_expiry");
+}
+
 async function findUserByResetToken(hashedToken) {
   return User.findOne({ password_reset_token: hashedToken }).select(
     "+password_reset_token",
@@ -87,6 +92,29 @@ async function findUserByResetToken(hashedToken) {
 
 async function findUserByIdWithPassword(id) {
   return User.findById(id).select("+password");
+}
+
+// Best-effort: a failed write must never fail the login itself.
+async function touchLastLogin(id) {
+  try {
+    await User.updateOne({ _id: id }, { $set: { last_login_at: new Date() } });
+  } catch {
+    // Display-only field.
+  }
+}
+
+/** Every token issued before now stops working on its next request. */
+async function revokeSessions(id) {
+  return User.updateOne({ _id: id }, { $set: { sessions_revoked_at: new Date() } });
+}
+
+// Locking also ends live sessions; unlocking leaves them ended.
+async function setUserLock(id, { locked, reason = null }) {
+  const now = new Date();
+  const update = locked
+    ? { locked_at: now, locked_reason: reason, sessions_revoked_at: now }
+    : { locked_at: null, locked_reason: null };
+  return User.findByIdAndUpdate(id, { $set: update }, { new: true, select: PUBLIC_SELECT }).lean();
 }
 
 async function saveUser(user) {
@@ -113,7 +141,11 @@ module.exports = {
   findAllUsersByEmail,
   findUserAmongIdsForTenant,
   findUserByEmailWithOtp,
+  findUserByIdWithOtp,
   findUserByResetToken,
   findUserByIdWithPassword,
   saveUser,
+  touchLastLogin,
+  revokeSessions,
+  setUserLock,
 };
