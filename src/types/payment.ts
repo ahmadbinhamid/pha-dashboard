@@ -1,4 +1,5 @@
-export type PaymentStatus = "pending" | "requires_action" | "succeeded" | "failed" | "canceled";
+// "voided": a manual payment recorded by mistake, kept for audit only.
+export type PaymentStatus = "pending" | "requires_action" | "succeeded" | "failed" | "canceled" | "voided";
 
 // stripe: API is truth; manual: staff-entered; ebay: eBay collects payment.
 export type PaymentProvider = "stripe" | "manual" | "ebay";
@@ -34,6 +35,8 @@ export interface Payment {
   card_last4: string | null;
   failure_reason: string | null;
   paid_at: string | null;
+  voided_at?: string | null;
+  void_reason?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -42,8 +45,16 @@ export interface Payment {
 export type { RefundReason, RefundStatus, Refund } from "@/types/refund";
 import type { Refund } from "@/types/refund";
 
+// Staff member populated onto a payment's audit fields.
+export interface PaymentActor {
+  _id: string;
+  first_name?: string;
+  last_name?: string;
+}
+
 export interface PaymentDetail extends Payment {
   refunds: Refund[];
+  voided_by?: PaymentActor | null;
 }
 
 // Card (Stripe), eBay, or one manual method; mirrors the API's method filter.

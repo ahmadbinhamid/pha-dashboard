@@ -33,6 +33,7 @@ const STATUS_FILTERS: { label: string; value: PaymentStatus | "" }[] = [
   { label: "Succeeded", value: "succeeded" },
   { label: "Failed", value: "failed" },
   { label: "Canceled", value: "canceled" },
+  { label: "Voided", value: "voided" },
 ];
 
 const METHOD_FILTERS: { label: string; value: PaymentMethodFilter | "" }[] = [

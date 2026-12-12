@@ -21,7 +21,6 @@ const {
   getAmountDueForOrder,
 } = require("./payment.service");
 const {
-  UNPAID_ORDER_STATUSES,
   UNPAID_ORDER_PAYMENT_STATUSES,
   ORDER_STATUS,
   ORDER_CHANNEL,
@@ -381,7 +380,11 @@ async function recordOrderPayment(orderId, { payment_method, amount }, tenantId)
   if (order.channel !== ORDER_CHANNEL.MANUAL) {
     throw httpError("Only manual orders can have a payment recorded against them", 400);
   }
-  if (!UNPAID_ORDER_STATUSES.includes(order.status)) {
+  // payment_status, not legacy status: a fulfilled order can still owe money.
+  if (order.fulfillment_status === ORDER_FULFILLMENT_STATUS.CANCELLED) {
+    throw httpError("A cancelled order can't take a payment", 409);
+  }
+  if (!UNPAID_ORDER_PAYMENT_STATUSES.includes(order.payment_status)) {
     throw httpError("This order has no outstanding balance to collect", 409);
   }
 
@@ -403,12 +406,13 @@ async function recordOrderPayment(orderId, { payment_method, amount }, tenantId)
     paid_at: new Date(),
   });
 
-  // Set payment_status alongside legacy status, not instead of it.
-  const derivedStatus = derivePaymentStatus(totalPaidCents + amountCents, order.total);
+  const paymentStatus = derivePaymentStatus(totalPaidCents + amountCents, order.total);
+  // Legacy status keeps "fulfilled" when a completed order is paid later.
+  const status = deriveLegacyOrderStatus(order.fulfillment_status, paymentStatus);
   // One write that bumps __v, so an in-flight line edit fails its version check.
   return Order.findOneAndUpdate(
     { _id: order._id },
-    { $set: { payment: payment._id, status: derivedStatus, payment_status: derivedStatus }, $inc: { __v: 1 } },
+    { $set: { payment: payment._id, status, payment_status: paymentStatus }, $inc: { __v: 1 } },
     { new: true },
   );
 }

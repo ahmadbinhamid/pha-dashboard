@@ -11,7 +11,7 @@ const {
   CUSTOM_ORDER_ITEM_NAME_MAX,
   ORDER_REFERENCE_NUMBER_MAX,
 } = require("../constants/order.constants");
-const { ORDER_PAYMENT_CHOICE, PAYMENT_METHOD } = require("../constants/payment.constants");
+const { ORDER_PAYMENT_CHOICE, PAYMENT_METHOD, PAYMENT_VOID_REASON_MAX } = require("../constants/payment.constants");
 const { ADDRESS_TYPE } = require("../constants/shipping.constants");
 const { PRODUCT_CONDITION, PRODUCT_AUTHENTICITY } = require("../constants/product.constants");
 const { promoCode } = require("./discount.validation");
@@ -228,6 +228,16 @@ const recordPayment = {
   }),
 };
 
+const voidPayment = {
+  params: Joi.object({
+    id: Joi.string().hex().length(24).required(),
+    paymentId: Joi.string().hex().length(24).required(),
+  }),
+  body: Joi.object({
+    reason: Joi.string().trim().min(1).max(PAYMENT_VOID_REASON_MAX).required(),
+  }),
+};
+
 // Line price fix on eBay/manual orders, the service rejects storefront.
 const updateOrderItemPrice = {
   params: Joi.object({
@@ -343,6 +353,7 @@ module.exports = {
   sendPaymentLinkEmail,
   updateOrderStatus,
   recordPayment,
+  voidPayment,
   addOrderNote,
   updateOrderCustomerDetails,
   updateOrderReferenceNumber,

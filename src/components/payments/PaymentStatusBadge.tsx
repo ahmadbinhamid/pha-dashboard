@@ -7,6 +7,7 @@ const VARIANT: Record<PaymentStatus, "ok" | "warn" | "danger" | "muted"> = {
   requires_action: "warn",
   failed: "danger",
   canceled: "muted",
+  voided: "muted",
 };
 
 const LABEL: Record<PaymentStatus, string> = {
@@ -15,6 +16,7 @@ const LABEL: Record<PaymentStatus, string> = {
   requires_action: "Requires Action",
   failed: "Failed",
   canceled: "Canceled",
+  voided: "Voided",
 };
 
 export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {

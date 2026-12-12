@@ -2,6 +2,7 @@
 
 const orderService = require("../services/order.service");
 const orderEditService = require("../services/order-edit.service");
+const paymentVoidService = require("../services/payment-void.service");
 const { fullName } = require("../utils/user");
 const { createPaymentLinkForOrder } = require("../services/stripe/stripe.payment.service");
 const { created, success, notFound, requestfailure, systemfailure } = require("../utils/http/response");
@@ -145,6 +146,22 @@ exports.recordPayment = async (req, res) => {
   try {
     const order = await orderService.recordOrderPayment(req.params.id, req.body, req.tenantId);
     return created(res, order);
+  } catch (err) {
+    if (err.status === 404) return notFound(res, err.message);
+    if (err.status) return requestfailure(res, err);
+    return systemfailure(res, err);
+  }
+};
+
+exports.voidPayment = async (req, res) => {
+  try {
+    const payment = await paymentVoidService.voidManualPayment(
+      req.params.id,
+      req.params.paymentId,
+      { reason: req.body.reason, userId: req.user?._id },
+      req.tenantId,
+    );
+    return success(res, payment, "Payment voided");
   } catch (err) {
     if (err.status === 404) return notFound(res, err.message);
     if (err.status) return requestfailure(res, err);

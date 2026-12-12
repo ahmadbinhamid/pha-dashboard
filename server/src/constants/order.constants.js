@@ -58,9 +58,6 @@ const ORDER_FULFILLMENT_STATUS = Object.freeze({
 // Payment positions with money still owing on the order.
 const UNPAID_ORDER_PAYMENT_STATUSES = Object.freeze([ORDER_PAYMENT_STATUS.PENDING_PAYMENT, ORDER_PAYMENT_STATUS.PARTIALLY_PAID]);
 
-// Orders with money still owing: an outstanding invoice.
-const UNPAID_ORDER_STATUSES = Object.freeze([ORDER_STATUS.PENDING_PAYMENT, ORDER_STATUS.PARTIALLY_PAID]);
-
 // Title cap for custom (order-only) lines entered at POS.
 const CUSTOM_ORDER_ITEM_NAME_MAX = 200;
 
@@ -80,7 +77,6 @@ module.exports = {
   ORDER_STATUS,
   CUSTOM_ORDER_ITEM_NAME_MAX,
   ORDER_REFERENCE_NUMBER_MAX,
-  UNPAID_ORDER_STATUSES,
   UNPAID_ORDER_PAYMENT_STATUSES,
   ORDER_DELIVERY_METHOD_LABEL,
   ORDER_CHANNEL,
