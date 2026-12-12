@@ -2,6 +2,7 @@
 // Sanitises staff-authored campaign HTML and fills per-recipient merge tags.
 
 const sanitizeHtml = require("sanitize-html");
+const { convert } = require("html-to-text");
 const { MERGE_TAGS } = require("../constants/campaign.constants");
 
 const ALLOWED_TAGS = [
@@ -61,4 +62,15 @@ function isBlankHtml(html) {
   return !text && !/<img\b/i.test(String(html || ""));
 }
 
-module.exports = { sanitizeEmailHtml, fillMergeTags, escapeHtml, isBlankHtml };
+// HTML-only mail scores as spam (MIME_HTML_ONLY), so always add a text part.
+function htmlToPlainText(html) {
+  return convert(html, {
+    wordwrap: 78,
+    selectors: [
+      { selector: "img", format: "skip" },
+      { selector: "a", options: { hideLinkHrefIfSameAsText: true } },
+    ],
+  });
+}
+
+module.exports = { sanitizeEmailHtml, fillMergeTags, escapeHtml, isBlankHtml, htmlToPlainText };

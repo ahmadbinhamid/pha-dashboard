@@ -1,14 +1,18 @@
 // services/campaign/campaign.service.js
 // Campaign CRUD, sending, scheduling, fan-out and run bookkeeping.
 
+const { Types } = require("mongoose");
 const Campaign = require("../../models/Campaign");
 const { pickDefined } = require("../../utils/pickDefined");
 const CampaignRun = require("../../models/CampaignRun");
 const contactService = require("./contact.service");
 const campaignDelivery = require("./campaign-delivery.service");
+const messageService = require("./campaign-message.service");
+const { getCampaignTotals } = require("./campaign-stats.service");
 const { renderDesignForTenant, designLayout } = require("./email-design.service");
 const config = require("../../config");
-const { enqueueFanout, enqueueSends, enqueueTestSend } = require("../../queues/campaign.queue");
+const { getSendingAccount } = require("../mailjet/mailjet-connection.service");
+const { enqueueFanout, enqueueSends, enqueueSendBatches, enqueueTestSend } = require("../../queues/campaign.queue");
 const { httpError } = require("../../utils/http/httpError");
 const { buildAllWordsSearchAnd } = require("../../utils/regex");
 const { sanitizeEmailHtml, isBlankHtml } = require("../../utils/emailHtml");
@@ -20,16 +24,30 @@ const {
   RUN_STATUS,
   AUDIENCE_TYPE,
   DELIVERY_RESULT,
+  DELIVERY_TRANSPORT,
   FANOUT_CHUNK_SIZE,
   SWEEP_BATCH_SIZE,
 } = require("../../constants/campaign.constants");
 
 const EDITABLE_FIELDS = ["name", "kind", "subject", "preheader", "body_html", "design", "audience", "recurrence"];
 const RECENT_RUNS_LIMIT = 20;
-const RUN_SUMMARY_FIELDS = "status total sent failed skipped started_at finished_at error";
+const RUN_SUMMARY_FIELDS =
+  "status transport total sent failed skipped delivered opened clicked bounced spam blocked unsubscribed started_at finished_at stats_synced_at error";
 
 // Statuses that mean a send is pending or under way, so edits are limited.
 const LIVE_STATUSES = [CAMPAIGN_STATUS.SCHEDULED, CAMPAIGN_STATUS.ACTIVE];
+
+/** Mailjet once the tenant's account can send, else the SMTP mailer. */
+async function resolveTransport(tenantId) {
+  return (await getSendingAccount(tenantId)) ? DELIVERY_TRANSPORT.MAILJET : DELIVERY_TRANSPORT.SMTP;
+}
+
+const limitFor = (transport) =>
+  transport === DELIVERY_TRANSPORT.MAILJET ? config.campaigns.mailjetMaxRecipients : config.campaigns.maxRecipients;
+
+async function recipientLimit(tenantId) {
+  return limitFor(await resolveTransport(tenantId));
+}
 
 async function findCampaign(id, tenantId) {
   const campaign = await Campaign.findOne({ _id: id, tenant_id: tenantId }).lean();
@@ -64,7 +82,7 @@ async function listCampaigns(tenantId, { skip = 0, limit = 20, search, status, k
 async function getCampaign(id, tenantId) {
   const campaign = await findCampaign(id, tenantId);
   const picked = campaign.audience?.type === AUDIENCE_TYPE.CONTACTS ? campaign.audience.contact_ids : [];
-  const [runs, audienceCount, audienceContacts] = await Promise.all([
+  const [runs, audienceCount, audienceContacts, transport, stats] = await Promise.all([
     CampaignRun.find({ campaign_id: campaign._id, tenant_id: tenantId })
       .select(RUN_SUMMARY_FIELDS)
       .sort({ started_at: -1 })
@@ -72,16 +90,40 @@ async function getCampaign(id, tenantId) {
       .lean(),
     contactService.countAudience(tenantId, campaign.audience),
     picked.length ? contactService.findContactsByIds(tenantId, picked) : [],
+    resolveTransport(tenantId),
+    getCampaignTotals(campaign._id, tenantId),
   ]);
-  const limit = config.campaigns.maxRecipients;
-  return { ...campaign, runs, audience_count: audienceCount, audience_contacts: audienceContacts, recipient_limit: limit };
+  return {
+    ...campaign,
+    runs,
+    stats,
+    audience_count: audienceCount,
+    audience_contacts: audienceContacts,
+    recipient_limit: limitFor(transport),
+    transport,
+  };
+}
+
+const uniqueIds = (ids) => [...new Set((ids ?? []).map(String))];
+const positiveOrNull = (n) => (Number(n) > 0 ? Number(n) : null);
+
+function normalizeSegment(segment = {}) {
+  return {
+    customer_type: segment.customer_type,
+    business_ids: uniqueIds(segment.business_ids),
+    category_ids: uniqueIds(segment.category_ids),
+    purchased_within_days: positiveOrNull(segment.purchased_within_days),
+    min_orders: positiveOrNull(segment.min_orders),
+    min_spend: positiveOrNull(segment.min_spend),
+  };
 }
 
 function normalizeAudience(audience) {
   const type = audience.type ?? AUDIENCE_TYPE.ALL;
   const lists = type === AUDIENCE_TYPE.LISTS ? contactService.normalizeLists(audience.lists) : [];
-  const ids = type === AUDIENCE_TYPE.CONTACTS ? [...new Set((audience.contact_ids ?? []).map(String))] : [];
-  return { type, lists, contact_ids: ids };
+  const ids = type === AUDIENCE_TYPE.CONTACTS ? uniqueIds(audience.contact_ids) : [];
+  const segment = type === AUDIENCE_TYPE.SEGMENT ? normalizeSegment(audience.segment) : undefined;
+  return { type, lists, contact_ids: ids, ...(segment && { segment }) };
 }
 
 /** A design wins over raw HTML: body_html is always re-rendered from it. */
@@ -131,8 +173,7 @@ async function duplicateCampaign(id, tenantId) {
   return createCampaign(tenantId, { ...copy, name: `${source.name} (copy)` });
 }
 
-function recipientLimitError(count) {
-  const limit = config.campaigns.maxRecipients;
+function recipientLimitError(count, limit) {
   return httpError(`This audience has ${count} subscribed contacts; one send can reach at most ${limit}`, 422);
 }
 
@@ -143,14 +184,22 @@ async function assertSendable(campaign) {
   const { type, lists, contact_ids: ids } = campaign.audience ?? {};
   if (type === AUDIENCE_TYPE.LISTS && !lists?.length) throw httpError("Pick at least one contact list", 422);
   if (type === AUDIENCE_TYPE.CONTACTS && !ids?.length) throw httpError("Pick at least one contact", 422);
-  const count = await contactService.countAudience(campaign.tenant_id, campaign.audience);
+  const [count, limit] = await Promise.all([
+    contactService.countAudience(campaign.tenant_id, campaign.audience),
+    recipientLimit(campaign.tenant_id),
+  ]);
   if (!count) throw httpError("Nobody in this audience is subscribed", 422);
-  if (count > config.campaigns.maxRecipients) throw recipientLimitError(count);
+  if (count > limit) throw recipientLimitError(count, limit);
 }
 
 /** Freezes content into a run and queues its fan-out. */
 async function startRun(campaign) {
+  const runId = new Types.ObjectId();
+  const transport = await resolveTransport(campaign.tenant_id);
   const run = await CampaignRun.create({
+    _id: runId,
+    transport,
+    provider_campaign: transport === DELIVERY_TRANSPORT.MAILJET ? `pm-${runId}` : null,
     tenant_id: campaign.tenant_id,
     campaign_id: campaign._id,
     subject: campaign.subject,
@@ -226,8 +275,11 @@ async function sendTestEmail(id, tenantId, to) {
 }
 
 async function countCampaignAudience(tenantId, audience) {
-  const count = await contactService.countAudience(tenantId, normalizeAudience(audience));
-  return { count, limit: config.campaigns.maxRecipients };
+  const [count, transport] = await Promise.all([
+    contactService.countAudience(tenantId, normalizeAudience(audience)),
+    resolveTransport(tenantId),
+  ]);
+  return { count, limit: limitFor(transport), transport };
 }
 
 /** Renders unsaved editor content exactly as it would be emailed. */
@@ -282,8 +334,11 @@ async function findRun(runId) {
   return CampaignRun.findById(runId).lean();
 }
 
-async function flushSendChunk(runId, ids) {
-  if (ids.length) await enqueueSends(runId, ids.splice(0));
+async function flushSendChunk(run, ids) {
+  if (!ids.length) return;
+  const chunk = ids.splice(0);
+  if (run.transport === DELIVERY_TRANSPORT.MAILJET) await enqueueSendBatches(run._id, chunk);
+  else await enqueueSends(run._id, chunk);
 }
 
 /** Walks the audience in chunks and queues one send per subscribed contact. */
@@ -299,8 +354,9 @@ async function processFanout(runId) {
   await contactService.syncOptedInCustomers(run.tenant_id);
   // The audience can grow between scheduling and sending; recheck the cap.
   const audienceSize = await contactService.countAudience(run.tenant_id, campaign.audience);
-  if (audienceSize > config.campaigns.maxRecipients) {
-    await failRun(run._id, recipientLimitError(audienceSize).message);
+  const limit = limitFor(run.transport);
+  if (audienceSize > limit) {
+    await failRun(run._id, recipientLimitError(audienceSize, limit).message);
     return { skipped: true };
   }
 
@@ -309,9 +365,9 @@ async function processFanout(runId) {
   for await (const { _id } of contactService.cursorAudienceIds(run.tenant_id, campaign.audience)) {
     chunk.push(_id);
     total += 1;
-    if (chunk.length >= FANOUT_CHUNK_SIZE) await flushSendChunk(run._id, chunk);
+    if (chunk.length >= FANOUT_CHUNK_SIZE) await flushSendChunk(run, chunk);
   }
-  await flushSendChunk(run._id, chunk);
+  await flushSendChunk(run, chunk);
   await CampaignRun.updateOne({ _id: run._id }, { $set: { total, fanout_done: true } });
   await completeRunIfDone(run._id);
   return { total };
@@ -373,6 +429,31 @@ async function processSendJob(job) {
   return result;
 }
 
+// Final attempt never throws, so its recipients are counted and it can end.
+async function attemptBatch(job, run) {
+  const finalAttempt = isFinalAttempt(job);
+  try {
+    return await campaignDelivery.deliverBatch(run, runContent(run), job.data.contactIds, { finalAttempt });
+  } catch (err) {
+    if (!finalAttempt) throw err;
+    logger.error("[campaign] batch crashed on final attempt", { runId: String(run._id), error: err.message });
+    const failed = await messageService.failUnsettled(run, job.data.contactIds, "Send crashed; not retried");
+    return { sent: 0, failed, skipped: 0, retry: false };
+  }
+}
+
+/** Bull processor for a Mailjet run: up to 50 recipients per job. */
+async function processSendBatchJob(job) {
+  const run = await findRun(job.data.runId);
+  if (!run || run.status !== RUN_STATUS.SENDING) return DELIVERY_RESULT.SKIPPED;
+  const counts = await attemptBatch(job, run);
+  const $inc = { sent: counts.sent, failed: counts.failed, skipped: counts.skipped };
+  await CampaignRun.updateOne({ _id: run._id }, { $inc });
+  await completeRunIfDone(run._id);
+  if (counts.retry) throw new Error("Mailjet batch partly failed, retrying the rest");
+  return counts;
+}
+
 /** Bull processor; a fan-out that keeps failing fails its run, not hangs it. */
 async function processFanoutJob(job) {
   try {
@@ -421,5 +502,6 @@ module.exports = {
   sweepDueCampaigns,
   processFanoutJob,
   processSendJob,
+  processSendBatchJob,
   processTestJob,
 };

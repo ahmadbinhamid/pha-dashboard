@@ -1,4 +1,4 @@
-import { CreditCard, FolderTree, Globe, Link2, Mail, Truck } from "lucide-react";
+import { CreditCard, FolderTree, Globe, Link2, Mail, Send, Truck } from "lucide-react";
 import { EbayLogo, GoogleLogo } from "@/components/channels/channelLogos";
 import { MetaLogo } from "@/components/channels/MetaLogo";
 import { CHANNEL_COMING_SOON_LABEL, CHANNEL_NEEDS_ATTENTION_LABEL, CHANNEL_UNAVAILABLE_LABEL } from "@/config/channelConnect";
@@ -6,7 +6,17 @@ import { PERMISSIONS, type Permission } from "@/config/permissions";
 import type { IntegrationGroupId, IntegrationStatus } from "@/types/integration";
 
 // In config/ because the id is also the URL segment SettingsPage routes on.
-export type IntegrationId = "ebay" | "google" | "meta" | "channel-categories" | "stripe" | "email" | "transdirect" | "domains" | "payment-links";
+export type IntegrationId =
+  | "ebay"
+  | "google"
+  | "meta"
+  | "channel-categories"
+  | "stripe"
+  | "email"
+  | "mailjet"
+  | "transdirect"
+  | "domains"
+  | "payment-links";
 
 export type IntegrationDefinition = {
   id: IntegrationId;
@@ -25,7 +35,7 @@ export type IntegrationDefinition = {
 export const INTEGRATION_GROUPS: { id: IntegrationGroupId; label: string; description: string }[] = [
   { id: "channels", label: "Sales channels", description: "Marketplaces your listings are pushed to." },
   { id: "storefront", label: "Payments & domains", description: "How shoppers pay and where they find you." },
-  { id: "operations", label: "Shipping & email", description: "Courier rates and the emails customers get." },
+  { id: "operations", label: "Shipping & email", description: "Courier rates, and the order and marketing emails customers get." },
 ];
 
 export const INTEGRATION_CATALOGUE: IntegrationDefinition[] = [
@@ -103,6 +113,18 @@ export const INTEGRATION_CATALOGUE: IntegrationDefinition[] = [
     group: "operations",
     icon: (p) => <Mail {...p} />,
     needs: ["Your mail provider's SMTP host and port", "A username and app password"],
+  },
+  {
+    id: "mailjet",
+    name: "Mailjet email marketing",
+    description: "Your own Mailjet account sends campaigns, follow-ups and popup codes, with opens, clicks and bounces tracked.",
+    group: "operations",
+    icon: (p) => <Send {...p} />,
+    needs: [
+      "A Mailjet account; the free plan is enough to start",
+      "Its API key and secret key, under Account settings → API keys",
+      "An address on your own domain to send from",
+    ],
   },
 ];
 

@@ -3,6 +3,7 @@
 const campaignService = require("../services/campaign/campaign.service");
 const contactService = require("../services/campaign/contact.service");
 const templateService = require("../services/campaign/campaign-template.service");
+const statsService = require("../services/campaign/campaign-stats.service");
 const { getCompanyProfile } = require("../services/tenant-settings.service");
 const { success, created, systemfailure } = require("../utils/http/response");
 const { toPage } = require("../utils/http/handle");
@@ -108,6 +109,23 @@ exports.previewCampaign = async (req, res) => {
   }
 };
 
+exports.getAnalytics = async (req, res) => {
+  try {
+    const { from, to } = req.query;
+    return success(res, await statsService.getAnalytics(req.tenantId, { from, to }));
+  } catch (err) {
+    return systemfailure(res, err);
+  }
+};
+
+exports.refreshStats = async (req, res) => {
+  try {
+    return success(res, await statsService.refreshCampaignStats(req.params.id, req.tenantId), "Stats refreshed");
+  } catch (err) {
+    return systemfailure(res, err);
+  }
+};
+
 exports.listTemplates = async (req, res) => {
   try {
     return success(res, await templateService.listTemplates(req.tenantId));
@@ -175,7 +193,7 @@ exports.unsubscribePage = async (req, res) => {
 // Serves the confirm button and RFC 8058 one-click POSTs from mail clients.
 exports.unsubscribe = async (req, res) => {
   try {
-    const result = await contactService.unsubscribeByToken(req.params.token);
+    const result = await contactService.unsubscribeByToken(req.params.token, req.query.m);
     if (!result) return res.status(404).type("html").send(renderSimplePage(NOT_FOUND_PAGE));
     const message = `${result.email} won't receive marketing emails from ${await storeNameFor(result.tenantId)} again.`;
     return res.type("html").send(renderSimplePage({ title: "Unsubscribed", heading: "You're unsubscribed", message }));

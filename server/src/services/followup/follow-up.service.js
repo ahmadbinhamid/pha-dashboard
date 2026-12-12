@@ -15,6 +15,7 @@ const { httpError } = require("../../utils/http/httpError");
 const { isBlankHtml } = require("../../utils/emailHtml");
 const { logger } = require("../../loaders/logging");
 const { ORDER_STATUS } = require("../../constants/order.constants");
+const { CUSTOM_ID_PREFIX } = require("../../constants/mailjet.constants");
 const { FOLLOW_UP_SEND_STATUS, FOLLOW_UP_LIMITS, FOLLOW_UP_SWEEP_BATCH } = require("../../constants/followup.constants");
 
 const EDITABLE_FIELDS = [
@@ -209,6 +210,8 @@ async function processFollowUpSendJob(job) {
     subject,
     html,
     template: "followUp",
+    marketing: true,
+    customId: `${CUSTOM_ID_PREFIX.FOLLOW_UP}:${send._id}`,
   });
   const finalAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
   if (!result.ok && !result.permanent && !finalAttempt) throw new Error("Follow-up send failed, retrying");

@@ -14,12 +14,14 @@ router.get("/unsubscribe/:token", validate(v.unsubscribe), asyncHandler(ctrl.uns
 router.post("/unsubscribe/:token", validate(v.unsubscribe), asyncHandler(ctrl.unsubscribe));
 
 router.use("/contacts", require("./contact.routes"));
+router.use("/mailjet", require("./mailjet.routes"));
 router.use("/", require("./follow-up.routes"));
 
 const canView = requirePermission("campaigns.view");
 const canSend = requirePermission("campaigns.send");
 
 router.get("/", auth(), canView, validate(v.listCampaigns), pagination(), asyncHandler(ctrl.listCampaigns));
+router.get("/analytics", auth(), canView, validate(v.analytics), asyncHandler(ctrl.getAnalytics));
 router.post("/audience-count", auth(), canView, validate(v.audienceCount), asyncHandler(ctrl.countAudience));
 router.post("/preview", auth(), canView, validate(v.previewCampaign), asyncHandler(ctrl.previewCampaign));
 router.get("/templates", auth(), canView, asyncHandler(ctrl.listTemplates));
@@ -34,6 +36,7 @@ router.post("/:id/duplicate", auth(), requirePermission("campaigns.create"), val
 router.post("/:id/send", auth(), canSend, validate(v.byIdParam), asyncHandler(ctrl.sendCampaign));
 router.post("/:id/schedule", auth(), canSend, validate(v.scheduleCampaign), asyncHandler(ctrl.scheduleCampaign));
 router.post("/:id/pause", auth(), canSend, validate(v.byIdParam), asyncHandler(ctrl.pauseCampaign));
+router.post("/:id/stats/refresh", auth(), canView, validate(v.byIdParam), asyncHandler(ctrl.refreshStats));
 router.post("/:id/test", auth(), requirePermission("campaigns.update", "campaigns.send"), validate(v.testCampaign), asyncHandler(ctrl.sendTestEmail));
 
 module.exports = router;

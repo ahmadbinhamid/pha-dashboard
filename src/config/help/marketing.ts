@@ -29,7 +29,7 @@ export const MARKETING_ARTICLES: HelpArticle[] = [
       },
       {
         title: "Choose the audience",
-        body: "Under Audience, pick All subscribers, Lists (then choose one or more contact lists) or Pick contacts (then click Choose contacts).\n\nOnly subscribed contacts receive campaigns, so unsubscribed or bounced addresses are skipped automatically.",
+        body: "Under Audience, pick All subscribers, Lists (then choose one or more contact lists), Pick contacts (then click Choose contacts) or Customer segment.\n\nA Customer segment filters by Retail or Wholesale, trade accounts, categories bought from, last purchase, number of orders and amount spent.\n\nOnly subscribed contacts receive campaigns, so unsubscribed or bounced addresses are skipped automatically.",
         image: "/help/marketing/campaign-3.webp",
         imageAlt: "Audience card with All subscribers, Lists and Pick contacts highlighted",
       },

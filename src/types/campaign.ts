@@ -66,7 +66,9 @@ export interface ContactImportResult {
 
 export type CampaignKind = "one_time" | "recurring";
 export type CampaignStatus = "draft" | "scheduled" | "sending" | "sent" | "active" | "paused";
-export type AudienceType = "all" | "lists" | "contacts";
+export type AudienceType = "all" | "lists" | "contacts" | "segment";
+export type CustomerType = "any" | "retail" | "wholesale";
+export type DeliveryTransport = "smtp" | "mailjet";
 export type RecurrenceFrequency = "weekly" | "fortnightly" | "monthly";
 export type RunStatus = "queued" | "sending" | "completed" | "failed";
 export type CampaignEditorStep = "details" | "audience" | "inbox" | "content" | "schedule";
@@ -77,10 +79,68 @@ export interface CampaignChecklistItem {
   done: boolean;
 }
 
+// Null or empty means "don't filter on it"; min_spend is in dollars.
+export interface CampaignSegment {
+  customer_type: CustomerType;
+  business_ids: string[];
+  category_ids: string[];
+  purchased_within_days: number | null;
+  min_orders: number | null;
+  min_spend: number | null;
+}
+
 export interface CampaignAudience {
   type: AudienceType;
   lists: string[];
   contact_ids: string[];
+  segment?: CampaignSegment;
+}
+
+export interface AudienceCount {
+  count: number;
+  limit: number;
+  transport: DeliveryTransport;
+}
+
+// Tracked counters are filled in for Mailjet runs only.
+export interface CampaignCounters {
+  sent: number;
+  failed: number;
+  skipped: number;
+  delivered: number;
+  opened: number;
+  clicked: number;
+  bounced: number;
+  spam: number;
+  blocked: number;
+  unsubscribed: number;
+}
+
+// Percentages to one decimal, null when there's nothing to divide by.
+export interface CampaignRates {
+  delivery: number | null;
+  open: number | null;
+  click: number | null;
+  bounce: number | null;
+  unsubscribe: number | null;
+  spam: number | null;
+}
+
+export interface CampaignTotals extends CampaignCounters {
+  runs: number;
+  tracked_sent: number;
+  rates: CampaignRates;
+}
+
+export interface CampaignAnalyticsRow extends CampaignTotals {
+  campaign_id: string;
+  name: string;
+  last_sent_at: string;
+}
+
+export interface CampaignAnalytics {
+  totals: CampaignTotals;
+  campaigns: CampaignAnalyticsRow[];
 }
 
 export interface CampaignRecurrence {
@@ -91,13 +151,12 @@ export interface CampaignRecurrence {
   timezone: string;
 }
 
-export interface CampaignRun {
+export interface CampaignRun extends CampaignCounters {
   _id: string;
   status: RunStatus;
+  transport: DeliveryTransport;
   total: number;
-  sent: number;
-  failed: number;
-  skipped: number;
+  stats_synced_at: string | null;
   started_at: string;
   finished_at: string | null;
   error: string | null;
@@ -131,6 +190,8 @@ export interface CampaignDetail extends Campaign {
   audience_count: number;
   audience_contacts: Contact[];
   recipient_limit: number;
+  transport: DeliveryTransport;
+  stats: CampaignTotals;
 }
 
 export interface CampaignPayload {

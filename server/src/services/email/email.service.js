@@ -265,6 +265,7 @@ async function sendPaymentLink({ to, name, orderNumber, amountDue, paymentUrl, c
 async function sendSignupOfferCode({ to, code, offerLabel, minimumOrder, expiresOn, shopUrl, companyProfile, tenantId }) {
   return enqueueEmailJob({
     ...tenantSender(companyProfile, tenantId),
+    marketing: true,
     to,
     subject: `Your ${offerLabel} code: ${code}`,
     template: "signupOfferCode",

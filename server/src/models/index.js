@@ -31,6 +31,8 @@ module.exports = {
   Campaign: require("./Campaign"),
   CampaignRun: require("./CampaignRun"),
   CampaignTemplate: require("./CampaignTemplate"),
+  CampaignMessage: require("./CampaignMessage"),
+  MailjetConnection: require("./MailjetConnection"),
   Article: require("./Article"),
   ContentPage: require("./ContentPage"),
   Redirect: require("./Redirect"),

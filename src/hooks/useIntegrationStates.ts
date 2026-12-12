@@ -4,11 +4,13 @@ import { getChannels } from "@/lib/api/channels";
 import { getDomains } from "@/lib/api/domains";
 import { SHIPPING_SETTINGS_QUERY_KEY, getShippingSettings } from "@/lib/api/shipping";
 import { getSmtpStatus } from "@/lib/api/tenantSettings";
+import { MAILJET_STATUS_QUERY_KEY, getMailjetStatus } from "@/lib/api/mailjet";
 import {
   categoryMappingState,
   channelState,
   domainsState,
   emailState,
+  mailjetState,
   paymentLinksState,
   stripeState,
   transdirectState,
@@ -22,6 +24,7 @@ export function useIntegrationStates(settings: TenantSettings | undefined): Reco
   const { data: channelsRes, isSuccess: channelsLoaded } = useQuery({ queryKey: ["channels"], queryFn: getChannels });
   const { data: mappingsRes } = useQuery({ queryKey: ["category-mappings"], queryFn: getCategoryMappingOverview });
   const { data: smtpRes } = useQuery({ queryKey: ["smtp-status"], queryFn: getSmtpStatus });
+  const { data: mailjetRes } = useQuery({ queryKey: MAILJET_STATUS_QUERY_KEY, queryFn: getMailjetStatus });
   const { data: domainsRes } = useQuery({ queryKey: ["domains"], queryFn: getDomains });
   const { data: shippingRes } = useQuery({ queryKey: SHIPPING_SETTINGS_QUERY_KEY, queryFn: getShippingSettings });
 
@@ -34,6 +37,7 @@ export function useIntegrationStates(settings: TenantSettings | undefined): Reco
     "channel-categories": categoryMappingState(mappingsRes?.data),
     stripe: stripeState(settings),
     email: emailState(smtpRes?.data),
+    mailjet: mailjetState(mailjetRes?.data),
     transdirect: transdirectState(shippingRes?.data),
     domains: domainsState(domainsRes?.data),
     "payment-links": paymentLinksState(settings),

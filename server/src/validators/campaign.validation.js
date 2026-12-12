@@ -5,6 +5,8 @@ const {
   CAMPAIGN_KIND,
   CAMPAIGN_STATUS,
   AUDIENCE_TYPE,
+  CUSTOMER_TYPE,
+  SEGMENT_MAX_IDS,
   RECURRENCE_FREQUENCY,
   MAX_MONTHLY_DAY,
   LIST_NAME_MAX,
@@ -16,8 +18,20 @@ const { isValidTimezone } = require("../utils/campaignSchedule");
 const objectId = Joi.string().hex().length(24);
 const listName = Joi.string().trim().min(1).max(LIST_NAME_MAX);
 
+const optionalCount = (max) => Joi.number().min(0).max(max).allow(null).default(null);
+
+const segment = Joi.object({
+  customer_type: Joi.string().valid(...Object.values(CUSTOMER_TYPE)).default(CUSTOMER_TYPE.ANY),
+  business_ids: Joi.array().items(objectId).max(SEGMENT_MAX_IDS).default([]),
+  category_ids: Joi.array().items(objectId).max(SEGMENT_MAX_IDS).default([]),
+  purchased_within_days: optionalCount(3650).integer(),
+  min_orders: optionalCount(10000).integer(),
+  min_spend: optionalCount(10000000),
+});
+
 const audience = Joi.object({
   type: Joi.string().valid(...Object.values(AUDIENCE_TYPE)).required(),
+  segment: segment.default({}),
   lists: Joi.array().items(listName).max(50).default([]),
   contact_ids: Joi.array().items(objectId).max(MAX_SELECTED_CONTACTS).default([]),
 });
@@ -79,7 +93,17 @@ const templateName = Joi.string().trim().min(1).max(80);
 const createTemplate = { body: Joi.object({ name: templateName.required(), design: design.required() }) };
 const updateTemplate = { ...byIdParam, body: Joi.object({ name: templateName, design }).min(1) };
 
-const unsubscribe = { params: Joi.object({ token: Joi.string().hex().length(48).required() }) };
+// `m` is the campaign message the link came from, for unsubscribe counts.
+const unsubscribe = {
+  params: Joi.object({ token: Joi.string().hex().length(48).required() }),
+  query: Joi.object({ m: objectId }),
+};
+
+const analytics = {
+  query: Joi.object({ from: Joi.date().iso(), to: Joi.date().iso() }),
+};
+
+const mailjetWebhook = { params: Joi.object({ token: Joi.string().hex().length(48).required() }) };
 
 module.exports = {
   byIdParam,
@@ -93,4 +117,6 @@ module.exports = {
   createTemplate,
   updateTemplate,
   unsubscribe,
+  analytics,
+  mailjetWebhook,
 };
