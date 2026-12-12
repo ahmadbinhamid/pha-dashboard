@@ -42,6 +42,11 @@ export const PAGE_META_LABEL: Record<PageMetaKey, { label: string; path: string 
   categories: { label: "All categories", path: "/categories" },
   bundles: { label: "Bundles", path: "/bundles" },
   blog: { label: "Blog", path: "/blog" },
+  parts: { label: "Shop by vehicle", path: "/parts" },
+  about: { label: "About us", path: "/about" },
+  contact: { label: "Contact us", path: "/contact" },
+  returns_policy: { label: "Returns policy", path: "/returns-policy" },
+  shipping_policy: { label: "Shipping policy", path: "/shipping-policy" },
 };
 
 export const EMPTY_SEO_META: SeoMeta = {

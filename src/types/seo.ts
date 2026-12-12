@@ -4,7 +4,17 @@ export type ContentStatus = "draft" | "published";
 // Derived by the server: published with a future date is scheduled.
 export type ContentState = "draft" | "scheduled" | "published";
 export type RedirectType = 301 | 302;
-export type PageMetaKey = "home" | "shop" | "categories" | "bundles" | "blog";
+export type PageMetaKey =
+  | "home"
+  | "shop"
+  | "categories"
+  | "bundles"
+  | "blog"
+  | "parts"
+  | "about"
+  | "contact"
+  | "returns_policy"
+  | "shipping_policy";
 export type SeoTab = "articles" | "pages" | "products" | "categories" | "redirects" | "settings";
 
 export interface SeoMeta {

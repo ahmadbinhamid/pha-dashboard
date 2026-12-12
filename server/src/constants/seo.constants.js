@@ -15,14 +15,29 @@ const ARTICLE_PAGE_SIZE = 12;
 const RELATED_ARTICLES = 3;
 // Google's per-file cap is 50,000 URLs; stay under it with headroom.
 const SITEMAP_MAX_URLS = 45000;
+// Products per sitemap file; small files regenerate fast and cache well.
+const SITEMAP_PRODUCTS_PER_FILE = 10000;
+// Fewer published parts than this makes a vehicle page thin, so none.
+const VEHICLE_PAGE_MIN_PRODUCTS = 3;
 const READING_WORDS_PER_MINUTE = 220;
 const EXCERPT_LENGTH = 200;
 
 // Storefront paths a redirect may never hijack.
-const PROTECTED_PATH_PREFIXES = Object.freeze(["/cart", "/checkout", "/api", "/sitemap.xml", "/robots.txt"]);
+const PROTECTED_PATH_PREFIXES = Object.freeze(["/cart", "/checkout", "/api", "/sitemap.xml", "/sitemaps", "/robots.txt"]);
 
 // Built-in storefront pages whose meta the SEO team can override.
-const PAGE_META_KEYS = Object.freeze(["home", "shop", "categories", "bundles", "blog"]);
+const PAGE_META_KEYS = Object.freeze([
+  "home",
+  "shop",
+  "categories",
+  "bundles",
+  "blog",
+  "parts",
+  "about",
+  "contact",
+  "returns_policy",
+  "shipping_policy",
+]);
 
 module.exports = {
   CONTENT_STATUS,
@@ -34,6 +49,8 @@ module.exports = {
   ARTICLE_PAGE_SIZE,
   RELATED_ARTICLES,
   SITEMAP_MAX_URLS,
+  SITEMAP_PRODUCTS_PER_FILE,
+  VEHICLE_PAGE_MIN_PRODUCTS,
   READING_WORDS_PER_MINUTE,
   EXCERPT_LENGTH,
   PROTECTED_PATH_PREFIXES,

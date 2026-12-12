@@ -10,7 +10,7 @@ const articleService = require("./article.service");
 const pageService = require("./page.service");
 const redirectService = require("./redirect.service");
 const catalogSeo = require("./catalog-seo.service");
-const { SITEMAP_MAX_URLS, PAGE_META_KEYS } = require("../../constants/seo.constants");
+const { SITEMAP_MAX_URLS, SITEMAP_PRODUCTS_PER_FILE, PAGE_META_KEYS } = require("../../constants/seo.constants");
 
 const EDITABLE_FIELDS = [
   "site_name",
@@ -93,14 +93,24 @@ async function collect(cursor, budget) {
   return rows;
 }
 
-/** Every indexable slug, by type; the storefront renders the XML. */
+/** Every indexable non-product URL by type, plus the product file count. */
 async function getSitemapEntries(tenantId) {
   const budget = { left: SITEMAP_MAX_URLS };
   const categories = await collect(catalogSeo.cursorSitemapCategories(tenantId), budget);
   const pages = await collect(pageService.cursorSitemapPages(tenantId), budget);
   const articles = await collect(articleService.cursorSitemapArticles(tenantId), budget);
-  const products = await collect(catalogSeo.cursorSitemapProducts(tenantId), budget);
-  return { categories, pages, articles, products, truncated: budget.left <= 0 };
+  const [vehicles, productCount] = await Promise.all([
+    catalogSeo.listVehicleLandings(tenantId),
+    catalogSeo.countSitemapProducts(tenantId),
+  ]);
+  return {
+    categories,
+    pages,
+    articles,
+    vehicles,
+    product_files: Math.ceil(productCount / SITEMAP_PRODUCTS_PER_FILE),
+    truncated: budget.left <= 0,
+  };
 }
 
 module.exports = { getSeoSettings, updateSeoSettings, getPublicSeo, getSeoOverview, getSitemapEntries };

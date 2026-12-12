@@ -111,6 +111,8 @@ exports.publicArticle = handle((req) => articleService.getPublishedArticle(req.t
 exports.publicPage = handle((req) => pageService.getPublishedPage(req.tenantId, req.params.slug));
 exports.publicRedirect = handle((req) => redirectService.resolveRedirect(req.tenantId, req.query.path));
 exports.publicSitemap = handle((req) => seoSettings.getSitemapEntries(req.tenantId));
+exports.publicSitemapProducts = handle((req) => catalogSeo.listSitemapProducts(req.tenantId, req.query.page ?? 1));
+exports.publicVehicles = handle((req) => catalogSeo.listVehicleLandings(req.tenantId));
 
 // Exported for tests; routes go through the handlers above.
 exports.assertCanPublish = assertCanPublish;
