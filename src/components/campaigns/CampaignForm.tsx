@@ -102,11 +102,17 @@ export function CampaignForm({ campaign, canEdit, saving, onSubmit, onCancel, on
 
               <CampaignEditorSection step="audience" number={2} title="Recipients" done={done.audience}>
                 <CampaignAudienceFields
-                  audience={{ type: values.audience_type, lists: values.audience_lists, contact_ids: values.audience_contact_ids }}
+                  audience={{
+                    type: values.audience_type,
+                    lists: values.audience_lists,
+                    contact_ids: values.audience_contact_ids,
+                    segment: values.audience_segment,
+                  }}
                   onChange={(a) => {
                     setValue("audience_type", a.type, dirty);
                     setValue("audience_lists", a.lists, dirty);
                     setValue("audience_contact_ids", a.contact_ids, dirty);
+                    if (a.segment) setValue("audience_segment", a.segment, dirty);
                   }}
                   knownContacts={campaign?.audience_contacts ?? []}
                   canEdit={canEdit}

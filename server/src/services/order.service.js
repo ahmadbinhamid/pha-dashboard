@@ -8,6 +8,7 @@ const Payment = require("../models/Payment");
 const Counter = require("../models/Counter");
 const Refund = require("../models/Refund");
 const { tenantCounterKey } = require("../utils/tenantCounterKey");
+const { toObjectId } = require("../utils/objectId");
 const { excludeAbandonedCheckouts, notCancelled, awaitingPayment, overdueInvoices } = require("../utils/orderVisibility");
 const { formatCentsAsDollars } = require("../utils/currency");
 const { formatOrderNumber } = require("../utils/orderNumberFormat");
@@ -1045,6 +1046,45 @@ function cursorOrdersDueForFollowUp({ tenantId, channels, since, shippedBefore, 
     .cursor();
 }
 
+// Products of these categories on an order; capped once one is found.
+function categoryLookupStage(categoryIds) {
+  return {
+    $lookup: {
+      from: Product.collection.name,
+      localField: "items.product",
+      foreignField: "_id",
+      pipeline: [{ $match: { categories: { $in: categoryIds } } }, { $limit: 1 }, { $project: { _id: 1 } }],
+      as: "category_hits",
+    },
+  };
+}
+
+/** Distinct buyer emails over real sales matching `match`, eBay excluded. */
+function cursorBuyerEmails(tenantId, { match = {}, categoryIds = [], minOrders = 0, minSpendCents = 0 }) {
+  const pipeline = [
+    {
+      $match: {
+        tenant_id: toObjectId(tenantId),
+        channel: { $ne: ORDER_CHANNEL.EBAY },
+        "customer.email": { $type: "string", $ne: "" },
+        status: { $nin: [ORDER_STATUS.REFUNDED, ORDER_STATUS.CANCELLED] },
+        ...notCancelled(),
+        ...excludeAbandonedCheckouts(),
+        ...match,
+      },
+    },
+  ];
+  if (categoryIds.length) {
+    pipeline.push(categoryLookupStage(categoryIds.map(toObjectId)), { $match: { "category_hits.0": { $exists: true } } });
+  }
+  pipeline.push(
+    { $group: { _id: { $toLower: "$customer.email" }, orders: { $sum: 1 }, spend: { $sum: "$total" } } },
+    { $match: { orders: { $gte: minOrders }, spend: { $gte: minSpendCents } } },
+    { $project: { _id: 1 } },
+  );
+  return Order.aggregate(pipeline).allowDiskUse(true).cursor();
+}
+
 // Guest routes resolve the tenant from the order itself; id-only lookup.
 async function getOrderTenantId(orderId) {
   const order = await Order.findById(orderId).select("tenant_id").lean();
@@ -1059,6 +1099,7 @@ async function getOrderForFollowUp(orderId) {
 module.exports = {
   getOrderTenantId,
   cursorOrdersDueForFollowUp,
+  cursorBuyerEmails,
   getOrderForFollowUp,
   createOrder,
   quoteOrderDiscount,

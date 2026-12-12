@@ -6,6 +6,7 @@ import { StickyHeaderPage } from "@/components/layouts/StickyHeaderPage";
 import { SkeletonText } from "@/components/ui/Skeleton";
 import { NotFoundState } from "@/components/shared/NotFoundState";
 import { CampaignForm } from "@/components/campaigns/CampaignForm";
+import { CampaignPerformanceCard } from "@/components/campaigns/CampaignPerformanceCard";
 import { CampaignRunsTable } from "@/components/campaigns/CampaignRunsTable";
 import { CampaignSendCard } from "@/components/campaigns/CampaignSendCard";
 import { CampaignStatusBadge } from "@/components/campaigns/CampaignStatusBadge";
@@ -70,7 +71,14 @@ export default function CampaignEditorPage() {
           onCancel={() => navigate(CAMPAIGNS_BASE_PATH)}
           onDirtyChange={setDirty}
           aside={campaign ? <CampaignSendCard campaign={campaign} dirty={dirty} /> : null}
-          footer={campaign ? <CampaignRunsTable runs={campaign.runs} /> : null}
+          footer={
+            campaign ? (
+              <div className="space-y-4">
+                <CampaignPerformanceCard campaign={campaign} />
+                <CampaignRunsTable runs={campaign.runs} />
+              </div>
+            ) : null
+          }
         />
       )}
     </StickyHeaderPage>

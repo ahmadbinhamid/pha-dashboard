@@ -5,7 +5,10 @@ import type {
   CampaignKind,
   CampaignStatus,
   CampaignsTab,
+  CampaignSegment,
   ContactSource,
+  CustomerType,
+  DeliveryTransport,
   ContactStatus,
   RecurrenceFrequency,
   RunStatus,
@@ -64,7 +67,45 @@ export const AUDIENCE_OPTIONS: { value: AudienceType; label: string }[] = [
   { value: "all", label: "All subscribers" },
   { value: "lists", label: "Lists" },
   { value: "contacts", label: "Pick contacts" },
+  { value: "segment", label: "Customer segment" },
 ];
+
+export const CUSTOMER_TYPE_OPTIONS: { value: CustomerType; label: string }[] = [
+  { value: "any", label: "All customers" },
+  { value: "retail", label: "Retail" },
+  { value: "wholesale", label: "Wholesale (trade accounts)" },
+];
+
+// "any" leaves purchase recency out of the segment.
+export const PURCHASE_WINDOW_OPTIONS = [
+  { value: "any", label: "Any time, or never" },
+  { value: "30", label: "In the last 30 days" },
+  { value: "90", label: "In the last 3 months" },
+  { value: "180", label: "In the last 6 months" },
+  { value: "365", label: "In the last year" },
+];
+
+export const EMPTY_SEGMENT: CampaignSegment = {
+  customer_type: "any",
+  business_ids: [],
+  category_ids: [],
+  purchased_within_days: null,
+  min_orders: null,
+  min_spend: null,
+};
+
+export const DELIVERY_TRANSPORT_LABEL: Record<DeliveryTransport, string> = {
+  mailjet: "Mailjet",
+  smtp: "SMTP mailbox",
+};
+
+export const ANALYTICS_RANGE_OPTIONS = [
+  { value: "30", label: "Last 30 days" },
+  { value: "90", label: "Last 3 months" },
+  { value: "365", label: "Last 12 months" },
+  { value: "all", label: "All time" },
+];
+export const DEFAULT_ANALYTICS_RANGE = "90";
 
 export const FREQUENCY_OPTIONS: { value: RecurrenceFrequency; label: string }[] = [
   { value: "weekly", label: "Every week" },

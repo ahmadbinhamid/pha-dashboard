@@ -192,6 +192,8 @@ const config = {
     sendConcurrency: getNum("CAMPAIGN_SEND_CONCURRENCY", 2),
     // Plain SMTP mailboxes cap daily volume; a bulk provider lifts this.
     maxRecipients: getNum("CAMPAIGN_MAX_RECIPIENTS", 500),
+    // A tenant's own Mailjet is a bulk provider, so its sends go far higher.
+    mailjetMaxRecipients: getNum("CAMPAIGN_MAILJET_MAX_RECIPIENTS", 50000),
     // Follow-ups are due by the day, so a frequent sweep isn't needed.
     followUpSweepIntervalMinutes: getNum("FOLLOW_UP_SWEEP_INTERVAL_MINUTES", 15),
   },

@@ -40,6 +40,40 @@ const AUDIENCE_TYPE = Object.freeze({
   ALL: "all",
   LISTS: "lists",
   CONTACTS: "contacts",
+  SEGMENT: "segment",
+});
+
+// Wholesale means a trade account (Business) is on the customer or order.
+const CUSTOMER_TYPE = Object.freeze({
+  ANY: "any",
+  RETAIL: "retail",
+  WHOLESALE: "wholesale",
+});
+
+// How a run's mail leaves: the tenant's Mailjet, or the SMTP mailer.
+const DELIVERY_TRANSPORT = Object.freeze({
+  SMTP: "smtp",
+  MAILJET: "mailjet",
+});
+
+// One recipient of a Mailjet run; engagement is tracked as timestamps.
+const MESSAGE_STATUS = Object.freeze({
+  QUEUED: "queued",
+  SENDING: "sending",
+  SENT: "sent",
+  FAILED: "failed",
+  SKIPPED: "skipped",
+});
+
+// Run counters that tracking events move; each counts a recipient once.
+const ENGAGEMENT_FIELDS = Object.freeze({
+  delivered: "delivered_at",
+  opened: "opened_at",
+  clicked: "clicked_at",
+  bounced: "bounced_at",
+  spam: "spam_at",
+  blocked: "blocked_at",
+  unsubscribed: "unsubscribed_at",
 });
 
 const RECURRENCE_FREQUENCY = Object.freeze({
@@ -57,6 +91,8 @@ const DELIVERY_RESULT = Object.freeze({
 const CAMPAIGN_JOB = Object.freeze({
   FANOUT: "campaign_fanout",
   SEND: "campaign_send",
+  SEND_BATCH: "campaign_send_batch",
+  STATS_SYNC: "campaign_stats_sync",
   TEST: "campaign_test",
   SWEEP: "campaign_schedule_sweep",
   FOLLOW_UP_SWEEP: "follow_up_sweep",
@@ -72,6 +108,9 @@ const IMPORT_MAX_ROWS = 50000;
 const IMPORT_CHUNK_SIZE = 500;
 const FANOUT_CHUNK_SIZE = 500;
 const SWEEP_BATCH_SIZE = 20;
+// Emails resolved per query while walking a segment.
+const SEGMENT_CHUNK_SIZE = 500;
+const SEGMENT_MAX_IDS = 100;
 const EXPORT_MAX_ROWS = 200000;
 
 const LIST_NAME_MAX = 60;
@@ -153,6 +192,10 @@ module.exports = {
   CAMPAIGN_STATUS,
   RUN_STATUS,
   AUDIENCE_TYPE,
+  CUSTOMER_TYPE,
+  DELIVERY_TRANSPORT,
+  MESSAGE_STATUS,
+  ENGAGEMENT_FIELDS,
   RECURRENCE_FREQUENCY,
   DELIVERY_RESULT,
   CAMPAIGN_JOB,
@@ -163,6 +206,8 @@ module.exports = {
   IMPORT_CHUNK_SIZE,
   FANOUT_CHUNK_SIZE,
   SWEEP_BATCH_SIZE,
+  SEGMENT_CHUNK_SIZE,
+  SEGMENT_MAX_IDS,
   EXPORT_MAX_ROWS,
   LIST_NAME_MAX,
   MAX_LISTS_PER_CONTACT,

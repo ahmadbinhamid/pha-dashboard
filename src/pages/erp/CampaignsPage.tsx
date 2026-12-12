@@ -1,6 +1,8 @@
 import { useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
+import { CampaignAnalyticsSection } from "@/components/campaigns/CampaignAnalyticsSection";
+import { CampaignDeliveryNotice } from "@/components/campaigns/CampaignDeliveryNotice";
 import { CampaignsPanel } from "@/components/campaigns/CampaignsPanel";
 import { ContactsPanel } from "@/components/campaigns/ContactsPanel";
 import { FeedbackPanel } from "@/components/campaigns/FeedbackPanel";
@@ -36,7 +38,9 @@ export default function CampaignsPage() {
           <TabsTrigger value="feedback">Feedback</TabsTrigger>
           <TabsTrigger value="contacts">Contacts</TabsTrigger>
         </TabsList>
-        <TabsContent value="campaigns">
+        <TabsContent value="campaigns" className="space-y-4">
+          <CampaignDeliveryNotice />
+          <CampaignAnalyticsSection />
           <CampaignsPanel />
         </TabsContent>
         <TabsContent value="follow-ups">

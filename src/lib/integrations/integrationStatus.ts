@@ -6,6 +6,7 @@ import type { ChannelSummary } from "@/types/channel";
 import type { Domain } from "@/types/domain";
 import type { IntegrationState } from "@/types/integration";
 import type { ShippingSettings } from "@/types/shipping";
+import type { MailjetStatus } from "@/types/mailjet";
 import type { SmtpStatus, TenantSettings } from "@/types/tenantSettings";
 
 const LOADING: IntegrationState = { status: "loading" };
@@ -46,6 +47,15 @@ export function emailState(smtp: SmtpStatus | undefined): IntegrationState {
   if (smtp.connection_status === "error") return { status: "error" };
   if (!smtp.connected) return { status: "default", note: "Sending from the platform mailbox" };
   return { status: "connected", note: smtp.from_email ?? smtp.user ?? undefined };
+}
+
+// Keys alone don't send: the From address must be activated too.
+export function mailjetState(mailjet: MailjetStatus | undefined): IntegrationState {
+  if (!mailjet) return LOADING;
+  if (mailjet.connection_status === "error") return { status: "error" };
+  if (!mailjet.connected) return { status: "not_connected", note: "Campaigns send through your SMTP mailbox" };
+  if (mailjet.sender_status !== "active") return { status: "incomplete", note: "Activate a sender address" };
+  return { status: "connected", note: mailjet.sender_email ?? undefined };
 }
 
 export function transdirectState(shipping: ShippingSettings | undefined): IntegrationState {

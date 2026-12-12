@@ -328,7 +328,35 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
         body: "Click Save changes at the top of the page. The status shows Connected once the details work.",
       },
     ],
-    related: ["settings-integrations", "settings-store-details"],
+    related: ["settings-integrations", "settings-store-details", "settings-mailjet"],
+  },
+  {
+    slug: "settings-mailjet",
+    title: "How to send campaigns through your own Mailjet account",
+    summary: "Connect Mailjet so campaigns reach more people and you can see deliveries, opens, clicks and bounces.",
+    category: "settings",
+    permission: "integrations.update",
+    keywords: ["mailjet", "email marketing", "bulk email", "open rate", "click rate", "bounce", "sender", "api key"],
+    steps: [
+      {
+        title: "Get your Mailjet keys",
+        body: "Sign in to Mailjet (the free plan is enough to start) and open Account settings > API keys. Copy the API key and the Secret key.",
+      },
+      {
+        title: "Connect Mailjet",
+        body: "Go to Settings > Integrations, open Mailjet email marketing, paste both keys and click Connect Mailjet. The keys are checked with Mailjet before anything is saved.",
+      },
+      {
+        title: "Activate your sender address",
+        body: "Under Sender address, enter the From email campaigns should come from, ideally on your own domain, and click Save sender.\n\nMailjet emails that address an activation link. Open it, then click Check activation. The sender shows Active once it's done.",
+        tip: "Until the sender is active, campaigns keep going out through your SMTP mailbox, so nothing stops in the meantime.",
+      },
+      {
+        title: "Send and track",
+        body: "From now on campaigns, follow-up emails and popup discount codes go out through Mailjet. Open a sent campaign to see deliveries, opens, clicks, bounces and unsubscribes under Performance.\n\nBounced addresses and spam complaints are taken off your list automatically.",
+      },
+    ],
+    related: ["settings-email-smtp", "marketing-send-campaign"],
   },
   {
     slug: "settings-shipping",

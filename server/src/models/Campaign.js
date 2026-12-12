@@ -7,6 +7,7 @@ const {
   CAMPAIGN_KIND,
   CAMPAIGN_STATUS,
   AUDIENCE_TYPE,
+  CUSTOMER_TYPE,
   RECURRENCE_FREQUENCY,
   MAX_MONTHLY_DAY,
   DEFAULT_TIMEZONE,
@@ -25,6 +26,20 @@ const recurrenceSchema = new Schema(
   { _id: false },
 );
 
+// Customer filters; an empty or null field means "don't filter on it".
+const segmentSchema = new Schema(
+  {
+    customer_type: { type: String, enum: Object.values(CUSTOMER_TYPE), default: CUSTOMER_TYPE.ANY },
+    business_ids: { type: [Schema.Types.ObjectId], ref: "Business", default: [] },
+    category_ids: { type: [Schema.Types.ObjectId], ref: "Category", default: [] },
+    purchased_within_days: { type: Number, default: null },
+    min_orders: { type: Number, default: null },
+    // Dollars, GST-inclusive, across orders in the window.
+    min_spend: { type: Number, default: null },
+  },
+  { _id: false },
+);
+
 const campaignSchema = buildSchema({
   tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", required: true },
   name: { type: String, required: true, trim: true },
@@ -38,6 +53,7 @@ const campaignSchema = buildSchema({
     type: { type: String, enum: Object.values(AUDIENCE_TYPE), default: AUDIENCE_TYPE.ALL },
     lists: { type: [String], default: [] },
     contact_ids: { type: [Schema.Types.ObjectId], ref: "Contact", default: [] },
+    segment: { type: segmentSchema, default: () => ({}) },
   },
   // Builder JSON (Joi-validated); body_html is rendered from it on save.
   design: { type: Schema.Types.Mixed, default: null },

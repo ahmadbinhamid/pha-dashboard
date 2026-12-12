@@ -5,6 +5,7 @@ const Queue = require("bull");
 const { buildRedisOptions } = require("../utils/redisOptions");
 const { logger } = require("../loaders/logging");
 const { CAMPAIGN_JOB } = require("../constants/campaign.constants");
+const { MAILJET } = require("../constants/mailjet.constants");
 
 const redisOpts = buildRedisOptions();
 
@@ -51,6 +52,20 @@ async function enqueueSends(runId, contactIds) {
   return ensureCampaignQueue().addBulk(jobs);
 }
 
+/** One job per 50 recipients, the most one Mailjet send call accepts. */
+async function enqueueSendBatches(runId, contactIds) {
+  const jobs = [];
+  for (let i = 0; i < contactIds.length; i += MAILJET.SEND_BATCH_SIZE) {
+    const batch = contactIds.slice(i, i + MAILJET.SEND_BATCH_SIZE).map(String);
+    jobs.push({
+      name: CAMPAIGN_JOB.SEND_BATCH,
+      data: { runId: String(runId), contactIds: batch },
+      opts: { ...SEND_JOB_OPTS, jobId: `batch:${runId}:${batch[0]}` },
+    });
+  }
+  return ensureCampaignQueue().addBulk(jobs);
+}
+
 /** jobId per send record, so a re-run sweep can't email an order twice. */
 async function enqueueFollowUpSends(sendIds) {
   const jobs = sendIds.map((id) => ({
@@ -72,6 +87,7 @@ module.exports = {
   },
   enqueueFanout,
   enqueueSends,
+  enqueueSendBatches,
   enqueueTestSend,
   enqueueFollowUpSends,
 };

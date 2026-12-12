@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Upload, UserCheck } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -10,8 +10,12 @@ import { MultiSelect } from "@/components/ui/MultiSelect";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { ContactImportModal } from "@/components/campaigns/ContactImportModal";
 import { ContactPickerModal } from "@/components/campaigns/ContactPickerModal";
-import { AUDIENCE_OPTIONS, CAMPAIGNS_BASE_PATH } from "@/config/campaigns";
+import { CampaignSegmentFields } from "@/components/campaigns/CampaignSegmentFields";
+import { AUDIENCE_OPTIONS, CAMPAIGNS_BASE_PATH, EMPTY_SEGMENT } from "@/config/campaigns";
+import { integrationPath } from "@/config/integrations";
 import { PERMISSIONS } from "@/config/permissions";
+import { SEARCH_DEBOUNCE_MS } from "@/config/pagination";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useMyAccess } from "@/hooks/useMyAccess";
 import { CONTACTS_QUERY_KEY, getAudienceCount, getContactLists } from "@/lib/api/campaigns";
 import { pluralize } from "@/utils/format";
@@ -37,19 +41,23 @@ export function CampaignAudienceFields({ audience, onChange, knownContacts, canE
   const importLists = useMemo(() => [`Import ${new Date().toLocaleDateString("en-AU")}`], []);
 
   const { data: listsRes } = useQuery({ queryKey: [...CONTACTS_QUERY_KEY, "lists"], queryFn: getContactLists });
+  // Segment counts walk orders, so wait until typing in a filter settles.
+  const countedAudience = useDebouncedValue(audience, SEARCH_DEBOUNCE_MS);
   const { data: countRes } = useQuery({
-    queryKey: [...CONTACTS_QUERY_KEY, "audience-count", audience],
-    queryFn: () => getAudienceCount(audience),
+    queryKey: [...CONTACTS_QUERY_KEY, "audience-count", countedAudience],
+    queryFn: () => getAudienceCount(countedAudience),
+    placeholderData: keepPreviousData,
   });
   const count = countRes?.data?.count;
   const limit = countRes?.data?.limit;
   const overLimit = count !== undefined && limit !== undefined && count > limit;
+  const onSmtp = countRes?.data?.transport === "smtp";
 
   const listOptions = (listsRes?.data ?? []).map((l) => ({ value: l.name, label: `${l.name} (${l.subscribed})` }));
   const known = new Map(knownContacts.map((c) => [c._id, c.email]));
   const chips = audience.contact_ids.slice(0, CHIP_LIMIT).map((id) => known.get(id)).filter(Boolean);
 
-  const setType = (type: AudienceType) => onChange({ ...audience, type });
+  const setType = (type: AudienceType) => onChange({ ...audience, type, segment: audience.segment ?? EMPTY_SEGMENT });
   const canImport = can(PERMISSIONS.campaigns.create) && canEdit;
 
   return (
@@ -96,6 +104,14 @@ export function CampaignAudienceFields({ audience, onChange, knownContacts, canE
         </FormField>
       ) : null}
 
+      {audience.type === "segment" ? (
+        <CampaignSegmentFields
+          segment={audience.segment ?? EMPTY_SEGMENT}
+          onChange={(segment) => onChange({ ...audience, segment })}
+          disabled={!canEdit}
+        />
+      ) : null}
+
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-bg-2 px-3 py-2.5">
         <p className="text-sm text-fg/70">
           {count === undefined ? (
@@ -117,11 +133,22 @@ export function CampaignAudienceFields({ audience, onChange, knownContacts, canE
 
       {overLimit ? (
         <InlineNotice variant="danger">
-          That's {count} people; one send can reach at most {limit}. Narrow it with lists or pick contacts.
+          That's {count} people; one send can reach at most {limit}. Narrow the audience
+          {onSmtp ? (
+            <>
+              , or{" "}
+              <Link to={integrationPath("mailjet")} className="font-medium underline">
+                connect Mailjet
+              </Link>{" "}
+              to send to more
+            </>
+          ) : null}
+          .
         </InlineNotice>
       ) : null}
       <p className="text-xs text-fg/55">
-        Only subscribed contacts receive campaigns: website signups, imports and customers who opted in.{" "}
+        Only subscribed contacts receive campaigns: website signups, imports and customers who opted in. Customers who
+        never opted in are left out of every audience, segments included.{" "}
         <Link to={CONTACTS_TAB} className="font-medium text-accent hover:underline">
           View contacts and lists
         </Link>

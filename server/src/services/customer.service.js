@@ -219,6 +219,12 @@ function cursorMarketingOptInCustomers(tenantId) {
   return Customer.find(filter).select("_id email name").lean().cursor();
 }
 
+/** Customer emails matching `match` (e.g. trade account), for segments. */
+function cursorCustomerEmails(tenantId, match = {}) {
+  const filter = { tenant_id: tenantId, email: { $type: "string", $ne: "" }, ...match };
+  return Customer.find(filter).select("email").lean().cursor();
+}
+
 /** A campaign unsubscribe withdraws the matching customer's consent too. */
 async function revokeMarketingOptIn(tenantId, email) {
   const filter = { tenant_id: tenantId, email, marketing_opt_in: true };
@@ -227,6 +233,7 @@ async function revokeMarketingOptIn(tenantId, email) {
 
 module.exports = {
   cursorMarketingOptInCustomers,
+  cursorCustomerEmails,
   revokeMarketingOptIn,
   getCustomerStats,
   listCustomers,

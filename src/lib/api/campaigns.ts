@@ -1,6 +1,8 @@
 import { apiClient } from "./client";
 import type { BeResponse, PaginatedData } from "./base";
 import type {
+  AudienceCount,
+  CampaignAnalytics,
   CampaignAudience,
   CampaignDetail,
   CampaignKind,
@@ -9,6 +11,7 @@ import type {
   CampaignPreview,
   CampaignStatus,
   CampaignTemplate,
+  CampaignTotals,
   Contact,
   ContactFilters,
   ContactImportResult,
@@ -160,7 +163,17 @@ export const sendTestCampaign = async (id: string, email: string) => {
 };
 
 export const getAudienceCount = async (audience: CampaignAudience) => {
-  const { data } = await apiClient.post<BeResponse<{ count: number; limit: number }>>("/campaigns/audience-count", audience);
+  const { data } = await apiClient.post<BeResponse<AudienceCount>>("/campaigns/audience-count", audience);
+  return data;
+};
+
+export const getCampaignAnalytics = async (params: { from?: string; to?: string }) => {
+  const { data } = await apiClient.get<BeResponse<CampaignAnalytics>>("/campaigns/analytics", { params });
+  return data;
+};
+
+export const refreshCampaignStats = async (id: string) => {
+  const { data } = await apiClient.post<BeResponse<CampaignTotals>>(`/campaigns/${id}/stats/refresh`);
   return data;
 };
 

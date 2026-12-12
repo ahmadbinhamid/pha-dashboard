@@ -1,4 +1,4 @@
-import { DEFAULT_CAMPAIGN_TIMEZONE, FREQUENCY_OPTIONS, MERGE_TAGS, WEEKDAY_OPTIONS } from "@/config/campaigns";
+import { DEFAULT_CAMPAIGN_TIMEZONE, EMPTY_SEGMENT, FREQUENCY_OPTIONS, MERGE_TAGS, WEEKDAY_OPTIONS } from "@/config/campaigns";
 import { designFromHtml, normalizeDesign } from "@/lib/campaigns/emailDesign";
 import type { CampaignFormValues } from "@/lib/validation/campaign";
 import type {
@@ -21,6 +21,7 @@ export function campaignToFormValues(campaign: CampaignDetail | null): CampaignF
     audience_type: campaign?.audience.type ?? "all",
     audience_lists: campaign?.audience.lists ?? [],
     audience_contact_ids: campaign?.audience.contact_ids ?? [],
+    audience_segment: { ...EMPTY_SEGMENT, ...campaign?.audience.segment },
     frequency: r?.frequency ?? "weekly",
     day_of_week: String(r?.day_of_week ?? 1),
     day_of_month: String(r?.day_of_month ?? 1),
@@ -40,6 +41,7 @@ export function formValuesToPayload(v: CampaignFormValues): CampaignPayload {
       type: v.audience_type,
       lists: v.audience_type === "lists" ? v.audience_lists : [],
       contact_ids: v.audience_type === "contacts" ? v.audience_contact_ids : [],
+      ...(v.audience_type === "segment" && { segment: v.audience_segment }),
     },
     recurrence: {
       frequency: v.frequency,

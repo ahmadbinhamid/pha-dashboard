@@ -4,12 +4,15 @@
 const { toObjectId } = require("../../utils/objectId");
 const Contact = require("../../models/Contact");
 const { cursorMarketingOptInCustomers, revokeMarketingOptIn } = require("../customer.service");
+const { cursorSegmentEmails } = require("./segment.service");
+const { recordEngagement } = require("./campaign-message.service");
 const { httpError } = require("../../utils/http/httpError");
 const { buildAllWordsSearchAnd } = require("../../utils/regex");
 const {
   CONTACT_STATUS,
   CONTACT_SOURCE,
   AUDIENCE_TYPE,
+  ENGAGEMENT_FIELDS,
   IMPORT_CHUNK_SIZE,
   LIST_NAME_MAX,
   MAX_LISTS_PER_CONTACT,
@@ -262,12 +265,33 @@ function audienceFilter(tenantId, audience) {
   return filter;
 }
 
+const isSegment = (audience) => audience?.type === AUDIENCE_TYPE.SEGMENT;
+
+const subscribedByEmail = (tenantId, emails) => ({ tenant_id: tenantId, status: CONTACT_STATUS.SUBSCRIBED, email: { $in: emails } });
+
+/** Only subscribed contacts count: buying something is not consent. */
+async function countSegmentAudience(tenantId, segment) {
+  let count = 0;
+  for await (const emails of cursorSegmentEmails(tenantId, segment)) {
+    count += await Contact.countDocuments(subscribedByEmail(tenantId, emails));
+  }
+  return count;
+}
+
+async function* cursorSegmentAudienceIds(tenantId, segment) {
+  for await (const emails of cursorSegmentEmails(tenantId, segment)) {
+    yield* await Contact.find(subscribedByEmail(tenantId, emails)).select("_id").lean();
+  }
+}
+
 async function countAudience(tenantId, audience) {
+  if (isSegment(audience)) return countSegmentAudience(tenantId, audience.segment);
   return Contact.countDocuments(audienceFilter(tenantId, audience));
 }
 
-/** Subscribed recipient ids in _id order, for chunked fan-out. */
+/** Subscribed recipient ids, streamed for chunked fan-out. */
 function cursorAudienceIds(tenantId, audience) {
+  if (isSegment(audience)) return cursorSegmentAudienceIds(tenantId, audience.segment);
   return Contact.find(audienceFilter(tenantId, audience)).select("_id").sort({ _id: 1 }).lean().cursor();
 }
 
@@ -281,6 +305,17 @@ async function findContactForDelivery(contactId) {
 
 async function markContactEmailed(contactId) {
   await Contact.updateOne({ _id: contactId }, { $set: { last_emailed_at: new Date() } });
+}
+
+/** One read for a whole Mailjet batch, scoped to the run's tenant. */
+async function findContactsForBatch(tenantId, contactIds) {
+  return Contact.find({ _id: { $in: contactIds }, tenant_id: tenantId })
+    .select("email first_name last_name status unsubscribe_token")
+    .lean();
+}
+
+async function markContactsEmailed(contactIds) {
+  if (contactIds.length) await Contact.updateMany({ _id: { $in: contactIds } }, { $set: { last_emailed_at: new Date() } });
 }
 
 /** Of `emails`, those that unsubscribed or bounced, in one query. */
@@ -315,6 +350,13 @@ async function markContactBounced(contactId, reason) {
   );
 }
 
+/** Hard bounce reported by Mailjet: stops campaigns to that address. */
+async function markEmailBounced(tenantId, email, reason) {
+  const filter = { tenant_id: tenantId, email: String(email).trim().toLowerCase(), status: CONTACT_STATUS.SUBSCRIBED };
+  const $set = { status: CONTACT_STATUS.BOUNCED, bounced_at: new Date(), bounce_reason: String(reason || "").slice(0, BOUNCE_REASON_MAX) || null };
+  await Contact.updateOne(filter, { $set });
+}
+
 async function findContactByUnsubscribeToken(token) {
   return Contact.findOne({ unsubscribe_token: token }).select("tenant_id email status").lean();
 }
@@ -328,10 +370,13 @@ async function unsubscribeContact(tenantId, contact) {
 }
 
 /** Public unsubscribe; idempotent, null when the token matches nobody. */
-async function unsubscribeByToken(token) {
+async function unsubscribeByToken(token, messageId) {
   const contact = await findContactByUnsubscribeToken(token);
   if (!contact) return null;
-  if (contact.status === CONTACT_STATUS.SUBSCRIBED) await unsubscribeContact(contact.tenant_id, contact);
+  if (contact.status === CONTACT_STATUS.SUBSCRIBED) {
+    await unsubscribeContact(contact.tenant_id, contact);
+    if (messageId) await recordEngagement(contact.tenant_id, messageId, ENGAGEMENT_FIELDS.unsubscribed);
+  }
   return { tenantId: contact.tenant_id, email: contact.email };
 }
 
@@ -357,7 +402,10 @@ module.exports = {
   cursorContactsForExport,
   findContactForDelivery,
   markContactEmailed,
+  findContactsForBatch,
+  markContactsEmailed,
   markContactBounced,
+  markEmailBounced,
   findSuppressedEmails,
   optOutEmail,
   findContactByUnsubscribeToken,

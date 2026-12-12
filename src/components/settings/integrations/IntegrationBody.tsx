@@ -4,6 +4,8 @@ import { CategoryMappingsPanel } from "@/components/category-mappings/CategoryMa
 import { DomainsPanel } from "@/components/domains/DomainsPanel";
 import { TransdirectSettingsCard } from "@/components/shipping-settings/TransdirectSettingsCard";
 import { PaymentDomainForm } from "@/components/tenant-settings/PaymentDomainForm";
+import { MailjetSenderCard } from "@/components/tenant-settings/MailjetSenderCard";
+import { MailjetSettingsCard } from "@/components/tenant-settings/MailjetSettingsCard";
 import { SmtpSettingsCard } from "@/components/tenant-settings/SmtpSettingsCard";
 import { StripeKeysCard } from "@/components/tenant-settings/StripeKeysCard";
 import type { IntegrationDefinition } from "@/config/integrations";
@@ -26,6 +28,13 @@ export function IntegrationBody({ integration, settings }: IntegrationBodyProps)
       return <StripeKeysCard />;
     case "email":
       return <SmtpSettingsCard />;
+    case "mailjet":
+      return (
+        <div className="space-y-6">
+          <MailjetSettingsCard />
+          <MailjetSenderCard />
+        </div>
+      );
     case "transdirect":
       return <TransdirectSettingsCard />;
     case "domains":
