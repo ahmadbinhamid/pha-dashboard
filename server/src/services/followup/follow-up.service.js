@@ -16,6 +16,7 @@ const { isBlankHtml } = require("../../utils/emailHtml");
 const { logger } = require("../../loaders/logging");
 const { ORDER_STATUS } = require("../../constants/order.constants");
 const { CUSTOM_ID_PREFIX } = require("../../constants/mailjet.constants");
+const { inactiveTenantIds } = require("../tenant.service");
 const { FOLLOW_UP_SEND_STATUS, FOLLOW_UP_LIMITS, FOLLOW_UP_SWEEP_BATCH } = require("../../constants/followup.constants");
 
 const EDITABLE_FIELDS = [
@@ -174,7 +175,8 @@ async function sweepFollowUp(followUp, now = new Date()) {
 
 /** Queues every due follow-up email across all tenants. */
 async function sweepFollowUps(now = new Date()) {
-  const followUps = await FollowUp.find({ enabled: true, enabled_at: { $ne: null } }).lean();
+  const inactive = await inactiveTenantIds();
+  const followUps = await FollowUp.find({ enabled: true, enabled_at: { $ne: null }, tenant_id: { $nin: inactive } }).lean();
   let queued = 0;
   for (const followUp of followUps) {
     try {

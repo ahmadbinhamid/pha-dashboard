@@ -5,6 +5,7 @@ const Tenant = require("../../models/Tenant");
 const { listConfiguredTenants } = require("./ebay.settings.service");
 const { flaggedReauth, flagIfPrerequisiteError } = require("../marketplace/channel-prerequisite.service");
 const { logger } = require("../../loaders/logging");
+const { archivedTenantIds } = require("../tenant.service");
 const { MARKETPLACE_PLATFORM } = require("../../constants/marketplace.constants");
 
 const PLATFORM = MARKETPLACE_PLATFORM.EBAY;
@@ -25,8 +26,9 @@ async function getConfiguredTenants() {
   });
   if (!usable.length) return [];
 
+  // Suspended tenants still import eBay orders, so nothing is lost meanwhile.
   const tenantIds = usable.map((s) => s.tenant_id);
-  const tenants = await Tenant.find({ _id: { $in: tenantIds } });
+  const tenants = await Tenant.find({ _id: { $in: tenantIds, $nin: await archivedTenantIds() } });
   const tenantById = new Map(tenants.map((t) => [String(t._id), t]));
 
   return usable

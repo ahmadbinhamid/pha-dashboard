@@ -79,6 +79,12 @@ const userSchema = buildSchema({
     type: Date,
     default: null,
   },
+  // Platform lock: blocks login and every request, unlike status.
+  locked_at: { type: Date, default: null },
+  locked_reason: { type: String, default: null },
+  // Tokens issued before this are refused (force sign-out).
+  sessions_revoked_at: { type: Date, default: null },
+  last_login_at: { type: Date, default: null },
   // Personal opt-outs; recipient queries treat a missing event as on.
   notification_preferences: { type: notificationPreferencesSchema, default: () => ({}) },
 });
@@ -96,5 +102,7 @@ userSchema.plugin(passwordHashingPlugin, {
   field: "password",
   hash: hashPassword,
 });
+
+userSchema.index({ role: 1 });
 
 module.exports = model("User", userSchema);

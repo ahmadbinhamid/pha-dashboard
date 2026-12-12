@@ -10,6 +10,7 @@ const registry = require("./registry");
 const channelQueue = require("../../queues/channel.queue");
 const circuitBreaker = require("./circuitBreaker");
 const { LISTING_STATE } = require("../../constants/marketplace.constants");
+const { inactiveTenantIds } = require("../tenant.service");
 
 // Never throws for one tenant's failure; other tenants must still be swept.
 async function sweepStaleListings(platformKey) {
@@ -32,7 +33,11 @@ async function sweepStaleListings(platformKey) {
   const chunkSize = config.channels.batchChunkSize;
 
   // Unique (tenant, platform) index: each connected tenant is visited once.
-  const connectionCursor = ChannelConnection.find({ platform: platformKey }).select("tenant_id").lean().cursor();
+  const inactive = await inactiveTenantIds();
+  const connectionCursor = ChannelConnection.find({ platform: platformKey, tenant_id: { $nin: inactive } })
+    .select("tenant_id")
+    .lean()
+    .cursor();
 
   for (let conn = await connectionCursor.next(); conn != null; conn = await connectionCursor.next()) {
     try {

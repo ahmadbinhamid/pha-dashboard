@@ -1,5 +1,5 @@
 // src/workers/platform.worker.js
-// Email, search and order sweeps in one process: all low-volume.
+// Email, search, order sweeps and tenant purges: all low-volume.
 
 require("dotenv").config();
 const { connectMongo } = require("../loaders/mongoose");
@@ -26,6 +26,10 @@ const { CAMPAIGN_JOB } = require("../constants/campaign.constants");
 
 const { orderQueue } = require("../queues/order.queue");
 const { sweepOverdueInvoices } = require("../services/order-overdue.service");
+
+const { platformQueue } = require("../queues/platform.queue");
+const tenantPurge = require("../services/platform/tenant-purge.service");
+const { PLATFORM_JOB } = require("../constants/platform.constants");
 
 connectMongo().catch((err) => {
   logger.error(`[platformWorker] MongoDB connection failed: ${err.message}`);
@@ -151,7 +155,28 @@ campaignQueue.on("failed", (job, err) =>
   }),
 );
 
+// ── tenant purges ──
+
+platformQueue.process(PLATFORM_JOB.PURGE_TENANT, 1, async (job) => {
+  const { tenantId, actorId, actorEmail, ip } = job.data;
+  logger.info(`[platformQueue] purge_tenant ${tenantId} starting`);
+  return tenantPurge.purgeTenant(tenantId, { user: actorId ? { _id: actorId, email: actorEmail } : null, ip });
+});
+
+platformQueue.process(PLATFORM_JOB.PURGE_SWEEP, 1, async () => {
+  logger.info("[platformQueue] purge_sweep starting");
+  return tenantPurge.sweepExpiredArchives();
+});
+
+platformQueue.isReady().then(() =>
+  scheduleRepeatable(platformQueue, PLATFORM_JOB.PURGE_SWEEP, config.platform.purgeSweepIntervalHours * 60),
+);
+platformQueue.on("completed", (job) => logger.info(`[platformQueue] completed job ${job.id} (${job.name})`));
+platformQueue.on("failed", (job, err) =>
+  logger.error(`[platformQueue] failed job ${job?.id} (${job?.name}): ${err?.message}`),
+);
+
 installGracefulShutdown({
   name: "platformWorker",
-  getQueues: () => [emailQueue, searchQueue, orderQueue, campaignQueue],
+  getQueues: () => [emailQueue, searchQueue, orderQueue, campaignQueue, platformQueue],
 });

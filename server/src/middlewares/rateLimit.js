@@ -50,6 +50,25 @@ const passwordResetLimiter = authLimiter({ max: 10 });
 const signupLimiter = authLimiter({ max: 5 });
 const inviteActivateLimiter = authLimiter({ max: 5 });
 
+// Console: stricter than tenant login; a superadmin account is the crown jewel.
+const platformLoginLimiter = authLimiter({ max: 5, keyGenerator: ipEmailKey });
+// The verify body carries a pending token, not an email, so per IP.
+const platformOtpLimiter = authLimiter({ max: 5 });
+// Password re-entry on destructive actions, per signed-in superadmin.
+const platformConfirmLimiter = authLimiter({
+  max: 5,
+  keyGenerator: (req) => req.user?._id?.toString() || ipKey(req),
+});
+// 1 min / 300: a busy console session, never a scraper.
+const platformApiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: ipKey,
+  handler: tooManyRequests("Too many requests. Please slow down."),
+});
+
 // 1 min / 10 attempts: payment intent creation is cheap to spam otherwise.
 const paymentLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -100,4 +119,8 @@ module.exports = {
   publicFormLimiter,
   guestOrderLimiter,
   discountQuoteLimiter,
+  platformLoginLimiter,
+  platformOtpLimiter,
+  platformConfirmLimiter,
+  platformApiLimiter,
 };

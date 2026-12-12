@@ -233,6 +233,8 @@ orderSchema.pre("save", function (next) {
 orderSchema.index({ "customer.email": 1 });
 orderSchema.index({ customer_id: 1 });
 orderSchema.index({ status: 1 });
+// Platform overview: order volume across all tenants by date.
+orderSchema.index({ created_at: -1 });
 orderSchema.index({ tenant_id: 1, order_number: 1 }, { unique: true });
 orderSchema.index({ tenant_id: 1, invoice_number: 1 }, { unique: true });
 // Partial, not sparse: storefront orders store a literal null here.

@@ -92,6 +92,17 @@ const config = {
     linkDomain: get("PAYMENT_LINK_DOMAIN", null),
   },
 
+  // Super admin console: short sessions, optional IP allowlist, purge delay.
+  platform: {
+    sessionTtl: get("PLATFORM_SESSION_TTL", "1h"),
+    allowedIps: (get("PLATFORM_ALLOWED_IPS", "") || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+    archiveGraceDays: getNum("PLATFORM_ARCHIVE_GRACE_DAYS", 30),
+    purgeSweepIntervalHours: getNum("PLATFORM_PURGE_SWEEP_INTERVAL_HOURS", 24),
+  },
+
   cors: {
     // comma-separated list like: http://localhost:3000,https://staging.example.com
     allowedOrigins: (get("CORS_ALLOWED_ORIGINS", "") || "")

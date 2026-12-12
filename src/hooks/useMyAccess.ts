@@ -2,10 +2,20 @@ import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MY_ACCESS_QUERY_KEY, getMyAccess } from "@/lib/api/access";
 import type { Permission } from "@/config/permissions";
+import { TENANT_UNAVAILABLE_CODE } from "@/config/access";
+
+const isUnavailable = (err: unknown) => (err as { code?: string } | null)?.code === TENANT_UNAVAILABLE_CODE;
 
 // The signed-in user's role and permissions in the current organisation.
 export function useMyAccess({ enabled = true }: { enabled?: boolean } = {}) {
-  const { data, isLoading } = useQuery({ queryKey: MY_ACCESS_QUERY_KEY, queryFn: getMyAccess, staleTime: 60_000, enabled });
+  const { data, isLoading, error } = useQuery({
+    queryKey: MY_ACCESS_QUERY_KEY,
+    queryFn: getMyAccess,
+    staleTime: 60_000,
+    enabled,
+    // A suspended organisation answers the same way however often we ask.
+    retry: (count, err) => !isUnavailable(err) && count < 1,
+  });
   const access = data?.data;
   const isTenantAdmin = !!access?.is_tenant_admin;
   const permissions = useMemo(() => access?.permissions ?? [], [access]);
@@ -19,5 +29,15 @@ export function useMyAccess({ enabled = true }: { enabled?: boolean } = {}) {
   // NOTE: a missing flag (older API) means an organisation, as before.
   const hasOrganisation = access?.has_organisation !== false;
 
-  return { isTenantAdmin, hasOrganisation, role: access?.role ?? null, permissions, can, isLoading };
+  const isOrganisationUnavailable = isUnavailable(error);
+
+  return {
+    isTenantAdmin,
+    hasOrganisation,
+    isOrganisationUnavailable,
+    role: access?.role ?? null,
+    permissions,
+    can,
+    isLoading,
+  };
 }

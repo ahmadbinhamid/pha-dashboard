@@ -9,6 +9,7 @@ const {
   findUserByIdWithPassword,
   findUserByResetToken,
   saveUser,
+  touchLastLogin,
 } = require("../services/user.service");
 const { comparePassword } = require("../utils/auth/crypto");
 const { signJwt, verifyJwt } = require("../utils/auth/jwt");
@@ -19,14 +20,12 @@ const {
   hashOTP,
 } = require("../utils/auth/otp");
 const {
-  generateResetToken,
-  generateResetTokenExpiry,
   isResetTokenExpired,
   isValidResetTokenFormat,
-  createResetUrl,
   hashResetToken,
   verifyResetToken,
 } = require("../utils/auth/passwordReset");
+const { issuePasswordReset } = require("../services/password-reset.service");
 const {
   success,
   badRequest,
@@ -34,15 +33,10 @@ const {
   systemfailure,
   requestConflict,
 } = require("../utils/http/response");
-const {
-  sendOTP,
-  accountVerified,
-  sendPasswordReset,
-} = require("../services/email/email.service");
+const { sendOTP, accountVerified } = require("../services/email/email.service");
 const { toPublicUser, fullName } = require("../utils/user");
 const { USER_ROLE, USER_STATUS } = require("../constants/user.constants");
 const tenantService = require("../services/tenant.service");
-const config = require("../config");
 
 exports.register = async (req, res) => {
   try {
@@ -105,7 +99,10 @@ exports.registerTenant = async (req, res) => {
   }
 };
 
+const LOCKED_MESSAGE = "This account has been locked. Contact support.";
+
 function issueLoginToken(user) {
+  void touchLastLogin(user._id);
   return signJwt({
     sub: user._id.toString(),
     role: user.role,
@@ -145,7 +142,10 @@ exports.login = async (req, res) => {
     const matched = checks.filter((c) => c.ok).map((c) => c.user);
     if (!matched.length) return unauthorized(res, "Invalid email or password");
 
-    const active = matched.filter((user) => user.status === USER_STATUS.ACTIVE);
+    const unlocked = matched.filter((user) => !user.locked_at);
+    if (!unlocked.length) return unauthorized(res, LOCKED_MESSAGE);
+
+    const active = unlocked.filter((user) => user.status === USER_STATUS.ACTIVE);
     if (!active.length) {
       return unauthorized(
         res,
@@ -201,6 +201,7 @@ exports.selectOrganization = async (req, res) => {
 
     const user = await findUserAmongIdsForTenant(decoded.user_ids, tenant_id);
     if (!user) return unauthorized(res, "That organization is not available for this account.");
+    if (user.locked_at) return unauthorized(res, LOCKED_MESSAGE);
 
     if (user.status !== USER_STATUS.ACTIVE) {
       return unauthorized(
@@ -240,16 +241,9 @@ exports.verifyOTP = async (req, res) => {
     user.otp = null;
     user.otp_expiry = null;
     await saveUser(user);
+    if (user.locked_at) return unauthorized(res, LOCKED_MESSAGE);
 
-    const token = signJwt({
-      sub: user._id.toString(),
-      role: user.role,
-      tenant_id: user.tenant_id?.toString() || null,
-      email: user.email,
-      name: fullName(user),
-    });
-
-    return success(res, toPublicUser(user), "Login successful", token);
+    return success(res, toPublicUser(user), "Login successful", issueLoginToken(user));
   } catch (err) {
     return systemfailure(res, err);
   }
@@ -303,21 +297,7 @@ exports.forgotPassword = async (req, res) => {
       return success(res, null, genericMessage);
     }
 
-    await Promise.all(
-      active.map(async (user) => {
-        const resetToken = generateResetToken();
-        user.password_reset_token = hashResetToken(resetToken);
-        user.password_reset_expiry = generateResetTokenExpiry();
-        await saveUser(user);
-
-        await sendPasswordReset({
-          to: user.email,
-          name: fullName(user),
-          resetUrl: createResetUrl(resetToken),
-          expiryMinutes: config.passwordReset.expiryMinutes,
-        });
-      }),
-    );
+    await Promise.all(active.map(issuePasswordReset));
 
     return success(res, null, genericMessage);
   } catch (err) {

@@ -40,6 +40,12 @@ const tenantSchema = buildSchema({
     enum: Object.values(TENANT_STATUS),
     default: TENANT_STATUS.ACTIVE,
   },
+  // Set by the platform console; cleared again on reactivate/restore.
+  status_reason: { type: String, default: null },
+  status_changed_at: { type: Date, default: null },
+  status_changed_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
+  // Archived tenants are purged by the platform worker once this passes.
+  delete_after: { type: Date, default: null },
 
   // Snapshotted per order at creation, so a change never relabels past orders.
   order_number_prefix: { type: String, default: "ORD", trim: true, uppercase: true, maxlength: 10 },
@@ -110,6 +116,9 @@ const tenantSchema = buildSchema({
   smtp_connected_at: { type: Date, default: null },
   smtp_last_error: { type: String, default: null },
 });
+
+tenantSchema.index({ status: 1, delete_after: 1 });
+tenantSchema.index({ created_at: -1 });
 
 tenantSchema.index(
   { stripe_webhook_token: 1 },

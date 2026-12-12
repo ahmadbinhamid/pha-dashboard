@@ -1,5 +1,5 @@
 // services/tenant.service.js
-// Self-service signup: a new Tenant plus its active first Admin user.
+// Tenant lookups, status gates and signup (a tenant plus its first Admin).
 
 const Tenant = require("../models/Tenant");
 const { createUser } = require("./user.service");
@@ -9,6 +9,7 @@ const { seedSystemRoles } = require("./role.service");
 const { addMember } = require("./membership.service");
 const { SYSTEM_ROLE } = require("../constants/access.constants");
 const { TENANT_STATUS } = require("../constants/tenant.constants");
+const { TENANT_STATUS_CACHE_MS } = require("../constants/platform.constants");
 
 function httpError(message, status) {
   return Object.assign(new Error(message), { status });
@@ -35,6 +36,39 @@ async function findActiveTenantBySlug(slug) {
 
 async function findActiveTenantById(id) {
   return Tenant.findOne({ _id: id, status: TENANT_STATUS.ACTIVE });
+}
+
+// Auth's fallback when the default organisation is suspended.
+async function findActiveTenantsByIds(ids) {
+  return Tenant.find({ _id: { $in: ids }, status: TENANT_STATUS.ACTIVE });
+}
+
+const statusCache = new Map();
+
+// Small set, read by every sweep; cached so a sweep costs one query a minute.
+async function tenantIdsWithStatus(statuses) {
+  const key = [...statuses].sort().join(",");
+  const hit = statusCache.get(key);
+  if (hit && hit.expires > Date.now()) return hit.ids;
+  const rows = await Tenant.find({ status: { $in: statuses } }).select("_id").lean();
+  const ids = rows.map((t) => t._id);
+  statusCache.set(key, { ids, expires: Date.now() + TENANT_STATUS_CACHE_MS });
+  return ids;
+}
+
+/** Suspended and archived tenants: no mail, sweeps or channel pushes. */
+function inactiveTenantIds() {
+  return tenantIdsWithStatus([TENANT_STATUS.SUSPENDED, TENANT_STATUS.ARCHIVED]);
+}
+
+/** Archived only: inbound eBay sync keeps running while suspended. */
+function archivedTenantIds() {
+  return tenantIdsWithStatus([TENANT_STATUS.ARCHIVED]);
+}
+
+// Same process only; other processes catch up within TENANT_STATUS_CACHE_MS.
+function clearTenantStatusCache() {
+  statusCache.clear();
 }
 
 // Order/invoice prefix (e.g. "PHA-00001"); fixed fallback when no letters.
@@ -114,4 +148,8 @@ module.exports = {
   findTenantBySlug,
   findActiveTenantBySlug,
   findActiveTenantById,
+  findActiveTenantsByIds,
+  inactiveTenantIds,
+  archivedTenantIds,
+  clearTenantStatusCache,
 };

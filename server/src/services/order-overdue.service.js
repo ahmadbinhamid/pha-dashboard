@@ -6,6 +6,7 @@ const config = require("../config");
 const notificationService = require("./notification.service");
 const { overdueInvoices } = require("../utils/orderVisibility");
 const { logger } = require("../loaders/logging");
+const { inactiveTenantIds } = require("./tenant.service");
 
 const CHUNK_SIZE = 200;
 const NOTIFY_FIELDS = "tenant_id order_number channel total customer.name customer.company_name";
@@ -32,7 +33,8 @@ async function notifyChunk(orders, now) {
 async function sweepOverdueInvoices(now = new Date()) {
   if (!config.orders.overdueSweepEnabled) return { notified: 0, skipped: true };
 
-  const cursor = Order.find({ ...overdueInvoices(now), overdue_notified_at: null })
+  const inactive = await inactiveTenantIds();
+  const cursor = Order.find({ ...overdueInvoices(now), overdue_notified_at: null, tenant_id: { $nin: inactive } })
     .select(NOTIFY_FIELDS)
     .lean()
     .cursor();
