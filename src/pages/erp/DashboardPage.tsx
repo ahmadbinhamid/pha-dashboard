@@ -83,7 +83,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Dashboard"
+        title="Home"
         description="Store performance overview, sales volume & real time inventory telemetry"
       >
         <DateRangePicker value={orderVolumeRange} onChange={setOrderVolumeRange} />

@@ -42,7 +42,7 @@ export default function InvitePage() {
       // The API signs them in as part of joining — no second step.
       if (res.data?.token) setToken(res.data.token);
       toast({ title: `Welcome to ${orgName}`, tone: "success" });
-      navigate("/dashboard");
+      navigate("/");
     },
     onError: (err: Error) => setError(err.message || "Couldn't create your account"),
   });
@@ -51,7 +51,7 @@ export default function InvitePage() {
     mutationFn: () => acceptInvitation(token),
     onSuccess: () => {
       toast({ title: `You've joined ${orgName}`, tone: "success" });
-      navigate("/dashboard");
+      navigate("/");
     },
     onError: (err: Error) => setError(err.message || "Couldn't accept this invitation"),
   });

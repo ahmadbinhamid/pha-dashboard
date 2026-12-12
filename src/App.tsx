@@ -49,7 +49,7 @@ import FollowUpEditorPage from "@/pages/erp/FollowUpEditorPage";
 import DiscountEditorPage from "@/pages/erp/DiscountEditorPage";
 import InvitePage from "@/pages/InvitePage";
 import PayOrderPage from "@/pages/PayOrderPage";
-import { HomeRedirect } from "@/components/auth/HomeRedirect";
+import { DocumentTitle } from "@/components/shared/DocumentTitle";
 
 export default function App() {
   return (
@@ -57,6 +57,7 @@ export default function App() {
       future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
     >
       <AppProviders>
+        <DocumentTitle />
         <Routes>
           {/* Public: order id + guest token only, shared by every tenant's pay links. */}
           <Route path="/pay/:orderId" element={<PayOrderPage />} />
@@ -104,7 +105,9 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route path="/dashboard" element={<RequirePermission permission={PERMISSIONS.dashboard.view}><DashboardPage /></RequirePermission>} />
+            <Route path="/" element={<RequirePermission permission={PERMISSIONS.dashboard.view}><DashboardPage /></RequirePermission>} />
+            {/* Old /dashboard URL, redirected for existing bookmarks. */}
+            <Route path="/dashboard" element={<Navigate to="/" replace />} />
             <Route path="/products" element={<RequirePermission permission={PERMISSIONS.products.view}><ProductsPage /></RequirePermission>} />
             {/* Old /catalogue URL, redirected for existing bookmarks. */}
             <Route path="/catalogue" element={<Navigate to="/products" replace />} />
@@ -158,8 +161,6 @@ export default function App() {
             <Route path="/settings/:tab" element={<SettingsPage />} />
             <Route path="/settings/:tab/:section" element={<SettingsPage />} />
           </Route>
-
-          <Route path="/" element={<HomeRedirect />} />
 
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>

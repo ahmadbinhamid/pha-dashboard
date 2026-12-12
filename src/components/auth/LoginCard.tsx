@@ -24,7 +24,7 @@ export function LoginCard() {
 
   const redirectTo =
     (location.state as { from?: { pathname: string } } | null)?.from
-      ?.pathname ?? "/dashboard";
+      ?.pathname ?? "/";
 
   const [step, setStep] = useState<Step>("credentials");
   const [email, setEmail] = useState("");
