@@ -6,6 +6,7 @@ const settingsService = require("../services/ebay/ebay.settings.service");
 const oauthService = require("../services/ebay/ebay.oauth.service");
 const catalogService = require("../services/ebay/ebay.catalog.service");
 const policiesService = require("../services/ebay/ebay.policies.service");
+const accountDeletionService = require("../services/ebay/ebay.account-deletion.service");
 const tenantService = require("../services/tenant.service");
 const { logger } = require("../loaders/logging");
 const config = require("../config");
@@ -154,6 +155,43 @@ exports.handleWebhook = async (req, res) => {
     });
   } catch (err) {
     return systemfailure(res, err);
+  }
+};
+
+// ── Marketplace account deletion (app-wide, set in the eBay portal) ──
+
+function deletionConfigured() {
+  return !!(config.ebay.deletionEndpoint && config.ebay.deletionVerificationToken);
+}
+
+exports.handleAccountDeletionChallenge = async (req, res) => {
+  const { challenge_code } = req.query;
+  if (!challenge_code) return badRequest(res, "Missing challenge_code");
+  if (!deletionConfigured()) return notFound(res, "Account deletion endpoint not configured");
+  // Hashed with the portal URL, not req's host: the proxy may rewrite it.
+  const challengeResponse = webhookService.verifyChallenge(
+    challenge_code,
+    config.ebay.deletionEndpoint,
+    config.ebay.deletionVerificationToken,
+  );
+  return res.status(200).json({ challengeResponse });
+};
+
+exports.handleAccountDeletion = async (req, res) => {
+  try {
+    if (!deletionConfigured()) return notFound(res, "Account deletion endpoint not configured");
+    const valid = await webhookService.verifyNotificationSignature(req.rawBody, req.headers["x-ebay-signature"]);
+    // 412 is what eBay's own SDK answers for a signature that fails.
+    if (!valid) return res.status(412).end();
+
+    // Ack first: eBay sends these for every deleted user and retries non-2xx.
+    res.status(204).end();
+
+    const erased = await accountDeletionService.handleDeletionNotification(req.body);
+    if (erased) logger.info("[ebay.controller] Erased deleted eBay buyer from orders", { orders: erased });
+  } catch (err) {
+    logger.error("[ebay.controller] Account deletion failed", { error: err.message });
+    if (!res.headersSent) systemfailure(res, err);
   }
 };
 

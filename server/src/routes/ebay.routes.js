@@ -41,6 +41,10 @@ router.put("/listings/:id", auth(), requirePermission("listings.update"), forPla
 router.delete("/listings/:id", auth(), requirePermission("listings.delete"), asyncHandler(listingCtrl.deleteListing));
 router.post("/listings/:id/push", auth(), requirePermission("listings.update"), asyncHandler(listingCtrl.pushListing));
 
+// Public, app-wide: eBay's Marketplace Account Deletion notifications.
+router.get("/account-deletion", asyncHandler(ctrl.handleAccountDeletionChallenge));
+router.post("/account-deletion", asyncHandler(ctrl.handleAccountDeletion));
+
 // Webhook: no JWT, HMAC-verified; opaque `wt` param picks the tenant.
 router.get("/webhook", asyncHandler(ctrl.handleWebhookChallenge));
 router.post("/webhook", asyncHandler(ctrl.handleWebhook));

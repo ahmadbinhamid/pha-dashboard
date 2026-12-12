@@ -2,7 +2,7 @@
 // Each tenant's own ?wt= token (ebay.routes.js) resolves the tenant upstream.
 
 const crypto = require("crypto");
-const { getAppToken, apiBaseUrlFor } = require("./ebay.api.service");
+const { getAppToken, apiBaseUrlFor, getNotificationPublicKey } = require("./ebay.api.service");
 const { adjustStockBySku } = require("../inventory.service");
 const { updateEbayOrderStatus } = require("../order.service");
 const ChannelProcessedEvent = require("../../models/ChannelProcessedEvent");
@@ -30,6 +30,29 @@ function verifySignature(rawBody, signatureHeader, verificationToken) {
     const expectedBuf = Buffer.from(expected, "base64");
     if (providedBuf.length !== expectedBuf.length) return false;
     return crypto.timingSafeEqual(providedBuf, expectedBuf);
+  } catch {
+    return false;
+  }
+}
+
+// X-EBAY-SIGNATURE is base64 JSON {alg, kid, signature, digest}; or null.
+function parseSignatureHeader(header) {
+  try {
+    const parsed = JSON.parse(Buffer.from(String(header || ""), "base64").toString("utf8"));
+    return parsed?.kid && parsed?.signature ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** eBay's ECDSA signature over the raw body, checked with its public key. */
+async function verifyNotificationSignature(rawBody, header) {
+  const sig = parseSignatureHeader(header);
+  if (!sig || !rawBody) return false;
+  const key = await getNotificationPublicKey(sig.kid);
+  if (!key) return false;
+  try {
+    return crypto.verify(key.digest, rawBody, key.pem, Buffer.from(sig.signature, "base64"));
   } catch {
     return false;
   }
@@ -167,4 +190,10 @@ async function subscribeToTopics(endpointUrl, verificationToken, settings) {
   return results;
 }
 
-module.exports = { verifyChallenge, verifySignature, processNotification, subscribeToTopics };
+module.exports = {
+  verifyChallenge,
+  verifySignature,
+  verifyNotificationSignature,
+  processNotification,
+  subscribeToTopics,
+};
