@@ -40,7 +40,7 @@ export function RegisterCard() {
         return;
       }
       setAuth(res.data, res.token);
-      navigate("/dashboard", { replace: true });
+      navigate("/", { replace: true });
     },
     onError: (err: Error) => setErrorMsg(err.message),
   });

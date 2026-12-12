@@ -42,7 +42,7 @@ export default function SetPasswordPage() {
     onSuccess: (res) => {
       if (res.token && res.data && "_id" in res.data) {
         setAuth(res.data, res.token);
-        navigate("/dashboard", { replace: true });
+        navigate("/", { replace: true });
         return;
       }
       // 2FA or several organisations: the login page finishes the job.

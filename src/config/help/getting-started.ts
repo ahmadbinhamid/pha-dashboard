@@ -10,9 +10,9 @@ export const GETTING_STARTED_ARTICLES: HelpArticle[] = [
     steps: [
       {
         title: "Use the sidebar to move between sections",
-        body: "The sidebar on the left lists every section you can open: Dashboard, Products, Categories, Inventory, Tag manager, Customers, Businesses, Orders, Payments, Storefront, SEO & Content, Campaigns, Reports, Channel sync, Activity Log, Settings and Help Centre.\n\nClick a name to open that page. The page you're on is highlighted.",
+        body: "The sidebar on the left lists every section you can open: Home, Products, Categories, Inventory, Tag manager, Customers, Businesses, Orders, Payments, Storefront, SEO & Content, Campaigns, Reports, Channel sync, Activity Log, Settings and Help Centre.\n\nClick a name to open that page. The page you're on is highlighted.",
         image: "/help/getting-started/navigation-sidebar.webp",
-        imageAlt: "Dashboard with the sidebar's list of sections highlighted",
+        imageAlt: "Home page with the sidebar's list of sections highlighted",
         tip: "You only see the sections your role allows. If a section is missing, ask your store admin for access.",
       },
       {
@@ -173,8 +173,8 @@ export const GETTING_STARTED_ARTICLES: HelpArticle[] = [
   },
   {
     slug: "read-the-dashboard",
-    title: "How to read the Dashboard",
-    summary: "Understand the stat cards, sales charts, channel health and low stock alerts on the Dashboard.",
+    title: "How to read the Home page",
+    summary: "Understand the stat cards, sales charts, channel health and low stock alerts on the Home page.",
     category: "getting-started",
     permission: "dashboard.view",
     keywords: ["dashboard", "overview", "home", "revenue", "stats", "low stock", "pending orders", "sync", "charts", "reorder"],
@@ -183,7 +183,7 @@ export const GETTING_STARTED_ARTICLES: HelpArticle[] = [
         title: "Check the four stat cards",
         body: "The cards at the top show:\n\nTotal Inventory Value: what your stock is worth across all locations.\n\nLow Stock Items: how many products are running low.\n\nPending Orders: orders still waiting to be packed.\n\nSync Stability: how healthy your sales channel syncs are.\n\nClick any card to jump to the matching page, e.g. Pending Orders opens the orders list filtered to pending.",
         image: "/help/getting-started/dashboard-overview.webp",
-        imageAlt: "Dashboard with the four stat cards highlighted",
+        imageAlt: "Home page with the four stat cards highlighted",
       },
       {
         title: "Pick a date range",
@@ -201,7 +201,7 @@ export const GETTING_STARTED_ARTICLES: HelpArticle[] = [
         title: "Check your sales channels",
         body: "Sales Channels lists each connected channel, its status and when it last synced. A channel showing Not connected has no listings yet.",
         image: "/help/getting-started/dashboard-channels.webp",
-        imageAlt: "Sales Channels card highlighted on the Dashboard",
+        imageAlt: "Sales Channels card highlighted on the Home page",
       },
       {
         title: "Watch recent activity and low stock",

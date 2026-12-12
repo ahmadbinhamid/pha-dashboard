@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard,
+  House,
   Package,
   RefreshCw,
   Layers,
@@ -30,7 +30,7 @@ export type NavItem = {
 };
 
 export const NAV_ITEMS: NavItem[] = [
-  { label: "Dashboard", href: "/dashboard", icon: (p) => <LayoutDashboard {...p} />, permission: PERMISSIONS.dashboard.view },
+  { label: "Home", href: "/", icon: (p) => <House {...p} />, permission: PERMISSIONS.dashboard.view },
   { label: "Products", href: "/products", icon: (p) => <Package {...p} />, permission: PERMISSIONS.products.view },
   { label: "Categories", href: "/categories", icon: (p) => <Layers {...p} />, permission: PERMISSIONS.categories.view },
   { label: "Inventory", href: "/inventory", icon: (p) => <Boxes {...p} />, permission: PERMISSIONS.inventory.view },
@@ -58,7 +58,7 @@ export type NavEntry =
 export type NavGroupChild = { kind: "item"; href: string } | { kind: "heading"; label: string };
 
 export const NAV_LAYOUT: NavEntry[] = [
-  { kind: "item", href: "/dashboard" },
+  { kind: "item", href: "/" },
   { kind: "item", href: "/orders" },
   { kind: "item", href: "/payments" },
   { kind: "item", href: "/customers" },
