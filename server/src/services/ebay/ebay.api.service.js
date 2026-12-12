@@ -235,6 +235,37 @@ async function getCatalogToken() {
   return _cachedCatalogToken;
 }
 
+// eBay rotates notification keys rarely; an hour bounds a revoked key's life.
+const PUBLIC_KEY_TTL_MS = 60 * 60 * 1000;
+const _publicKeyCache = new Map(); // kid -> { pem, digest, expiry }
+
+// eBay sends the PEM on one line; rebuild it in standard 64-char lines.
+function toPem(key) {
+  const body = key.replace(/-----(BEGIN|END) PUBLIC KEY-----/g, "").replace(/\s+/g, "");
+  return `-----BEGIN PUBLIC KEY-----\n${body.match(/.{1,64}/g).join("\n")}\n-----END PUBLIC KEY-----\n`;
+}
+
+/** eBay's public key for a notification signature `kid`; null if unknown. */
+async function getNotificationPublicKey(kid) {
+  const cached = _publicKeyCache.get(kid);
+  if (cached && Date.now() < cached.expiry) return cached;
+
+  // App-level notifications are signed by the production keyset.
+  const token = await getCatalogToken();
+  if (!token) return null;
+  const res = await fetch(`${apiBaseUrlFor(false)}/commerce/notification/v1/public_key/${encodeURIComponent(kid)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    logger.warn(`[eBay] Notification public key ${kid} fetch failed: ${res.status}`);
+    return null;
+  }
+  const data = await res.json();
+  const entry = { pem: toPem(data.key), digest: (data.digest || "SHA1").toLowerCase(), expiry: Date.now() + PUBLIC_KEY_TTL_MS };
+  _publicKeyCache.set(kid, entry);
+  return entry;
+}
+
 // ── Helpers ──
 
 const MARKETPLACE_LANGUAGE = {
@@ -850,6 +881,7 @@ module.exports = {
   credentialsConfigured,
   getAccessToken,
   getAppToken,
+  getNotificationPublicKey,
   getCatalogToken,
   tokenEndpointFor,
   clearTokenCache,

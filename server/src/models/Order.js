@@ -240,6 +240,11 @@ orderSchema.index(
   { tenant_id: 1, external_order_id: 1 },
   { unique: true, partialFilterExpression: { external_order_id: { $type: "string" } } },
 );
+// eBay account deletion looks buyers up across tenants; most rows are null.
+orderSchema.index(
+  { external_buyer_username: 1 },
+  { partialFilterExpression: { external_buyer_username: { $type: "string" } } },
+);
 // Follow-up sweep: completed orders by when they shipped or were collected.
 orderSchema.index({ tenant_id: 1, fulfillment_status: 1, fulfilled_at: 1 });
 // Backs the per-tenant order list view (default sort: newest first).

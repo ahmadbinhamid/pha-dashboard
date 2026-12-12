@@ -115,6 +115,9 @@ const config = {
     taxonomyBaseUrl: get("EBAY_TAXONOMY_BASE_URL"),
     // eBay "RuName" registered in the Developer Portal, not a literal URL.
     redirectUri: get("EBAY_REDIRECT_URI", null),
+    // Marketplace account deletion: both must match the Developer Portal.
+    deletionEndpoint: get("EBAY_DELETION_ENDPOINT", null),
+    deletionVerificationToken: get("EBAY_DELETION_VERIFICATION_TOKEN", null),
   },
 
   google: {
