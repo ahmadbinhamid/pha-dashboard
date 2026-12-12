@@ -12,7 +12,12 @@ import type {
   RecordOrderPaymentPayload,
   SendOrderEmailPayload,
   UpdateOrderCustomerDetailsPayload,
+  VoidOrderPaymentPayload,
 } from "@/types/orders";
+import type { Payment } from "@/types/payment";
+
+export const ORDERS_QUERY_KEY = ["orders"] as const;
+export const orderQueryKey = (id: string) => ["order", id] as const;
 
 export const getOrders = async (params: OrderListParams = {}) => {
   const { data } = await apiClient.get<BeResponse<PaginatedData<Order>>>("/order", { params });
@@ -68,6 +73,12 @@ export const updateOrderStatus = async (orderId: string, status: OrderFulfillmen
 // Follow-up cash/transfer payment against the balance, e.g. after a deposit.
 export const recordOrderPayment = async (orderId: string, payload: RecordOrderPaymentPayload) => {
   const { data } = await apiClient.post<BeResponse<Order>>(`/order/${orderId}/payments`, payload);
+  return data;
+};
+
+// Manual payments only; the order's status is re-derived server-side.
+export const voidOrderPayment = async (orderId: string, paymentId: string, payload: VoidOrderPaymentPayload) => {
+  const { data } = await apiClient.post<BeResponse<Payment>>(`/order/${orderId}/payments/${paymentId}/void`, payload);
   return data;
 };
 

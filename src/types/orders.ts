@@ -251,6 +251,10 @@ export interface RecordOrderPaymentPayload {
   amount: number; // dollars
 }
 
+export interface VoidOrderPaymentPayload {
+  reason: string;
+}
+
 export interface UpdateOrderCustomerDetailsPayload {
   customer?: { name?: string; email?: string | null; phone?: string | null };
   shipping_address?: OrderAddress;

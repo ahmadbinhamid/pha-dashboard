@@ -2,8 +2,12 @@
 
 const Customer = require("../models/Customer");
 const Order = require("../models/Order");
-const { UNPAID_ORDER_STATUSES } = require("../constants/order.constants");
-const { excludeAbandonedCheckouts } = require("../utils/orderVisibility");
+const {
+  excludeAbandonedCheckouts,
+  awaitingPayment,
+  awaitingPaymentExpr,
+  isAwaitingPayment,
+} = require("../utils/orderVisibility");
 const { buildAllWordsSearchAnd } = require("../utils/regex");
 const { CUSTOMER_SOURCE } = require("../constants/customer.constants");
 const { findBusinessIdsPerWord, resolveBusinessId } = require("./business.service");
@@ -32,11 +36,8 @@ async function getOrderStatsByCustomer(customerIds) {
         orders_count: { $sum: 1 },
         outstanding_invoices_count: {
           $sum: {
-            $cond: [
-              { $in: ["$status", UNPAID_ORDER_STATUSES] },
-              1,
-              0,
-            ],
+            // payment_status, not legacy status: fulfilled orders can still owe.
+            $cond: [awaitingPaymentExpr(), 1, 0],
           },
         },
       },
@@ -64,7 +65,14 @@ async function getCustomerStats(tenantId) {
       },
     ]),
     Order.aggregate([
-      { $match: { tenant_id: tenantId, customer_id: { $ne: null }, status: { $in: UNPAID_ORDER_STATUSES }, ...excludeAbandonedCheckouts() } },
+      {
+        $match: {
+          tenant_id: tenantId,
+          customer_id: { $ne: null },
+          ...awaitingPayment(),
+          ...excludeAbandonedCheckouts(),
+        },
+      },
       { $group: { _id: "$customer_id" } },
       { $count: "customers" },
     ]),
@@ -152,7 +160,7 @@ async function getCustomerById(id, tenantId) {
 
   const stats = statsMap.get(customer._id.toString());
   // Outstanding invoices = unpaid or part-paid orders, no Invoice model exists.
-  const outstandingInvoices = orders.filter((order) => UNPAID_ORDER_STATUSES.includes(order.status));
+  const outstandingInvoices = orders.filter(isAwaitingPayment);
 
   return {
     ...shaped,

@@ -56,6 +56,14 @@ router.patch(
   asyncHandler(ctrl.updateOrderStatus),
 );
 router.post("/:id/payments", auth(), requirePermission("payments.create"), validate(v.recordPayment), asyncHandler(ctrl.recordPayment));
+// Voiding hides money taken, so it needs the refund permission, not create.
+router.post(
+  "/:id/payments/:paymentId/void",
+  auth(),
+  requirePermission("payments.refund"),
+  validate(v.voidPayment),
+  asyncHandler(ctrl.voidPayment),
+);
 router.put(
   "/:id/customer-details",
   auth(),

@@ -3,6 +3,7 @@
 const Payment = require("../models/Payment");
 const Refund = require("../models/Refund");
 const { PAYMENT_STATUS, PAYMENT_PROVIDER } = require("../constants/payment.constants");
+const { REFUND_STATUS } = require("../constants/refund.constants");
 const { dayRangeFilter } = require("../utils/date");
 const { findOrderIdsMatchingSearch } = require("./order-search.service");
 
@@ -109,11 +110,58 @@ async function getPaymentStats(filters, tenantId) {
 }
 
 async function getPaymentWithRefunds(paymentId, tenantId) {
-  const payment = await Payment.findOne({ _id: paymentId, tenant_id: tenantId }).populate("order");
+  const payment = await Payment.findOne({ _id: paymentId, tenant_id: tenantId })
+    .populate("order")
+    .populate("voided_by", "first_name last_name");
   if (!payment) return null;
 
   const refunds = await Refund.find({ payment: payment._id }).sort({ created_at: -1 });
   return { ...payment.toObject(), refunds };
+}
+
+// Refunds that moved, or may still move, money against this payment.
+const LIVE_REFUND_STATUSES = [REFUND_STATUS.PENDING, REFUND_STATUS.PROCESSING, REFUND_STATUS.SUCCEEDED];
+
+async function paymentHasLiveRefunds(paymentId) {
+  const exists = await Refund.exists({
+    status: { $in: LIVE_REFUND_STATUSES },
+    $or: [{ payment: paymentId }, { "payment_allocations.payment": paymentId }],
+  });
+  return Boolean(exists);
+}
+
+/** Atomically voids an unrefunded manual payment; null if it no longer fits. */
+async function markManualPaymentVoided(paymentId, orderId, tenantId, { reason, userId }) {
+  return Payment.findOneAndUpdate(
+    {
+      _id: paymentId,
+      order: orderId,
+      tenant_id: tenantId,
+      provider: PAYMENT_PROVIDER.MANUAL,
+      status: PAYMENT_STATUS.SUCCEEDED,
+      amount_refunded: 0,
+    },
+    {
+      $set: {
+        status: PAYMENT_STATUS.VOIDED,
+        voided_at: new Date(),
+        voided_by: userId || null,
+        void_reason: reason,
+      },
+    },
+    { new: true },
+  );
+}
+
+async function findPaymentForOrder(paymentId, orderId, tenantId) {
+  return Payment.findOne({ _id: paymentId, order: orderId, tenant_id: tenantId });
+}
+
+async function findLatestSucceededPaymentId(orderId) {
+  const latest = await Payment.findOne({ order: orderId, status: PAYMENT_STATUS.SUCCEEDED })
+    .sort({ created_at: -1 })
+    .select("_id");
+  return latest?._id ?? null;
 }
 
 module.exports = {
@@ -124,4 +172,8 @@ module.exports = {
   getAmountDueForOrder,
   getTotalRefundedForOrder,
   getPaymentsForOrder,
+  paymentHasLiveRefunds,
+  markManualPaymentVoided,
+  findPaymentForOrder,
+  findLatestSucceededPaymentId,
 };

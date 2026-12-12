@@ -45,6 +45,10 @@ const paymentSchema = buildSchema({
 
   // Set after order/stock side-effects, apart from SUCCEEDED, so retries resume.
   order_effects_applied_at: { type: Date, default: null },
+
+  voided_at: { type: Date, default: null },
+  voided_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
+  void_reason: { type: String, default: null },
 });
 
 // Payments list: tenant-scoped, newest first.

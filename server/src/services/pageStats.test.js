@@ -70,16 +70,29 @@ test("customer stats: totals, online, new this month, unpaid customers", async (
   const a = await customer({ has_online_account: true });
   const b = await customer({ created_at: new Date("2020-01-01") });
   await customer({ deleted_at: new Date() });
-  const order = (customerId, status) =>
-    insert(Order, "orders", { tenant_id: tenantId, customer_id: customerId, status, order_number: uid(), invoice_number: uid() });
+  const c = await customer({});
+  const order = (customerId, payment_status, extra = {}) =>
+    insert(Order, "orders", {
+      tenant_id: tenantId,
+      customer_id: customerId,
+      status: payment_status,
+      payment_status,
+      fulfillment_status: "pending",
+      order_number: uid(),
+      invoice_number: uid(),
+      ...extra,
+    });
   await order(a, ORDER_STATUS.PENDING_PAYMENT);
   await order(a, ORDER_STATUS.PARTIALLY_PAID);
   await order(b, ORDER_STATUS.PAID);
+  // Handed over before paying: legacy status reads fulfilled, still owes.
+  await order(c, ORDER_STATUS.PENDING_PAYMENT, { status: ORDER_STATUS.FULFILLED, fulfillment_status: "completed" });
+  await order(b, ORDER_STATUS.PENDING_PAYMENT, { status: ORDER_STATUS.CANCELLED, fulfillment_status: "cancelled" });
 
   assert.deepEqual(await getCustomerStats(tenantId), {
-    totalCustomers: 2,
+    totalCustomers: 3,
     onlineAccounts: 1,
-    newThisMonth: 1,
-    withUnpaidInvoices: 1,
+    newThisMonth: 2,
+    withUnpaidInvoices: 2,
   });
 });

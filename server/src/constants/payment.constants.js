@@ -23,6 +23,9 @@ const ORDER_PAYMENT_CHOICE = Object.freeze({
   PAYMENT_LINK: "payment_link",
 });
 
+// Cap on the free-text reason given when voiding a manual payment.
+const PAYMENT_VOID_REASON_MAX = 300;
+
 const PAYMENT_STATUS = Object.freeze({
   PENDING: "pending",
   REQUIRES_ACTION: "requires_action",
@@ -31,6 +34,8 @@ const PAYMENT_STATUS = Object.freeze({
   CANCELED: "canceled",
   // Captured but amount/currency mismatched; unlike FAILED, money did move.
   MANUAL_REVIEW: "manual_review",
+  // Manual payment recorded by mistake; kept for audit, never counted as paid.
+  VOIDED: "voided",
 });
 
 // Stripe buy-now-pay-later types; offered on storefront orders only.
@@ -48,6 +53,7 @@ module.exports = {
   PAYMENT_METHOD,
   ORDER_PAYMENT_CHOICE,
   PAYMENT_STATUS,
+  PAYMENT_VOID_REASON_MAX,
   BNPL_METHODS,
   PAYMENT_METHOD_FILTERS,
 };
