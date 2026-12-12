@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { META_LIMITS } from "@/config/seo";
+import { META_LIMITS, PAGE_META_LABEL } from "@/config/seo";
+import type { PageMetaKey } from "@/types/seo";
 
 const seoMeta = z.object({
   meta_title: z.string().trim().max(META_LIMITS.titleMax),
@@ -63,7 +64,9 @@ export const seoSettingsFormSchema = z.object({
   bing_verification: z.string().trim().max(120),
   social_profiles: z.array(z.string()),
   robots_disallow: z.array(z.string()),
-  page_meta: z.object({ home: pageMeta, shop: pageMeta, categories: pageMeta, bundles: pageMeta, blog: pageMeta }),
+  page_meta: z.object(
+    Object.fromEntries(Object.keys(PAGE_META_LABEL).map((k) => [k, pageMeta])) as Record<PageMetaKey, typeof pageMeta>,
+  ),
 });
 
 export type SeoSettingsFormValues = z.infer<typeof seoSettingsFormSchema>;
