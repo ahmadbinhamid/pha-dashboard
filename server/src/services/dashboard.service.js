@@ -16,10 +16,7 @@ const {
 } = require("../constants/marketplace.constants");
 const { buildWordSearchOr } = require("../utils/regex");
 const { formatOrderNumber, stripOrderNumberPrefix } = require("../utils/orderNumberFormat");
-const { excludeAbandonedCheckouts } = require("../utils/orderVisibility");
-
-// Orders still awaiting settlement — what the dashboard means by "pending".
-const PENDING_ORDER_STATUSES = [ORDER_STATUS.PENDING_PAYMENT, ORDER_STATUS.PARTIALLY_PAID];
+const { excludeAbandonedCheckouts, awaitingPayment } = require("../utils/orderVisibility");
 
 // Stat cards
 
@@ -98,7 +95,8 @@ async function getStockCounts(tenantId, lowStockThreshold) {
 }
 
 async function getPendingOrdersStats(tenantId) {
-  const pendingOrders = await Order.find({ tenant_id: tenantId, status: { $in: PENDING_ORDER_STATUSES }, ...excludeAbandonedCheckouts() })
+  // "Pending" means awaiting payment, fulfilled-but-unpaid orders included.
+  const pendingOrders = await Order.find({ tenant_id: tenantId, ...awaitingPayment(), ...excludeAbandonedCheckouts() })
     .select("created_at")
     .lean();
 

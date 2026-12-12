@@ -7,17 +7,12 @@ import { SkeletonText } from "@/components/ui/Skeleton";
 import { GuestCheckoutForm } from "@/components/payments/GuestCheckoutForm";
 import { getGuestOrder, createGuestPaymentIntent } from "@/lib/api/guestPayment";
 import { formatCurrencyFromCents, formatOrderNumber } from "@/utils/format";
-import type { GuestOrder } from "@/types/orders";
 import { PayOrderStatusShell } from "@/components/payments/PayOrderStatusShell";
+import { isGuestOrderPaid } from "@/lib/payments/guestOrderPaid";
 
 // Query params Stripe appends when a redirect method returns here.
 const STRIPE_RETURN_PARAMS = ["payment_intent", "payment_intent_client_secret", "redirect_status"];
 const CONFIRM_POLL_MS = 3000;
-
-function isOrderPaid(order: GuestOrder | undefined) {
-  if (!order) return false;
-  return order.payment_status === "paid" || order.fulfillment_status === "completed" || order.amount_due <= 0;
-}
 
 // Only a 404 means a dead link; no status means the request never got through.
 function payLinkErrorMessage(error: unknown) {
@@ -54,7 +49,7 @@ export default function PayOrderPage() {
     retry: false,
     // Webhook marks the order paid shortly after the provider redirect.
     refetchInterval: (query) =>
-      returnedApproved && !isOrderPaid(query.state.data?.data) ? CONFIRM_POLL_MS : false,
+      returnedApproved && !isGuestOrderPaid(query.state.data?.data) ? CONFIRM_POLL_MS : false,
   });
   const order = data?.data;
 
@@ -85,7 +80,7 @@ export default function PayOrderPage() {
 
   // Server value: order.payment is the latest attempt, possibly a cancelled one.
   const amountDue = order.amount_due;
-  const alreadyPaid = isOrderPaid(order);
+  const alreadyPaid = isGuestOrderPaid(order);
 
   return (
     <PayOrderStatusShell>

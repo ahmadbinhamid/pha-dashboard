@@ -15,7 +15,7 @@ const notificationService = require("../notification.service");
 const { PAYMENT_STATUS, PAYMENT_PROVIDER } = require("../../constants/payment.constants");
 const { ORDER_CHANNEL, ORDER_DELIVERY_METHOD, ORDER_DELIVERY_METHOD_LABEL } = require("../../constants/order.constants");
 const { REFUND_REASON, REFUND_STATUS } = require("../../constants/refund.constants");
-const { derivePaymentStatus } = require("../../utils/paymentStatus");
+const { derivePaymentStatus, deriveLegacyOrderStatus } = require("../../utils/paymentStatus");
 const { formatOrderNumber } = require("../../utils/orderNumberFormat");
 const { formatCentsAsDollars } = require("../../utils/currency");
 const config = require("../../config");
@@ -204,10 +204,10 @@ async function handlePaymentSucceeded(intent, tenantId) {
 
   // Recomputed from all payments: an earlier deposit may leave money owing.
   const totalPaidCents = await getTotalPaidForOrder(order._id);
-  const derivedStatus = derivePaymentStatus(totalPaidCents, order.total);
-  order.status = derivedStatus;
   // createRefund gates on payment_status, so set it, not just legacy status.
-  order.payment_status = derivedStatus;
+  order.payment_status = derivePaymentStatus(totalPaidCents, order.total);
+  // Keeps "fulfilled" when a completed order is paid later by link.
+  order.status = deriveLegacyOrderStatus(order.fulfillment_status, order.payment_status);
 
   // Manual sales deducted stock at creation; others move stock on payment.
   if (order.channel !== ORDER_CHANNEL.MANUAL) {

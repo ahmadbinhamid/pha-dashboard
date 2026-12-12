@@ -5,11 +5,19 @@ const Tenant = require("../../models/Tenant");
 const stripeKeysService = require("./stripe.keys.service");
 const { getAmountDueForOrder } = require("../payment.service");
 const { PAYMENT_PROVIDER, PAYMENT_STATUS, BNPL_METHODS } = require("../../constants/payment.constants");
-const { ORDER_STATUS, ORDER_CHANNEL } = require("../../constants/order.constants");
+const { ORDER_CHANNEL } = require("../../constants/order.constants");
+const { isAwaitingPayment } = require("../../utils/orderVisibility");
 const { PAYMENT_DOMAIN_MODE } = require("../../constants/tenant.constants");
 const config = require("../../config");
 const { logger } = require("../../loaders/logging");
 const { formatOrderNumber } = require("../../utils/orderNumberFormat");
+
+// payment_status, not legacy status: a fulfilled order can still owe money.
+function assertPayable(order) {
+  if (!isAwaitingPayment(order)) {
+    throw Object.assign(new Error("This order can no longer be paid"), { status: 409 });
+  }
+}
 
 // Staff payment links share the pay page, so BNPL is hidden off the storefront.
 function buildMethodRestrictions(order) {
@@ -19,9 +27,7 @@ function buildMethodRestrictions(order) {
 
 // Bills the balance due; reuses a pending intent so reloads add no Payment.
 async function createPaymentIntentForOrder(order) {
-  if (![ORDER_STATUS.PENDING_PAYMENT, ORDER_STATUS.PARTIALLY_PAID].includes(order.status)) {
-    throw Object.assign(new Error("This order can no longer be paid"), { status: 409 });
-  }
+  assertPayable(order);
 
   const tenant = await Tenant.findById(order.tenant_id);
   if (!tenant?.stripe_publishable_key) {
@@ -114,9 +120,7 @@ function buildPaymentBaseUrl(tenant) {
 
 // Link to the shared pay page; it creates the intent via the guest token.
 function createPaymentLinkForOrder(order, tenant) {
-  if (![ORDER_STATUS.PENDING_PAYMENT, ORDER_STATUS.PARTIALLY_PAID].includes(order.status)) {
-    throw Object.assign(new Error("This order can no longer be paid"), { status: 409 });
-  }
+  assertPayable(order);
   if (!order.guest_access_token) {
     throw Object.assign(new Error("This order is missing its guest access token"), { status: 500 });
   }

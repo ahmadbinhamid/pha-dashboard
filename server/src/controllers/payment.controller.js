@@ -70,14 +70,15 @@ exports.handleWebhook = async (req, res) => {
   if (!wt) return badRequest(res, "Missing wt");
 
   const resolved = await stripeKeysService.findByWebhookToken(wt);
-  if (!resolved || !resolved.webhookSecret) return notFound(res, "Webhook not configured");
+  if (!resolved) return notFound(res, "Webhook not configured");
   const { tenant, webhookSecret } = resolved;
 
-  const signature = req.headers["stripe-signature"];
+  // Local `stripe listen` signs with the dev secret; localhost has no endpoint.
+  const devSecret = config.env === "production" ? null : config.stripe.devWebhookSecret;
+  const candidateSecrets = [webhookSecret, devSecret].filter(Boolean);
+  if (!candidateSecrets.length) return notFound(res, "Webhook not configured");
 
-  // Dev secret is a non-prod fallback for local `stripe listen` testing.
-  const candidateSecrets =
-    config.env === "production" ? [webhookSecret] : [webhookSecret, config.stripe.devWebhookSecret];
+  const signature = req.headers["stripe-signature"];
 
   let event;
   try {
