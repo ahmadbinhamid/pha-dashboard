@@ -12,7 +12,7 @@ const { toObjectId } = require("../utils/objectId");
 const { excludeAbandonedCheckouts, notCancelled, awaitingPayment, overdueInvoices } = require("../utils/orderVisibility");
 const { formatCentsAsDollars } = require("../utils/currency");
 const { formatOrderNumber } = require("../utils/orderNumberFormat");
-const { buildOrderSearchOr } = require("./order-search.service");
+const { buildOrderSearchFilter } = require("./order-search.service");
 const { getTotalStockForProductVariant, resolveSkuToIds } = require("./inventory.service");
 const { syncOrderStock, DIRECTION } = require("./order-stock-sync.service");
 const {
@@ -848,7 +848,7 @@ async function buildOrderListFilter(
   // Unpaid means still owed, so cancelled orders drop out unless asked for.
   if (UNPAID_ORDER_PAYMENT_STATUSES.includes(payment_status) && !fulfillment_status) Object.assign(filter, notCancelled());
   if (overdue) Object.assign(filter, overdueInvoices());
-  if (search) filter.$or = await buildOrderSearchOr(search, tenantId);
+  if (search) Object.assign(filter, await buildOrderSearchFilter(search, tenantId));
   return filter;
 }
 

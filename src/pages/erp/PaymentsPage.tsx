@@ -200,7 +200,7 @@ export default function PaymentsPage() {
             <div className="relative min-w-0 flex-1 sm:min-w-48 sm:max-w-xs">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg/40" />
               <Input
-                placeholder="Search invoice #, name, email…"
+                placeholder="Search invoice #, name, business, email…"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 className="pl-9"

@@ -3,23 +3,31 @@
 
 const Order = require("../models/Order");
 const Tenant = require("../models/Tenant");
-const { buildWordSearchOr } = require("../utils/regex");
+const { buildAllWordsSearchAnd } = require("../utils/regex");
 const { stripOrderNumberPrefix } = require("../utils/orderNumberFormat");
 
-const ORDER_SEARCH_FIELDS = ["order_number", "invoice_number", "customer.name", "customer.email"];
+// Order/invoice number plus every customer detail the Orders list shows.
+const ORDER_SEARCH_FIELDS = [
+  "order_number",
+  "invoice_number",
+  "customer.name",
+  "customer.email",
+  "customer.company_name",
+];
 
-/** $or conditions matching order/invoice number, customer name or email. */
-async function buildOrderSearchOr(search, tenantId) {
+/** Every word must match some field, as the customers search does; or null. */
+async function buildOrderSearchFilter(search, tenantId) {
   const tenant = await Tenant.findById(tenantId).select("order_number_prefix invoice_number_prefix").lean();
   const stripped = stripOrderNumberPrefix(search, [tenant?.order_number_prefix, tenant?.invoice_number_prefix]);
-  return buildWordSearchOr(ORDER_SEARCH_FIELDS, stripped);
+  const $and = buildAllWordsSearchAnd(ORDER_SEARCH_FIELDS, stripped);
+  return $and.length ? { $and } : null;
 }
 
 /** Ids of the tenant's orders matching the search, for filtering by order. */
 async function findOrderIdsMatchingSearch(search, tenantId) {
-  const $or = await buildOrderSearchOr(search, tenantId);
-  if (!$or.length) return [];
-  return Order.distinct("_id", { tenant_id: tenantId, $or });
+  const match = await buildOrderSearchFilter(search, tenantId);
+  if (!match) return [];
+  return Order.distinct("_id", { tenant_id: tenantId, ...match });
 }
 
-module.exports = { buildOrderSearchOr, findOrderIdsMatchingSearch };
+module.exports = { buildOrderSearchFilter, findOrderIdsMatchingSearch };
