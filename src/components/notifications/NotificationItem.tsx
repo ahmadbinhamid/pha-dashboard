@@ -11,15 +11,32 @@ interface NotificationItemProps {
   onSelect: (notification: AppNotification) => void;
 }
 
-/** Left border colour: overdue red, chat accent, else the order's channel. */
+/** Left border colour by what it needs, else the order's channel. */
 function accentOf(notification: AppNotification) {
   if (notification.type === "chat.new") return "border-l-accent";
   if (notification.type === "order.overdue") return "border-l-danger";
+  if (notification.type === "payment.review") return "border-l-warn";
+  if (notification.type === "order.paid") return "border-l-ok";
   return ORDER_CHANNEL_STYLE[notification.data.channel]?.accent ?? "border-l-border";
+}
+
+/** Status chip for types that have one; new orders show their channel. */
+function statusOf(notification: AppNotification): { label: string; variant: "ok" | "warn" | "danger" } | null {
+  switch (notification.type) {
+    case "order.overdue":
+      return { label: "Overdue", variant: "danger" };
+    case "payment.review":
+      return { label: "Needs review", variant: "warn" };
+    case "order.paid":
+      return notification.data.amount_due > 0 ? { label: "Part paid", variant: "warn" } : { label: "Paid", variant: "ok" };
+    default:
+      return null;
+  }
 }
 
 export function NotificationItem({ notification, onSelect }: NotificationItemProps) {
   const { title, message, read_at } = notification;
+  const status = statusOf(notification);
 
   return (
     <button
@@ -42,9 +59,9 @@ export function NotificationItem({ notification, onSelect }: NotificationItemPro
         <p className="mt-0.5 line-clamp-2 text-xs text-fg/60">{message}</p>
         {notification.type !== "chat.new" && (
           <div className="mt-1.5 flex items-center gap-1.5">
-            {notification.type === "order.overdue" ? (
-              <Badge variant="danger" className="px-2 py-0.5 text-2xs">
-                Overdue
+            {status ? (
+              <Badge variant={status.variant} className="px-2 py-0.5 text-2xs">
+                {status.label}
               </Badge>
             ) : (
               notification.data.channel && (
@@ -52,7 +69,7 @@ export function NotificationItem({ notification, onSelect }: NotificationItemPro
               )
             )}
             <span className="text-xs font-medium tabular-nums text-fg/70">
-              {formatCurrencyFromCents(notification.data.total)}
+              {formatCurrencyFromCents(notification.type === "order.paid" ? notification.data.amount_paid : notification.data.total)}
             </span>
           </div>
         )}

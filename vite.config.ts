@@ -33,7 +33,11 @@ export default defineConfig({
           },
         ],
       },
+      // PWA_DEV=true npm run dev:fe tests push locally; off so dev never caches.
+      devOptions: { enabled: process.env.PWA_DEV === "true" },
       workbox: {
+        // Push alerts: workbox has no handler of its own.
+        importScripts: ["/push-sw.js"],
         // App shell only; help screenshots (14 MB) stay on nginx's own cache.
         globPatterns: ["**/*.{js,css,html,woff2}"],
         // The main chunk is ~3.2 MB, over Workbox's 2 MB default.

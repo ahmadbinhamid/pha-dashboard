@@ -82,8 +82,8 @@ export const SETTINGS_TABS: SettingsTab[] = [
     ],
   },
   {
+    // Personal preferences, so no permission: everyone can quiet their own.
     id: "notifications",
-    permission: PERMISSIONS.settings.view,
     label: "Notifications",
     icon: (p) => <Bell {...p} />,
     available: true,

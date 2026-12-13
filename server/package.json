@@ -50,6 +50,7 @@
     "stripe": "^22.3.1",
     "swagger-ui-express": "^5.0.1",
     "typesense": "^3.0.6",
+    "web-push": "^3.6.7",
     "winston": "^3.17.0",
     "winston-daily-rotate-file": "^5.0.0",
     "yaml": "^2.8.1"

@@ -4,6 +4,7 @@
 const Queue = require("bull");
 const { buildRedisOptions } = require("../utils/redisOptions");
 const { logger } = require("../loaders/logging");
+const { withDeadline } = require("../utils/withDeadline");
 const { PLATFORM_JOB } = require("../constants/platform.constants");
 
 const redisOpts = buildRedisOptions();
@@ -20,13 +21,7 @@ function ensurePlatformQueue() {
   return _platformQueue;
 }
 
-// Fail fast if Redis is unreachable rather than hanging the request.
-function withDeadline(promise) {
-  const deadline = new Promise((_, rej) =>
-    setTimeout(() => rej(new Error("Platform queue unavailable: Redis not reachable")), 4000),
-  );
-  return Promise.race([promise, deadline]);
-}
+const UNAVAILABLE = "Platform queue unavailable: Redis not reachable";
 
 /** jobId per tenant, so a double click queues one purge. */
 async function enqueuePurgeTenant(data) {
@@ -37,7 +32,7 @@ async function enqueuePurgeTenant(data) {
     removeOnComplete: true,
     removeOnFail: false,
   };
-  return withDeadline(ensurePlatformQueue().add(PLATFORM_JOB.PURGE_TENANT, data, opts));
+  return withDeadline(ensurePlatformQueue().add(PLATFORM_JOB.PURGE_TENANT, data, opts), UNAVAILABLE);
 }
 
 /** jobId per attachment: a re-enqueue while still queued is a no-op. */
@@ -50,7 +45,7 @@ async function enqueueImageVariants(attachmentId) {
     removeOnFail: false,
     timeout: 120_000,
   };
-  return withDeadline(ensurePlatformQueue().add(PLATFORM_JOB.IMAGE_VARIANTS, { attachmentId }, opts));
+  return withDeadline(ensurePlatformQueue().add(PLATFORM_JOB.IMAGE_VARIANTS, { attachmentId }, opts), UNAVAILABLE);
 }
 
 /** Closes the queue only if this process opened it (API shutdown, tests). */

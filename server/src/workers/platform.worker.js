@@ -1,5 +1,5 @@
 // src/workers/platform.worker.js
-// Email, search, order sweeps, tenant purges and image resizing.
+// Email, push, search, order sweeps, tenant purges and image resizing.
 
 require("dotenv").config();
 const { connectMongo } = require("../loaders/mongoose");
@@ -12,6 +12,10 @@ const config = require("../config");
 const { emailQueue } = require("../queues/email.queue");
 const { processEmailJob } = require("../services/email/mailer");
 const inventoryDigestService = require("../services/inventory-digest.service");
+
+const { pushQueue } = require("../queues/push.queue");
+const { processPushJob } = require("../services/push.service");
+const { PUSH_JOB } = require("../constants/push.constants");
 
 const { searchQueue } = require("../queues/search.queue");
 const { ensureProductsCollection } = require("../services/search/product.search.schema");
@@ -93,6 +97,15 @@ async function scheduleRepeatable(queue, name, everyMinutes) {
 
 emailQueue.isReady().then(() =>
   scheduleRepeatable(emailQueue, "low_stock_digest_sweep", config.inventory.digestSweepIntervalMinutes),
+);
+
+// ── push alerts ──
+
+pushQueue.process(PUSH_JOB.SEND, config.push.sendConcurrency, processPushJob);
+
+pushQueue.isReady().then(() => logger.info("[pushQueue] ready"));
+pushQueue.on("failed", (job, err) =>
+  logger.error(`[pushQueue] failed ${job?.id}: ${err?.message}`, { attemptsMade: job?.attemptsMade }),
 );
 
 // ── search ──
@@ -195,5 +208,5 @@ platformQueue.on("failed", (job, err) =>
 
 installGracefulShutdown({
   name: "platformWorker",
-  getQueues: () => [emailQueue, searchQueue, orderQueue, campaignQueue, platformQueue],
+  getQueues: () => [emailQueue, pushQueue, searchQueue, orderQueue, campaignQueue, platformQueue],
 });

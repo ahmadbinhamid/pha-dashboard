@@ -2,7 +2,7 @@ import type { PaginatedData } from "@/lib/api/base";
 import type { OrderChannel } from "@/types/orders";
 
 // Mirrors server NOTIFICATION_TYPE.
-export type NotificationType = "order.new" | "order.overdue" | "chat.new";
+export type NotificationType = "order.new" | "order.paid" | "order.overdue" | "payment.review" | "chat.new";
 
 // Bell tabs; "all" is the unfiltered feed, not a server category.
 export type NotificationCategory = "orders" | "invoices" | "messages";
@@ -13,6 +13,8 @@ export type NotificationEvent =
   | "storefront_orders"
   | "ebay_orders"
   | "in_store_orders"
+  | "payments_received"
+  | "payment_reviews"
   | "overdue_invoices"
   | "chat_messages";
 
@@ -24,11 +26,19 @@ export interface OrderNotificationData {
   customer_name: string | null;
 }
 
+export interface OrderPaidNotificationData extends OrderNotificationData {
+  // Cents; amount_due is what is still owing after this payment.
+  amount_paid: number;
+  amount_due: number;
+}
+
+export interface PaymentReviewNotificationData extends OrderNotificationData {
+  payment_id: string;
+}
+
 export interface ChatNotificationData {
   conversation_id: string;
 }
-
-export type NotificationData = OrderNotificationData | ChatNotificationData;
 
 interface NotificationBase {
   _id: string;
@@ -42,6 +52,8 @@ interface NotificationBase {
 
 export type AppNotification =
   | (NotificationBase & { type: "order.new" | "order.overdue"; data: OrderNotificationData })
+  | (NotificationBase & { type: "order.paid"; data: OrderPaidNotificationData })
+  | (NotificationBase & { type: "payment.review"; data: PaymentReviewNotificationData })
   | (NotificationBase & { type: "chat.new"; data: ChatNotificationData });
 
 export interface NotificationListParams {

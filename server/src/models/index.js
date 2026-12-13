@@ -48,4 +48,5 @@ module.exports = {
   FollowUp: require("./FollowUp"),
   FollowUpSend: require("./FollowUpSend"),
   Feedback: require("./Feedback"),
+  PushSubscription: require("./PushSubscription"),
 };

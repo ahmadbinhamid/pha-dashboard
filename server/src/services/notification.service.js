@@ -1,26 +1,44 @@
 // services/notification.service.js
-// Owns Notification access; order alerts go to the tenant's active admins.
+// Owns Notification access: who is alerted, then bell, socket and push.
 
 const mongoose = require("mongoose");
 const Notification = require("../models/Notification");
 const User = require("../models/User");
-const { USER_ROLE, USER_STATUS } = require("../constants/user.constants");
-const websocketService = require("./websocket.service");
+const membershipService = require("./membership.service");
+const pushService = require("./push.service");
+const realtimeService = require("./realtime.service");
+const { findTenantsByIds } = require("./tenant.service");
+const { toPushAlert } = require("../utils/notificationAlert");
+const { formatOrderNumber } = require("../utils/orderNumberFormat");
+const { formatCentsAsDollars } = require("../utils/currency");
+const { USER_STATUS } = require("../constants/user.constants");
 const {
   NOTIFICATION_TYPE,
   NOTIFICATION_CATEGORY_TYPES,
   NOTIFICATION_EVENT,
+  NOTIFICATION_EVENT_PERMISSION,
   NEW_ORDER_EVENT_BY_CHANNEL,
 } = require("../constants/notification.constants");
 
-// $ne false, not true: users saved before preferences existed stay opted in.
-function orderRecipients(tenantId, event) {
-  return User.find({
-    tenant_id: tenantId,
-    role: { $in: [USER_ROLE.ADMIN, USER_ROLE.SUPERADMIN] },
+/** Of these people, the ids with a live account who kept `event` on. */
+async function optedIn(userIds, event) {
+  if (!userIds.length) return [];
+  // $ne false, not true: users saved before preferences existed stay opted in.
+  const users = await User.find({
+    _id: { $in: userIds },
     status: USER_STATUS.ACTIVE,
+    locked_at: null,
     [`notification_preferences.events.${event}`]: { $ne: false },
-  }).select("_id");
+  })
+    .select("_id")
+    .lean();
+  return users.map((u) => String(u._id));
+}
+
+/** Active members of this tenant who may see `event` and want it. */
+async function recipientsFor(tenantId, event) {
+  const members = await membershipService.listUsersWithPermission(tenantId, NOTIFICATION_EVENT_PERMISSION[event]);
+  return optedIn(members.map((m) => m._id), event);
 }
 
 const orderData = (order) => ({
@@ -31,22 +49,28 @@ const orderData = (order) => ({
   customer_name: order.customer?.company_name || order.customer?.name || null,
 });
 
-/** One insert for every recipient x notification, then a live push each. */
-async function sendOrderNotifications(tenantId, event, notifications) {
-  const recipients = await orderRecipients(tenantId, event);
-  if (!recipients.length || !notifications.length) return;
+/** One insert for every recipient x notification, then socket and push. */
+async function deliver(tenantId, userIds, notifications, { summary = null } = {}) {
+  if (!userIds.length || !notifications.length) return;
 
   await Notification.insertMany(
-    recipients.flatMap((r) => notifications.map((n) => ({ tenant_id: tenantId, user_id: r._id, ...n }))),
+    userIds.flatMap((userId) => notifications.map((n) => ({ tenant_id: tenantId, user_id: userId, ...n }))),
   );
-  const userIds = recipients.map((r) => r._id.toString());
-  notifications.forEach((n) => websocketService.emitToUsers(userIds, "notification:new", n));
+  notifications.forEach((n) => realtimeService.emitNotification(tenantId, userIds, n));
+
+  const [store] = await findTenantsByIds([tenantId]);
+  const alerts = summary ? [summary] : notifications.map((n) => toPushAlert(n, store?.name));
+  await pushService.queueAlerts(userIds, alerts);
+}
+
+async function notifyMembers(tenantId, event, notifications, options) {
+  await deliver(tenantId, await recipientsFor(tenantId, event), notifications, options);
 }
 
 async function notifyNewOrder(tenantId, order) {
   const data = orderData(order);
   const event = NEW_ORDER_EVENT_BY_CHANNEL[order.channel] ?? NOTIFICATION_EVENT.STOREFRONT_ORDERS;
-  await sendOrderNotifications(tenantId, event, [
+  await notifyMembers(tenantId, event, [
     {
       type: NOTIFICATION_TYPE.ORDER_NEW,
       title: "New order received",
@@ -56,9 +80,46 @@ async function notifyNewOrder(tenantId, order) {
   ]);
 }
 
+/** Money received on an existing order, e.g. through its payment link. */
+async function notifyOrderPaid(tenantId, order, { amountPaid, amountDue }) {
+  const data = { ...orderData(order), amount_paid: amountPaid, amount_due: amountDue };
+  const number = formatOrderNumber(order.order_number_prefix, order.order_number);
+  const from = data.customer_name ? ` from ${data.customer_name}` : "";
+  const owing = amountDue > 0 ? ` ${formatCentsAsDollars(amountDue)} still owing.` : "";
+  await notifyMembers(tenantId, NOTIFICATION_EVENT.PAYMENTS_RECEIVED, [
+    {
+      type: NOTIFICATION_TYPE.ORDER_PAID,
+      title: amountDue > 0 ? "Part payment received" : "Order paid",
+      message: `${formatCentsAsDollars(amountPaid)} received${from} for order ${number}.${owing}`,
+      data,
+    },
+  ]);
+}
+
+/** Money was captured but doesn't match the order, so it isn't paid yet. */
+async function notifyPaymentReview(tenantId, order, payment) {
+  const number = formatOrderNumber(order.order_number_prefix, order.order_number);
+  await notifyMembers(tenantId, NOTIFICATION_EVENT.PAYMENT_REVIEWS, [
+    {
+      type: NOTIFICATION_TYPE.PAYMENT_REVIEW,
+      title: "Payment needs review",
+      message: `A payment for order ${number} doesn't match the amount due, so the order isn't marked paid.`,
+      data: { ...orderData(order), payment_id: payment._id },
+    },
+  ]);
+}
+
+// One push for a batch: a sweep must not buzz a phone once per invoice.
+const overdueSummary = (count) => ({
+  title: "Invoices overdue",
+  body: `${count} business invoices are past their due date.`,
+  url: "/orders",
+  tag: NOTIFICATION_TYPE.ORDER_OVERDUE,
+});
+
 /** Overdue account invoices for one tenant, one notification per invoice. */
 async function notifyInvoicesOverdue(tenantId, orders) {
-  await sendOrderNotifications(
+  await notifyMembers(
     tenantId,
     NOTIFICATION_EVENT.OVERDUE_INVOICES,
     orders.map((order) => {
@@ -70,21 +131,33 @@ async function notifyInvoicesOverdue(tenantId, orders) {
         data,
       };
     }),
+    { summary: orders.length > 1 ? overdueSummary(orders.length) : null },
   );
 }
 
-/** New or reopened chat, to the given staff unless they opted out. */
+const unreadChat = (tenantId, conversationId) => ({
+  tenant_id: tenantId,
+  type: NOTIFICATION_TYPE.CHAT_NEW,
+  "data.conversation_id": String(conversationId),
+  read_at: null,
+});
+
+/** A chat alert to the given staff; replaces their unread one for it. */
 async function notifyChat(tenantId, userIds, { title, message, conversationId }) {
-  if (!userIds.length) return;
-  const optedIn = await User.find({
-    _id: { $in: userIds },
-    status: USER_STATUS.ACTIVE,
-    [`notification_preferences.events.${NOTIFICATION_EVENT.CHAT_MESSAGES}`]: { $ne: false },
-  }).select("_id");
-  if (!optedIn.length) return;
-  const n = { type: NOTIFICATION_TYPE.CHAT_NEW, title, message, data: { conversation_id: String(conversationId) } };
-  await Notification.insertMany(optedIn.map((u) => ({ tenant_id: tenantId, user_id: u._id, ...n })));
-  websocketService.emitToUsers(optedIn.map((u) => String(u._id)), "notification:new", n);
+  const recipients = await optedIn(userIds, NOTIFICATION_EVENT.CHAT_MESSAGES);
+  if (!recipients.length) return;
+  await Notification.deleteMany({ ...unreadChat(tenantId, conversationId), user_id: { $in: recipients } });
+  await deliver(tenantId, recipients, [
+    { type: NOTIFICATION_TYPE.CHAT_NEW, title, message, data: { conversation_id: String(conversationId) } },
+  ]);
+}
+
+/** Opening a chat also clears that person's alerts for it. */
+async function markChatRead(tenantId, userId, conversationId) {
+  await Notification.updateMany(
+    { ...unreadChat(tenantId, conversationId), user_id: userId },
+    { read_at: new Date() },
+  );
 }
 
 /** Unread totals overall and per bell tab, from one grouped query. */
@@ -164,6 +237,9 @@ async function updateNotificationPreferences(userId, { events = {}, show_toasts 
 
 module.exports = {
   notifyChat,
+  markChatRead,
+  notifyOrderPaid,
+  notifyPaymentReview,
   notifyNewOrder,
   notifyInvoicesOverdue,
   listNotifications,

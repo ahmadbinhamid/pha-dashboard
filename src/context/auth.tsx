@@ -11,6 +11,7 @@ import { clearToken, getToken, setToken } from "@/lib/api/client";
 import { getProfile } from "@/lib/api/auth";
 import { clearCartStorage } from "@/context/cart";
 import { clearOrderDraft } from "@/lib/orderDraftStorage";
+import { clearPushSubscription } from "@/lib/pwa/pushSubscription";
 import type { AuthUser } from "@/types/auth";
 
 interface AuthContextValue {
@@ -61,6 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(() => {
+    void clearPushSubscription();
     queryClient.clear();
     clearToken();
     clearCartStorage();

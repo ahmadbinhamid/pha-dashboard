@@ -6,7 +6,11 @@ import { useAuth } from "@/context/auth";
 import { useToast } from "@/context/toast";
 import { useNotificationPreferences } from "@/hooks/useNotificationPreferences";
 import { NOTIFICATIONS_QUERY_KEY } from "@/hooks/useNotifications";
-import type { AppNotification } from "@/types/notification";
+import { useMyAccess } from "@/hooks/useMyAccess";
+import { REALTIME_EVENT } from "@/config/realtime";
+import { markConversationRead } from "@/lib/api/chat";
+import { isViewingChat } from "@/lib/notifications";
+import type { AppNotification, NotificationType } from "@/types/notification";
 
 // Socket.IO wants the bare origin; the base resolves a relative (prod) URL.
 function wsOrigin() {
@@ -21,6 +25,13 @@ function wsOrigin() {
 
 type NotificationPushPayload = Pick<AppNotification, "type" | "title" | "message" | "data">;
 
+type ToastTone = "default" | "success" | "warning";
+const TOAST_TONE: Partial<Record<NotificationType, ToastTone>> = {
+  "order.paid": "success",
+  "order.overdue": "warning",
+  "payment.review": "warning",
+};
+
 const SocketContext = createContext<Socket | null>(null);
 
 /** The signed-in user's live socket, or null while signed out or connecting. */
@@ -34,6 +45,7 @@ export function NotificationSocketProvider({ children }: { children: React.React
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { preferences } = useNotificationPreferences({ enabled: isAuthenticated });
+  const { tenantId } = useMyAccess({ enabled: isAuthenticated });
   // A ref, so flipping the pop-up setting doesn't reconnect the socket.
   const showToastsRef = useRef(true);
   showToastsRef.current = preferences?.show_toasts ?? true;
@@ -48,21 +60,41 @@ export function NotificationSocketProvider({ children }: { children: React.React
     const socket = io(wsOrigin(), { auth: { token } });
     setSocket(socket);
 
-    socket.on("notification:new", (payload: NotificationPushPayload) => {
-      void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
+    const refreshFeed = () => void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
+
+    socket.on(REALTIME_EVENT.NOTIFICATION, (payload: NotificationPushPayload) => {
+      if ("conversation_id" in payload.data && isViewingChat(payload)) {
+        // Already reading it, so it must not linger as unread in the bell.
+        markConversationRead(payload.data.conversation_id).catch(() => {}).finally(refreshFeed);
+        return;
+      }
+      refreshFeed();
       if (!showToastsRef.current) return;
       toast({
         title: payload.title,
         description: payload.message,
-        tone: payload.type === "order.overdue" ? "warning" : "default",
+        tone: TOAST_TONE[payload.type] ?? "default",
       });
     });
+    // Alerts sent while offline are only in the saved feed.
+    socket.io.on("reconnect", refreshFeed);
 
     return () => {
       socket.disconnect();
       setSocket(null);
     };
   }, [isAuthenticated, queryClient, toast]);
+
+  // Alerts are per store; rooms are per connection, so reconnects rejoin.
+  useEffect(() => {
+    if (!socket || !tenantId) return;
+    const subscribe = () => socket.emit(REALTIME_EVENT.SUBSCRIBE, { tenantId });
+    if (socket.connected) subscribe();
+    socket.on("connect", subscribe);
+    return () => {
+      socket.off("connect", subscribe);
+    };
+  }, [socket, tenantId]);
 
   return <SocketContext.Provider value={socket}>{children}</SocketContext.Provider>;
 }

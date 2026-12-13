@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/Popover";
 import { NotificationPanel } from "@/components/notifications/NotificationPanel";
 import { useNotificationFeed, useNotificationReadActions } from "@/hooks/useNotifications";
+import { notificationHref } from "@/lib/notifications";
 import type { AppNotification } from "@/types/notification";
 
 // Popover, not a menu: the panel holds tabs and a scrolling list.
@@ -19,11 +20,7 @@ export function NotificationBell() {
   function handleSelect(notification: AppNotification) {
     markRead(notification);
     setOpen(false);
-    navigate(
-      notification.type === "chat.new"
-        ? `/messages?c=${notification.data.conversation_id}`
-        : `/orders/${notification.data.order_id}`,
-    );
+    navigate(notificationHref(notification));
   }
 
   return (

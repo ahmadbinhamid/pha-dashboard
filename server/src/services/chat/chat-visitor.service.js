@@ -96,7 +96,7 @@ async function postVisitorMessage(tenantId, token, { body = "", topic = null }) 
   const { conversation } = await appendMessages(conv, [{ sender: MESSAGE_SENDER.VISITOR, body: shown }], { patch });
 
   if (conv.status === CONVERSATION_STATUS.BOT) await advanceBot(conversation, { text, topic }, settings);
-  else if (reopened) await chatAlerts.announceToStaff(conversation, { reopened: true });
+  else await chatAlerts.announceMessage(conversation, { reopened });
   return getVisitorThread(tenantId, token);
 }
 

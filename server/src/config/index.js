@@ -87,6 +87,15 @@ const config = {
     storefrontUrl: get("STOREFRONT_URL", "http://localhost:5174"),
   },
 
+  push: {
+    // VAPID pair: npx web-push generate-vapid-keys. Blank turns push off.
+    publicKey: get("PUSH_VAPID_PUBLIC_KEY", ""),
+    privateKey: get("PUSH_VAPID_PRIVATE_KEY", ""),
+    // Contact the push services may use; a mailto: or https: URL.
+    subject: get("PUSH_VAPID_SUBJECT") || `mailto:${get("SUPPORT_EMAIL", "support@vision-dock.test")}`,
+    sendConcurrency: getNum("PUSH_SEND_CONCURRENCY", 5),
+  },
+
   payment: {
     // payment.<domain> or <slug>.<domain>; unset falls back to CLIENT_URL.
     linkDomain: get("PAYMENT_LINK_DOMAIN", null),

@@ -8,6 +8,7 @@ const config = require("../../config");
 const { fixtureId } = require("../../testUtils/fixtureTenants");
 const Conversation = require("../../models/Conversation");
 const emailService = require("../email/email.service");
+const notificationService = require("../notification.service");
 const chatSettings = require("./chat-settings.service");
 const chatVisitor = require("./chat-visitor.service");
 const chatInbox = require("./chat-inbox.service");
@@ -106,4 +107,16 @@ test("only teammates who can see Messages can be assigned", async () => {
     chatInbox.updateConversation(SHOP_A, thread.conversation._id, { assigned_to: String(stranger) }, STAFF),
     (e) => e.status === 400,
   );
+});
+
+test("staff are alerted at handover and on every later message, not before", async (t) => {
+  const alerts = t.mock.method(notificationService, "notifyChat", async () => {});
+  const { token } = await handedOver(SHOP_A);
+  assert.deepEqual(alerts.mock.calls.map((c) => c.arguments[2].title), ["New chat"]);
+
+  await chatVisitor.postVisitorMessage(SHOP_A, token, { body: "Is it in stock?" });
+  const [tenantId, , alert] = alerts.mock.calls.at(-1).arguments;
+  assert.equal(String(tenantId), String(SHOP_A));
+  assert.equal(alert.title, "Message from Jo");
+  assert.equal(alert.message, "Is it in stock?");
 });

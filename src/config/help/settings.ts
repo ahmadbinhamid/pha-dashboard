@@ -458,10 +458,9 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
   {
     slug: "settings-notifications",
     title: "How to choose which notifications you get",
-    summary: "Pick the events that appear in your notification bell and turn pop-up alerts on or off.",
+    summary: "Pick the events you're told about, and turn pop-ups and push notifications on or off.",
     category: "settings",
-    permission: "settings.view",
-    keywords: ["notifications", "alerts", "bell", "pop-up", "new order", "overdue invoice"],
+    keywords: ["notifications", "alerts", "bell", "pop-up", "push", "phone", "new order", "order paid", "chat", "overdue invoice"],
     steps: [
       {
         title: "Open Notifications",
@@ -471,13 +470,17 @@ export const SETTINGS_ARTICLES: HelpArticle[] = [
       },
       {
         title: "Choose what notifies you",
-        body: "Under What notifies you, switch events on or off, such as Storefront orders, eBay orders, In-store orders and Overdue invoices.",
+        body: "Under What notifies you, switch events on or off, such as Storefront orders, Payments received, Overdue invoices and Website chats. You only see events your role can open.",
       },
       {
         title: "Choose how you're notified",
         body: "Under How you're notified, switch on Pop-up alerts to see a pop-up when a new notification arrives. The bell always updates either way.",
         image: "/help/settings/notifications-popup.webp",
         imageAlt: "Pop-up alerts switch highlighted",
+      },
+      {
+        title: "Get alerts when the dashboard is closed",
+        body: "Switch on Push notifications on this device and allow notifications when your browser asks. Do this on each phone or computer. On iPhone or iPad, add the dashboard to your home screen and open it from there first.",
       },
     ],
     related: ["settings-profile"],
