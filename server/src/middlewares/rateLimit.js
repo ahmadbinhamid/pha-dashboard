@@ -38,10 +38,10 @@ const loginNetworkLimiter = authLimiter({
   max: 50,
   message: "Too many login attempts from this network. Please try again in 15 minutes.",
 });
-// 5 wrong codes per account: a 6-digit OTP is otherwise guessable.
-const otpVerifyLimiter = authLimiter({ max: 5, keyGenerator: ipEmailKey });
+// Per IP; the per-account guess limit lives in login-code.service.
+const otpVerifyLimiter = authLimiter({ max: 20 });
 // Every request counts: each one sends an email, success or not.
-const otpResendLimiter = authLimiter({ max: 5, keyGenerator: ipEmailKey, failuresOnly: false });
+const otpResendLimiter = authLimiter({ max: 10, failuresOnly: false });
 // NOTE: counts every request, forgot-password answers 200 for unknown emails.
 const forgotPasswordLimiter = authLimiter({ max: 5, keyGenerator: ipEmailKey, failuresOnly: false });
 // Token guessing, the body carries no email, so per IP.
@@ -49,6 +49,7 @@ const passwordResetLimiter = authLimiter({ max: 10 });
 // Account creation and invite activation keep login's old per-IP limits.
 const signupLimiter = authLimiter({ max: 5 });
 const inviteActivateLimiter = authLimiter({ max: 5 });
+const inviteLookupLimiter = authLimiter({ max: 20 });
 
 // Console: stricter than tenant login; a superadmin account is the crown jewel.
 const platformLoginLimiter = authLimiter({ max: 5, keyGenerator: ipEmailKey });
@@ -57,6 +58,11 @@ const platformOtpLimiter = authLimiter({ max: 5 });
 // Password re-entry on destructive actions, per signed-in superadmin.
 const platformConfirmLimiter = authLimiter({
   max: 5,
+  keyGenerator: (req) => req.user?._id?.toString() || ipKey(req),
+});
+// Password re-entry inside a signed-in dashboard session.
+const confirmSelfLimiter = authLimiter({
+  max: 10,
   keyGenerator: (req) => req.user?._id?.toString() || ipKey(req),
 });
 // 1 min / 300: a busy console session, never a scraper.
@@ -142,7 +148,37 @@ const checkoutCaptureLimiter = rateLimit({
   handler: tooManyRequests("Too many requests. Please try again shortly."),
 });
 
+// 15 min / 20 signups per IP: each can email a code and add a contact.
+const newsletterLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: tooManyRequests("Too many signups. Please try again in 15 minutes."),
+});
+
+// 15 min / 120: every quote calls the store's paid carrier account.
+const shippingQuoteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: tooManyRequests("Too many shipping quotes. Please try again shortly."),
+});
+
+// 15 min / 100 per IP: links from emails, so guessing tokens gets nowhere.
+const emailLinkLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: tooManyRequests("Too many requests. Please try again shortly."),
+});
+
 module.exports = {
+  newsletterLimiter,
+  shippingQuoteLimiter,
+  emailLinkLimiter,
   checkoutCaptureLimiter,
   loginAccountLimiter,
   loginNetworkLimiter,
@@ -152,6 +188,7 @@ module.exports = {
   passwordResetLimiter,
   signupLimiter,
   inviteActivateLimiter,
+  inviteLookupLimiter,
   paymentLimiter,
   publicFormLimiter,
   inquiryLimiter,
@@ -159,6 +196,7 @@ module.exports = {
   chatMessageLimiter,
   guestOrderLimiter,
   discountQuoteLimiter,
+  confirmSelfLimiter,
   platformLoginLimiter,
   platformOtpLimiter,
   platformConfirmLimiter,

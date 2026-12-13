@@ -12,9 +12,9 @@ const ctrl = require("../controllers/listing.controller");
 
 router.post("/", auth(), requirePermission("listings.create"), validateListingCreate, asyncHandler(ctrl.createListing));
 router.get("/", auth(), requirePermission("listings.view"), pagination(), validate(v.listListings), asyncHandler(ctrl.getListings));
-router.get("/:id", auth(), requirePermission("listings.view"), asyncHandler(ctrl.getListing));
+router.get("/:id", auth(), requirePermission("listings.view"), validate(v.byIdParam), asyncHandler(ctrl.getListing));
 router.put("/:id", auth(), requirePermission("listings.update"), validateListingUpdate, asyncHandler(ctrl.updateListing));
-router.delete("/:id", auth(), requirePermission("listings.delete"), asyncHandler(ctrl.deleteListing));
-router.post("/:id/push", auth(), requirePermission("listings.update"), asyncHandler(ctrl.pushListing));
+router.delete("/:id", auth(), requirePermission("listings.delete"), validate(v.byIdParam), asyncHandler(ctrl.deleteListing));
+router.post("/:id/push", auth(), requirePermission("listings.update"), validate(v.byIdParam), asyncHandler(ctrl.pushListing));
 
 module.exports = router;

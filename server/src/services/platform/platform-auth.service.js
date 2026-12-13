@@ -1,30 +1,18 @@
 // services/platform/platform-auth.service.js
 // Console sign-in: password, then an emailed code, always; no 2FA opt-out.
 
-const crypto = require("crypto");
 const config = require("../../config");
 const userService = require("../user.service");
-// Not destructured, so tests can mock.method() sendOTP at call time.
-const emailService = require("../email/email.service");
+const loginCode = require("../login-code.service");
 const { recordAudit } = require("./platform-audit.service");
-const { signJwt, verifyJwt } = require("../../utils/auth/jwt");
-const { comparePassword, hashPassword } = require("../../utils/auth/crypto");
-const { generateOTP, generateOTPExpiry, isOTPExpired, hashOTP } = require("../../utils/auth/otp");
+const { signJwt } = require("../../utils/auth/jwt");
+const { comparePassword, burnCompare } = require("../../utils/auth/crypto");
 const { httpError } = require("../../utils/http/httpError");
 const { fullName, toPublicUser } = require("../../utils/user");
-const { USER_ROLE, USER_STATUS } = require("../../constants/user.constants");
+const { USER_ROLE, USER_STATUS, LOGIN_PURPOSE } = require("../../constants/user.constants");
 const { PLATFORM_AUDIENCE, PLATFORM_AUDIT_ACTION } = require("../../constants/platform.constants");
 
-const OTP_PURPOSE = "platform_otp";
-const PENDING_TTL = "10m";
 const INVALID_LOGIN = "Invalid email or password";
-
-// Compared against when no account matches, so timing can't reveal one.
-let dummyHash = null;
-async function burnCompare(password) {
-  dummyHash ??= await hashPassword(crypto.randomBytes(16).toString("hex"));
-  await comparePassword(password, dummyHash);
-}
 
 async function matchSuperadmin(email, password) {
   const candidates = (await userService.findAllUsersByEmailWithPassword(email)).filter(
@@ -40,30 +28,15 @@ async function matchSuperadmin(email, password) {
   return null;
 }
 
-async function sendCode(user) {
-  const otp = generateOTP();
-  user.otp = hashOTP(otp);
-  user.otp_expiry = generateOTPExpiry();
-  await userService.saveUser(user);
-  await emailService.sendOTP({ to: user.email, name: fullName(user), otp });
+const isUsable = (user) =>
+  Boolean(user) && user.role === USER_ROLE.SUPERADMIN && !user.locked_at && user.status === USER_STATUS.ACTIVE;
+
+/** The superadmin a pending token names; refused if changed since. */
+async function pendingSuperadmin(pendingToken) {
+  const user = await userService.findUserForAuth(loginCode.readPendingToken(pendingToken, LOGIN_PURPOSE.PLATFORM));
+  if (!isUsable(user)) throw httpError(INVALID_LOGIN, 401);
+  return user;
 }
-
-// `uid`, not `sub`: this token must never pass as a session anywhere.
-const pendingTokenFor = (user) => signJwt({ purpose: OTP_PURPOSE, uid: String(user._id) }, { expiresIn: PENDING_TTL });
-
-function readPendingToken(token) {
-  try {
-    const decoded = verifyJwt(token);
-    if (decoded.purpose === OTP_PURPOSE && decoded.uid) return decoded.uid;
-  } catch {
-    // Expired or forged: same answer either way.
-  }
-  throw httpError("Your sign-in expired. Please start again.", 401);
-}
-
-const sameHash = (a, b) =>
-  typeof a === "string" && typeof b === "string" && a.length === b.length &&
-  crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 /** Step 1: checks the password and emails a one-time code. */
 async function startLogin({ email, password }, actor) {
@@ -75,27 +48,20 @@ async function startLogin({ email, password }, actor) {
   if (user.locked_at) throw httpError("This account has been locked.", 401);
   if (user.status !== USER_STATUS.ACTIVE) throw httpError(INVALID_LOGIN, 401);
 
-  await sendCode(user);
-  return { email: user.email, pending_token: pendingTokenFor(user) };
+  await loginCode.sendLoginCode(user);
+  return { email: user.email, pending_token: loginCode.pendingTokenFor(user, LOGIN_PURPOSE.PLATFORM) };
 }
 
 async function resendCode(pendingToken) {
-  const user = await userService.findUserForAuth(readPendingToken(pendingToken));
-  if (!user || user.locked_at || user.role !== USER_ROLE.SUPERADMIN) throw httpError(INVALID_LOGIN, 401);
-  await sendCode(user);
+  const user = await pendingSuperadmin(pendingToken);
+  await loginCode.sendLoginCode(user);
   return { email: user.email };
 }
 
 /** Step 2: a matching, unexpired code yields a short console session. */
 async function verifyLogin({ pending_token, otp }, actor) {
-  const user = await userService.findUserByIdWithOtp(readPendingToken(pending_token));
-  if (!user || user.role !== USER_ROLE.SUPERADMIN || user.locked_at) throw httpError(INVALID_LOGIN, 401);
-  if (!user.otp || isOTPExpired(user.otp_expiry)) throw httpError("That code has expired. Request a new one.", 401);
-  if (!sameHash(hashOTP(otp), user.otp)) throw httpError("That code isn't right", 401);
-
-  user.otp = null;
-  user.otp_expiry = null;
-  await userService.saveUser(user);
+  const user = await pendingSuperadmin(pending_token);
+  await loginCode.consumeLoginCode(user._id, otp);
   await userService.touchLastLogin(user._id);
 
   const token = signJwt(

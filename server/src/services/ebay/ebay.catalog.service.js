@@ -2,6 +2,7 @@
 // eBay Taxonomy (app token) and Sell Metadata (seller token) lookups.
 
 const { getAccessToken, getCatalogToken, ebayHeaders, apiBaseUrlFor } = require("./ebay.api.service");
+const { exposedError } = require("../../utils/http/httpError");
 const { logger } = require("../../loaders/logging");
 
 const TAXONOMY_BASE = `${apiBaseUrlFor(false)}/commerce/taxonomy/v1`;
@@ -27,7 +28,7 @@ async function getCategoryTreeId(token, marketplaceId) {
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`getDefaultCategoryTreeId failed: ${res.status} ${text}`);
+    throw exposedError(`getDefaultCategoryTreeId failed: ${res.status} ${text}`);
   }
 
   const data = await res.json();
@@ -44,7 +45,7 @@ async function getCategorySuggestions(q, settings) {
 
   const marketplaceId = settings?.marketplace_id || "EBAY_AU";
   const token = await getCatalogToken();
-  if (!token) throw new Error("Could not obtain eBay catalog token");
+  if (!token) throw exposedError("Could not obtain eBay catalog token");
 
   const treeId = await getCategoryTreeId(token, marketplaceId);
   const url = `${TAXONOMY_BASE}/category_tree/${treeId}/get_category_suggestions?q=${encodeURIComponent(q)}`;
@@ -53,7 +54,7 @@ async function getCategorySuggestions(q, settings) {
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`getCategorySuggestions failed: ${res.status} ${text}`);
+    throw exposedError(`getCategorySuggestions failed: ${res.status} ${text}`);
   }
 
   const data = await res.json();
@@ -109,17 +110,17 @@ async function getConditionPolicies(categoryId, settings) {
   }
 
   const token = await getAccessToken(settings);
-  if (!token) throw new Error("Could not obtain eBay access token");
+  if (!token) throw exposedError("Could not obtain eBay access token");
 
   const marketplaceId = settings.marketplace_id;
   const filter = `categoryIds:{${categoryId}}`;
-  const url = `${metadataBaseFor(settings.sandbox)}/marketplace/${marketplaceId}/get_item_condition_policies?filter=${encodeURIComponent(filter)}`;
+  const url = `${metadataBaseFor(settings.sandbox)}/marketplace/${encodeURIComponent(marketplaceId)}/get_item_condition_policies?filter=${encodeURIComponent(filter)}`;
 
   const res = await fetch(url, { headers: ebayHeaders(token, marketplaceId) });
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`getItemConditionPolicies failed: ${res.status} ${text}`);
+    throw exposedError(`getItemConditionPolicies failed: ${res.status} ${text}`);
   }
 
   const data = await res.json();

@@ -437,53 +437,6 @@ paths:
                             example: 123.45
 
   # --- Auth ---
-  /auth/register:
-    post:
-      operationId: auth_register
-      summary: Register a new user (superadmin only)
-      tags: [auth]
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [first_name, last_name, email, password]
-              properties:
-                first_name:
-                  type: string
-                  example: Ahmad
-                last_name:
-                  type: string
-                  example: Hamid
-                email:
-                  type: string
-                  format: email
-                  example: ahmad@example.com
-                password:
-                  type: string
-                  minLength: 6
-                  example: secret123
-                role:
-                  type: string
-                  enum: [user, admin]
-                  default: user
-      responses:
-        "201":
-          description: User registered
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SuccessResponse'
-        "400":
-          $ref: '#/components/responses/ValidationError'
-        "401":
-          $ref: '#/components/responses/Unauthorized'
-        "403":
-          $ref: '#/components/responses/Forbidden'
-
   /auth/login:
     post:
       operationId: auth_login
@@ -506,7 +459,7 @@ paths:
                   example: secret123
       responses:
         "200":
-          description: OTP sent to email — verify with /auth/verify-otp
+          description: Token, or a pending_token to verify with /auth/verify-otp
           content:
             application/json:
               schema:
@@ -527,11 +480,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: [email, otp]
+              required: [pending_token, otp]
               properties:
-                email:
+                pending_token:
                   type: string
-                  format: email
+                  description: Returned by /auth/login
                 otp:
                   type: string
                   minLength: 6
@@ -569,11 +522,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: [email]
+              required: [pending_token]
               properties:
-                email:
+                pending_token:
                   type: string
-                  format: email
+                  description: Returned by /auth/login
       responses:
         "200":
           description: OTP resent
@@ -629,7 +582,7 @@ paths:
                   maxLength: 64
                 new_password:
                   type: string
-                  minLength: 6
+                  minLength: 8
       responses:
         "200":
           description: Password reset
@@ -698,7 +651,7 @@ paths:
                   minLength: 6
                 new_password:
                   type: string
-                  minLength: 6
+                  minLength: 8
       responses:
         "200":
           description: Password changed
@@ -713,41 +666,6 @@ paths:
 
   # --- User ---
   /user:
-    get:
-      operationId: user_list
-      summary: List all users
-      tags: [user]
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: page
-          in: query
-          schema:
-            type: integer
-            minimum: 1
-            default: 1
-        - name: limit
-          in: query
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 100
-            default: 20
-        - name: status
-          in: query
-          schema:
-            type: string
-            enum: ["0", "1"]
-      responses:
-        "200":
-          description: Paginated list of users
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PaginatedResponse'
-        "401":
-          $ref: '#/components/responses/Unauthorized'
-
     put:
       operationId: user_update_profile
       summary: Update own profile
@@ -801,31 +719,6 @@ paths:
                         $ref: '#/components/schemas/User'
         "401":
           $ref: '#/components/responses/Unauthorized'
-
-  /user/{id}:
-    delete:
-      operationId: user_delete
-      summary: Soft-delete a user
-      tags: [user]
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            $ref: '#/components/schemas/MongoId'
-      responses:
-        "200":
-          description: User deleted
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SuccessResponse'
-        "401":
-          $ref: '#/components/responses/Unauthorized'
-        "404":
-          $ref: '#/components/responses/NotFound'
 
   # --- Attachment ---
   /attachment:

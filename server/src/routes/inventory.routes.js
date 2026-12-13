@@ -51,7 +51,7 @@ router.post(
 );
 
 // History
-router.get("/:inventoryId/history", requirePermission("inventory.view"), asyncHandler(ctrl.getHistory));
+router.get("/:inventoryId/history", requirePermission("inventory.view"), validate(v.inventoryIdParam), asyncHandler(ctrl.getHistory));
 
 // eBay quantity drift found by the poller; never auto-applied.
 router.get("/reconciliations", requirePermission("inventory.view"), asyncHandler(reconciliationCtrl.getReconciliations));

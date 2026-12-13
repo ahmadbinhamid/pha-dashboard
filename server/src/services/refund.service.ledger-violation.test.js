@@ -11,6 +11,7 @@ const Order = require("../models/Order");
 const Payment = require("../models/Payment");
 const Refund = require("../models/Refund");
 const Location = require("../models/Location");
+const Product = require("../models/Product");
 const Inventory = require("../models/Inventory");
 const MarketplaceListing = require("../models/MarketplaceListing");
 const ebayQueue = require("../queues/channel.queue").getQueue("ebay");
@@ -34,12 +35,14 @@ test("ledger violation: effects already applied, then auto-voided — restock re
   await mongoose.connect(config.mongoUri);
 
   const productId = fixtureId();
-  const sku = `ph-${productId.toHexString()}`; // fallback SKU, no Product doc needed
+  const sku = `ph-${productId.toHexString()}`;
   const suffix = crypto.randomUUID();
+  await Product.create({ _id: productId, tenant_id: TEST_TENANT_ID, title: `Ledger part ${suffix}`, slug: `ledger-part-${suffix}` });
 
   const location = await Location.create({ tenant_id: TEST_TENANT_ID, name: `Test Location ${suffix}` });
   const STARTING_STOCK = 10;
   const inventory = await Inventory.create({
+    tenant_id: TEST_TENANT_ID,
     product: productId,
     variant: null,
     location: location._id,
@@ -200,6 +203,7 @@ test("ledger violation: effects already applied, then auto-voided — restock re
     await Payment.deleteMany({ order: order._id });
     await Order.deleteOne({ _id: order._id });
     await Inventory.deleteOne({ _id: inventory._id });
+    await Product.deleteOne({ _id: productId });
     await MarketplaceListing.deleteOne({ _id: listing._id });
     await Location.deleteOne({ _id: location._id });
     // Uses the real "ebay" Bull queue, so close it or the process never exits.

@@ -13,7 +13,7 @@ const { buildWordSearchOr } = require("../utils/regex");
 
 // ── List / aggregation ──
 
-// Scoped via the joined product until tenant_id is backfilled everywhere.
+// The joined product decides ownership; old stock rows may lack tenant_id.
 async function listInventory(tenantId, { page = 1, limit = 20, search, location, product, variant } = {}) {
   if (!tenantId) throw new Error("[inventory.service] listInventory: tenantId is required");
   const skip = (page - 1) * limit;
@@ -29,6 +29,7 @@ async function listInventory(tenantId, { page = 1, limit = 20, search, location,
   }
 
   const pipeline = [
+    tenantStockMatch(tenantId),
     ...preFilters,
     {
       $lookup: {
@@ -181,14 +182,15 @@ async function findRecord(id, tenantId) {
   return record;
 }
 
-// Product and location must both belong to the tenant before linking.
+// Product, location and variant must all belong to the tenant before linking.
 async function ensureRecord({ product, location, variant }, tenantId) {
   const Location = require("../models/Location");
-  const [ownsProduct, ownsLocation] = await Promise.all([
+  const [ownsProduct, ownsLocation, ownsVariant] = await Promise.all([
     Product.exists({ _id: product, tenant_id: tenantId }),
     Location.exists({ _id: location, tenant_id: tenantId }),
+    !variant || ProductVariant.exists({ _id: variant, product, tenant_id: tenantId }),
   ]);
-  if (!ownsProduct || !ownsLocation) return null;
+  if (!ownsProduct || !ownsLocation || !ownsVariant) return null;
 
   return Inventory.findOneAndUpdate(
     { product, location, variant: variant || null },
@@ -353,9 +355,13 @@ async function getTotalStockForProduct(productId) {
   return records.reduce((sum, r) => sum + (r.stock_count || 0), 0);
 }
 
+// Rows from before tenant_id existed hold null; the product join rules on them.
+const tenantStockMatch = (tenantId) => ({ $match: { tenant_id: { $in: [tenantId, null] } } });
+
 // Stock summed across locations per product/variant, for live products only.
 function stockPerItemStages(tenantId) {
   return [
+    tenantStockMatch(tenantId),
     {
       // Tenant filter and projection inside the join, so no full product docs.
       $lookup: {
@@ -441,14 +447,22 @@ async function getLowStockItems(tenantId, lowStockThreshold) {
 
 const FALLBACK_SKU_RE = /^ph-([0-9a-f]{24})(?:-([0-9a-f]{24}))?$/;
 
-// SKUs are unique per tenant only; ph-<id> callers check tenant themselves.
+// SKUs are free text, so the ids inside a ph-<id> one need an owner check.
+async function ownedFallbackIds(sku, tenantId) {
+  const [, productId, variantId = null] = sku.match(FALLBACK_SKU_RE) ?? [];
+  if (!productId) return null;
+  const owned = variantId
+    ? await ProductVariant.exists({ _id: variantId, product: productId, tenant_id: tenantId })
+    : await Product.exists({ _id: productId, tenant_id: tenantId });
+  return owned ? { productId, variantId } : null;
+}
+
+// SKUs are unique per tenant only.
 async function resolveSkuToIds(sku, tenantId) {
   if (!tenantId) throw new Error("[inventory.service] resolveSkuToIds: tenantId is required");
 
-  const match = sku.match(FALLBACK_SKU_RE);
-  if (match) {
-    return { productId: match[1], variantId: match[2] || null };
-  }
+  const fallback = await ownedFallbackIds(sku, tenantId);
+  if (fallback) return fallback;
 
   const variant = await ProductVariant.findOne({ sku, tenant_id: tenantId }).lean();
   if (variant) {
@@ -587,7 +601,29 @@ async function adjustStockBySku(sku, delta, tenantId) {
   };
 }
 
+/** Stamps tenant_id on old stock rows from their product; counts only. */
+async function backfillTenantIds({ confirm = false } = {}) {
+  const counts = {};
+  for (const Model of [Inventory, InventoryHistory]) {
+    const pipeline = [
+      { $match: { tenant_id: null } },
+      { $lookup: { from: "products", localField: "product", foreignField: "_id", as: "p", pipeline: [{ $project: { tenant_id: 1 } }] } },
+      { $unwind: "$p" },
+      { $project: { tenant_id: "$p.tenant_id" } },
+    ];
+    const [found] = await Model.aggregate([...pipeline, { $count: "n" }]);
+    counts[Model.modelName] = found?.n ?? 0;
+    if (confirm && found) {
+      const into = { into: Model.collection.name, on: "_id", whenMatched: "merge", whenNotMatched: "discard" };
+      await Model.aggregate([...pipeline, { $merge: into }]);
+    }
+  }
+  return counts;
+}
+
 module.exports = {
+  backfillTenantIds,
+  tenantStockMatch,
   listInventory,
   fanOutMarketplaceInventory,
   getTotalStockForProducts,

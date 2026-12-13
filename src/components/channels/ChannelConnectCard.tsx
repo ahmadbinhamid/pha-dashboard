@@ -8,8 +8,9 @@ import { ChannelAttentionNotice } from "@/components/channels/ChannelAttentionNo
 import { ChannelDisconnectButton } from "@/components/channels/ChannelDisconnectButton";
 import { CHANNEL_CONNECT_PLUGINS } from "@/components/channels/channelConnectRegistry";
 import { getChannels } from "@/lib/api/channels";
+import { useFinishChannelConnect } from "@/hooks/useFinishChannelConnect";
 import { formatRelativeTime } from "@/utils/formatRelativeTime";
-import { CHANNEL_STATUS_DISPLAY } from "@/config/channelConnect";
+import { CHANNEL_CONNECT_ERROR_TEXT, CHANNEL_CONNECT_FINISH, CHANNEL_STATUS_DISPLAY } from "@/config/channelConnect";
 import { comingSoonText, isChannelComingSoon } from "@/lib/marketplace/channelRelease";
 import { PLATFORM_LABEL } from "@/config/marketplacePlatforms";
 import type { ChannelConnectOptions, ChannelConnectPlugin, ChannelStatusDisplay } from "@/types/channelConnect";
@@ -36,11 +37,13 @@ export function ChannelConnectCard({ platform }: ChannelConnectCardProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [connectOptions, setConnectOptions] = useState<ChannelConnectOptions>({});
   const [completedText, setCompletedText] = useState<string | null>(null);
+  const [landed, setLanded] = useState<{ result: string; reason: string | null } | null>(null);
   const plugin = CHANNEL_CONNECT_PLUGINS[platform] ?? NO_PLUGIN;
 
   const callbackParam = plugin.callbackParam ?? `${platform}_connect`;
   const callbackResult = searchParams.get(callbackParam);
   const callbackReason = searchParams.get("reason");
+  const finishing = useFinishChannelConnect(platform, callbackParam, callbackResult);
   const inInlineStep = !!plugin.InlineStep && !!plugin.inlineStepValue && callbackResult === plugin.inlineStepValue;
 
   const clearCallback = useCallback(() => {
@@ -50,9 +53,10 @@ export function ChannelConnectCard({ platform }: ChannelConnectCardProps) {
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams, callbackParam]);
 
-  // One-time callback params clear so a refresh doesn't re-show a stale banner.
+  // Params clear so a refresh shows no stale banner; `landed` keeps it up.
   useEffect(() => {
-    if (!callbackResult || callbackResult === plugin.inlineStepValue) return;
+    if (!callbackResult || callbackResult === plugin.inlineStepValue || callbackResult === CHANNEL_CONNECT_FINISH) return;
+    setLanded({ result: callbackResult, reason: callbackReason });
     for (const queryKey of [["channels"], ...(plugin.invalidateQueryKeys ?? [])]) {
       void queryClient.invalidateQueries({ queryKey: [...queryKey] });
     }
@@ -87,8 +91,9 @@ export function ChannelConnectCard({ platform }: ChannelConnectCardProps) {
   const { ConnectOptions, ConnectedText, InlineStep, Section } = plugin;
   const connectNoun = plugin.connectNoun ?? name;
   const callbackErrorText =
-    plugin.callbackErrorText?.(callbackReason) ??
-    `Failed to connect ${name}${callbackReason ? ` (${callbackReason})` : ""}. Please try again.`;
+    CHANNEL_CONNECT_ERROR_TEXT[landed?.reason ?? ""] ??
+    plugin.callbackErrorText?.(landed?.reason ?? null) ??
+    `Failed to connect ${name}${landed?.reason ? ` (${landed.reason})` : ""}. Please try again.`;
 
   return (
     <div className="space-y-6">
@@ -98,14 +103,14 @@ export function ChannelConnectCard({ platform }: ChannelConnectCardProps) {
           description={plugin.description ?? channel?.description}
         />
         <CardContent>
-          {isLoading ? (
+          {isLoading || finishing ? (
             <SkeletonText lines={2} />
           ) : (
             <div className="flex flex-col gap-4">
-              {callbackResult === "success" && plugin.callbackSuccessText && (
+              {landed?.result === "success" && plugin.callbackSuccessText && (
                 <InlineNotice variant="ok">{plugin.callbackSuccessText}</InlineNotice>
               )}
-              {callbackResult === "error" && (
+              {landed?.result === "error" && (
                 <InlineNotice variant="danger">{callbackErrorText}</InlineNotice>
               )}
               {completedText && (

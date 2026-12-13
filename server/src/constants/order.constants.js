@@ -72,7 +72,21 @@ const ORDER_EDIT_CONFLICT = Object.freeze({
   VERSION_CONFLICT: "version_conflict",
 });
 
+// Never sent to the shopper: staff notes, audit trails and internal state.
+const ORDER_STAFF_FIELDS = Object.freeze([
+  "guest_access_token",
+  "internal_notes",
+  "has_stock_issue",
+  "stock_issue_note",
+  "refund_lock_at",
+  "refund_lock_token",
+  "external_buyer_username",
+  "overdue_notified_at",
+  "item_ids_migrated_at",
+]);
+
 module.exports = {
+  ORDER_STAFF_FIELDS,
   ORDER_EDIT_CONFLICT,
   ORDER_STATUS,
   CUSTOM_ORDER_ITEM_NAME_MAX,

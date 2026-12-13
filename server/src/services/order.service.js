@@ -1,6 +1,7 @@
 // services/order.service.js
 
 const crypto = require("crypto");
+const { omit } = require("lodash");
 const Order = require("../models/Order");
 const Product = require("../models/Product");
 const ProductVariant = require("../models/ProductVariant");
@@ -29,6 +30,7 @@ const {
   ORDER_DELIVERY_METHOD,
   ORDER_FULFILLMENT_STATUS,
   ORDER_PAYMENT_STATUS,
+  ORDER_STAFF_FIELDS,
 } = require("../constants/order.constants");
 const { PAYMENT_PROVIDER, PAYMENT_STATUS, ORDER_PAYMENT_CHOICE } = require("../constants/payment.constants");
 const { ADJUSTMENT_TYPE } = require("../constants/inventory.constants");
@@ -827,8 +829,7 @@ async function getOrderForGuest(orderId, token, tenantId) {
 /** Guest payment page view: no token, plus the amount the intent will bill. */
 async function getGuestOrderView(orderId, token, tenantId) {
   const order = await getOrderForGuest(orderId, token, tenantId);
-  const view = order.toObject();
-  delete view.guest_access_token;
+  const view = omit(order.toObject(), ORDER_STAFF_FIELDS);
   // order.payment is only the latest attempt, which an edit may have cancelled.
   return { ...view, amount_due: await getAmountDueForOrder(order) };
 }
@@ -912,7 +913,7 @@ async function getOrderDetailForAdmin(orderId, tenantId) {
 
   const [payments, refunds] = await Promise.all([
     getPaymentsForOrder(order._id),
-    Refund.find({ order: order._id }).sort({ created_at: -1 }),
+    Refund.find({ order: order._id, tenant_id: tenantId }).sort({ created_at: -1 }),
   ]);
 
   const { payment, ...orderFields } = await withItemAttributes(order.toObject());

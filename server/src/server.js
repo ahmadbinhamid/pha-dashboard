@@ -7,6 +7,7 @@ const config = require("./config");
 const { connectMongo } = require("./loaders/mongoose");
 const { logger } = require("./loaders/logging");
 const webSocketService = require("./services/websocket.service");
+const { identifySocket } = require("./services/socket-auth.service");
 const { registerChatSockets } = require("./services/chat/chat-socket");
 const { registerStaffSockets } = require("./services/realtime.service");
 const { closePushQueue } = require("./queues/push.queue");
@@ -30,7 +31,7 @@ void (async () => {
 
     const server = http.createServer(app);
 
-    webSocketService.initialize(server);
+    webSocketService.initialize(server, { identify: identifySocket });
     registerChatSockets();
     registerStaffSockets();
 

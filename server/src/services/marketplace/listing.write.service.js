@@ -6,6 +6,7 @@ const Product = require("../../models/Product");
 const ProductVariant = require("../../models/ProductVariant");
 const { enqueueChannelJob } = require("../../queues/channel.queue");
 const { logger } = require("../../loaders/logging");
+const { ownedRefs } = require("../tenant-refs.service");
 const { httpError } = require("../../utils/http/httpError");
 const { MARKETPLACE_PLATFORM } = require("../../constants/marketplace.constants");
 
@@ -36,6 +37,12 @@ async function assertOwnership(product, variant, tenantId) {
   ]);
   if (!ownsProduct) throw httpError("Product not found", 404);
   if (!ownsVariant) throw httpError("Variant not found", 404);
+}
+
+/** Drops photos that belong to another tenant before they are linked. */
+async function withOwnPhotos(payload, tenantId) {
+  if (!payload.photo_overrides?.length) return payload;
+  return { ...payload, photo_overrides: await ownedRefs("Attachment", payload.photo_overrides, tenantId) };
 }
 
 const findExisting = (platform, product, variant, tenantId) =>
@@ -81,7 +88,7 @@ async function createOrReturnExisting(platform, writer, payload, tenantId) {
 async function createListing(platform, payload, tenantId) {
   const writer = LISTING_WRITERS[platform];
   await assertOwnership(payload.product, payload.variant ?? null, tenantId);
-  const listing = await createOrReturnExisting(platform, writer, payload, tenantId);
+  const listing = await createOrReturnExisting(platform, writer, await withOwnPhotos(payload, tenantId), tenantId);
   // NOTE: an idempotent repeat re-queues too, exactly as the Google route did.
   if (writer.PUSH_ON_CREATE) await enqueueFirstSync(platform, listing);
   return { listing, pushesOnCreate: writer.PUSH_ON_CREATE };
@@ -90,7 +97,7 @@ async function createListing(platform, payload, tenantId) {
 /** Updates a listing of this platform; null when there is none. */
 async function updateListing(platform, id, payload, tenantId) {
   const writer = LISTING_WRITERS[platform];
-  const update = await writer.buildUpdate(payload, tenantId);
+  const update = await writer.buildUpdate(await withOwnPhotos(payload, tenantId), tenantId);
   return MarketplaceListing.findOneAndUpdate({ _id: id, tenant_id: tenantId, platform }, { $set: update }, { new: true, strict: false })
     .populate("product", writer.UPDATE_PRODUCT_FIELDS)
     .populate("variant", VARIANT_POPULATE)

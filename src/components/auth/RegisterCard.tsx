@@ -8,6 +8,7 @@ import { registerTenant } from "@/lib/api/auth";
 import { useAuth } from "@/context/auth";
 
 import { ArrowRight } from "lucide-react";
+import { PASSWORD_MIN_LENGTH } from "@/config/access";
 import { AppLogoMark } from "@/components/branding/AppLogoMark";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -122,7 +123,7 @@ export function RegisterCard() {
               <Input
                 id="password"
                 type="password"
-                placeholder="At least 6 characters"
+                placeholder={`At least ${PASSWORD_MIN_LENGTH} characters`}
                 autoComplete="new-password"
                 disabled={isLoading}
                 {...register("password")}

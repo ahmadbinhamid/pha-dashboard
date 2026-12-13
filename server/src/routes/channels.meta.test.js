@@ -19,7 +19,6 @@ const { addMember } = require("../services/membership.service");
 const { SYSTEM_ROLE } = require("../constants/access.constants");
 const ChannelConnection = require("../models/ChannelConnection");
 const channelService = require("../services/marketplace/channel.service");
-const metaOauth = require("../services/meta/meta.oauth.service");
 
 let server;
 let baseUrl;
@@ -103,14 +102,50 @@ const debugToken = (targetIds) => () =>
   jsonResponse(200, { data: { type: "SYSTEM_USER", granular_scopes: [{ scope: "catalog_management", target_ids: targetIds }] } });
 const catalogNode = (url) => jsonResponse(200, { id: new URL(url).pathname.split("/").pop(), name: `Catalog ${new URL(url).pathname.split("/").pop()}` });
 
-async function callback(tenantId) {
-  const state = new URL(metaOauth.buildConsentUrl({ tenantId })).searchParams.get("state");
+// The redirect leg: returns the code and state handed to the dashboard.
+async function relay(token) {
+  const { body } = await get("/meta/oauth/connect-url", token);
+  const state = new URL(body.data.url).searchParams.get("state");
   const res = await fetch(`${baseUrl}/meta/oauth/callback?code=abc&state=${encodeURIComponent(state)}`, { redirect: "manual" });
-  return new URL(res.headers.get("location")).searchParams.get("meta_connect");
+  const landed = new URL(res.headers.get("location"));
+  assert.equal(landed.pathname, "/settings/integrations/meta");
+  assert.equal(landed.searchParams.get("meta_connect"), "finish");
+  return Object.fromEntries(new URLSearchParams(landed.hash.slice(1)));
 }
 
+async function finish(token, payload) {
+  const res = await fetch(`${baseUrl}/meta/oauth/finish`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return { status: res.status, body: await res.json() };
+}
+
+const connect = async (token) => (await finish(token, await relay(token))).body.data.result;
+
+test("a consent link sent to another store's owner can't link their account", async () => {
+  const attacker = await makeTenantUser({ verifiedDomain: true });
+  const victim = await makeTenantUser({ verifiedDomain: true });
+  const payload = await relay(attacker.token);
+  assert.equal(
+    await ChannelConnection.countDocuments({ tenant_id: attacker.tenantId }), 0, "the public redirect stores nothing",
+  );
+  const { status, body } = await finish(victim.token, payload);
+  assert.equal(status, 403);
+  assert.equal(body.reason, "wrong_session");
+  assert.equal(await ChannelConnection.countDocuments({ tenant_id: { $in: [attacker.tenantId, victim.tenantId] } }), 0);
+});
+
+test("callback: a forged state never reaches the finish step", async () => {
+  const res = await fetch(`${baseUrl}/meta/oauth/callback?code=abc&state=forged`, { redirect: "manual" });
+  const landed = new URL(res.headers.get("location"));
+  assert.equal(landed.searchParams.get("meta_connect"), "error");
+  assert.equal(landed.hash, "");
+});
+
 test("callback: one granted catalog connects straight away and starts the first sync", async () => {
-  const { tenantId } = await makeTenantUser({ verifiedDomain: true });
+  const { token, tenantId } = await makeTenantUser({ verifiedDomain: true });
   const fullSync = mock.method(channelService, "enqueueFullSync", async () => true);
   stubGraph([
     [/oauth\/access_token/, () => jsonResponse(200, { access_token: "t" })],
@@ -118,7 +153,7 @@ test("callback: one granted catalog connects straight away and starts the first 
     [/\/555\?/, catalogNode],
     [/\/me\?/, () => jsonResponse(200, { id: "su1", client_business_id: "111" })],
   ]);
-  assert.equal(await callback(tenantId), "success");
+  assert.equal(await connect(token), "success");
   const conn = await ChannelConnection.findOne({ tenant_id: tenantId, platform: "meta" }).lean();
   assert.equal(conn.status, "connected");
   assert.equal(conn.catalog_id, "555");
@@ -132,7 +167,7 @@ test("callback + picker: several granted catalogs are listed with names", async 
     [/debug_token/, debugToken(["555", "666"])],
     [/\/(555|666)\?/, catalogNode],
   ]);
-  assert.equal(await callback(tenantId), "choose_catalog");
+  assert.equal(await connect(token), "choose_catalog");
   const res = await fetch(`${baseUrl}/meta/oauth/catalogs`, { headers: { Authorization: `Bearer ${token}` } });
   assert.equal(res.status, 200);
   assert.deepEqual((await res.json()).data.catalogs, [{ id: "555", name: "Catalog 555" }, { id: "666", name: "Catalog 666" }]);
@@ -145,7 +180,7 @@ test("picker: a Graph permission error comes back as an error with Meta's code",
     [/debug_token/, () => jsonResponse(200, { data: { type: "SYSTEM_USER" } })],
     [/assigned_product_catalogs/, () => jsonResponse(403, { error: { code: 200, message: "(#200) Permissions error" } })],
   ]);
-  assert.equal(await callback(tenantId), "choose_catalog", "the picker shows the error with a reconnect");
+  assert.equal(await connect(token), "choose_catalog", "the picker shows the error with a reconnect");
   const res = await fetch(`${baseUrl}/meta/oauth/catalogs`, { headers: { Authorization: `Bearer ${token}` } });
   const body = await res.json();
   assert.equal(res.status, 403);

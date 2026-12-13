@@ -7,24 +7,26 @@ import { FormField } from "@/components/ui/FormField";
 import { SettingsFieldGrid } from "@/components/settings/SettingsFieldGrid";
 import { SettingsSection } from "@/components/settings/SettingsSection";
 import { useToast } from "@/context";
+import { PASSWORD_MIN_LENGTH } from "@/config/access";
+import { useAuth } from "@/context/auth";
 import { changePassword } from "@/lib/api/auth";
 import type { PasswordFormState } from "@/types/auth";
 
 const FORM_ID = "change-password-form";
 
-// Mirrors auth.validation.js#changePassword so a 400 shows as inline text.
-const MIN_LENGTH = 6;
-
 const EMPTY_FORM: PasswordFormState = { current_password: "", new_password: "", confirm_password: "" };
 
 export function ChangePasswordForm() {
   const { toast } = useToast();
+  const { user, setAuth } = useAuth();
   const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState("");
 
   const mutation = useMutation({
     mutationFn: changePassword,
-    onSuccess: () => {
+    onSuccess: (res) => {
+      // The old token ended with the old password; carry on with the new one.
+      if (user && res.token) setAuth(user, res.token);
       toast({ title: "Password changed", tone: "success" });
       setForm(EMPTY_FORM);
       setError("");
@@ -33,7 +35,7 @@ export function ChangePasswordForm() {
   });
 
   // Gates the submit button and inline messages.
-  const longEnough = form.new_password.length >= MIN_LENGTH;
+  const longEnough = form.new_password.length >= PASSWORD_MIN_LENGTH;
   const isDifferent = form.new_password.length > 0 && form.new_password !== form.current_password;
   const matches = form.confirm_password.length > 0 && form.new_password === form.confirm_password;
   const touched = Boolean(form.current_password || form.new_password || form.confirm_password);
@@ -61,7 +63,7 @@ export function ChangePasswordForm() {
   return (
     <SettingsSection
       title="Password"
-      description="Change the password you use to sign in. You'll stay signed in on this device."
+      description="Change the password you use to sign in. You'll stay signed in here and be signed out everywhere else."
       footer={
         <>
           <Button
@@ -91,7 +93,6 @@ export function ChangePasswordForm() {
               value={form.current_password}
               onChange={set("current_password")}
               required
-              minLength={MIN_LENGTH}
               disabled={mutation.isPending}
             />
           </FormField>
@@ -100,7 +101,7 @@ export function ChangePasswordForm() {
             label="New Password"
             htmlFor="new_password"
             required
-            error={form.new_password && !longEnough ? `Use at least ${MIN_LENGTH} characters.` : undefined}
+            error={form.new_password && !longEnough ? `Use at least ${PASSWORD_MIN_LENGTH} characters.` : undefined}
           >
             <PasswordInput
               id="new_password"
@@ -109,7 +110,7 @@ export function ChangePasswordForm() {
               value={form.new_password}
               onChange={set("new_password")}
               required
-              minLength={MIN_LENGTH}
+              minLength={PASSWORD_MIN_LENGTH}
               disabled={mutation.isPending}
             />
           </FormField>
@@ -127,7 +128,7 @@ export function ChangePasswordForm() {
               value={form.confirm_password}
               onChange={set("confirm_password")}
               required
-              minLength={MIN_LENGTH}
+              minLength={PASSWORD_MIN_LENGTH}
               disabled={mutation.isPending}
             />
           </FormField>

@@ -1,10 +1,22 @@
 import { apiClient } from "./client";
 import type { BeResponse, PaginatedData } from "./base";
 import type { ChannelSummary, ChannelSyncLog, ChannelSyncLogStatus } from "@/types/channel";
+import type { ChannelConnectResult } from "@/types/channelConnect";
+
+// Waits on the marketplace's own API, which can be slow.
+const CONNECT_TIMEOUT_MS = 60_000;
 
 // Every adapter's manifest plus this tenant's connection/health.
 export const getChannels = async () => {
   const { data } = await apiClient.get<BeResponse<ChannelSummary[]>>("/channels");
+  return data;
+};
+
+// Stores the sign-in's token; refused unless this user started it here.
+export const finishChannelConnect = async (platform: string, payload: { code: string; state: string }) => {
+  const { data } = await apiClient.post<BeResponse<ChannelConnectResult>>(`/${platform}/oauth/finish`, payload, {
+    timeout: CONNECT_TIMEOUT_MS,
+  });
   return data;
 };
 

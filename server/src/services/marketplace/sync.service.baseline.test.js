@@ -34,7 +34,7 @@ async function makeFixture({ stockControl, stockCount }) {
     tenant_id: tenantId, title: `Baseline ${suffix}`, slug: `baseline-${suffix}`, sku: `BL-${suffix}`, status: "active", stock_control: stockControl,
   });
   const location = await Location.create({ tenant_id: tenantId, name: `Loc ${suffix}` });
-  await Inventory.create({ product: product._id, variant: null, location: location._id, stock_count: stockCount });
+  await Inventory.create({ tenant_id: tenantId, product: product._id, variant: null, location: location._id, stock_count: stockCount });
   return MarketplaceListing.create({
     tenant_id: tenantId, product: product._id, platform: "ebay", state: "active",
     external_listing_id: `L-${suffix}`, external_offer_id: `O-${suffix}`, condition: "NEW",

@@ -9,8 +9,6 @@ export function knownMetaConnectError(reason: string | null | undefined): string
       return "Meta access was not granted. Click Connect Meta to try again.";
     case "no_catalog_granted":
       return "Meta didn't give this app access to any catalog. Reconnect Meta and, when asked, select your catalog and allow catalog access.";
-    case "state_expired":
-      return "The Meta sign-in took too long and expired. Click Connect Meta to start again.";
     default:
       return null;
   }

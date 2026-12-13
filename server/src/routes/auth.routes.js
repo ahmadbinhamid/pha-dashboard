@@ -1,11 +1,10 @@
 // routes/auth.routes.js
 
 const router = require("express").Router();
-const multer = require("multer");
-const upload = multer();
 
 const asyncHandler = require("../middlewares/asyncHandler");
 const validate = require("../middlewares/validate");
+const { textForm } = require("../middlewares/upload");
 const { auth, superadmin } = require("../middlewares/auth");
 const {
   loginAccountLimiter,
@@ -15,24 +14,16 @@ const {
   forgotPasswordLimiter,
   passwordResetLimiter,
   signupLimiter,
+  confirmSelfLimiter,
 } = require("../middlewares/rateLimit");
 const V = require("../validators/auth.validation");
 const ctrl = require("../controllers/auth.controller");
 
-// register (join an EXISTING tenant as staff)
-router.post(
-  "/register",
-  signupLimiter,
-  upload.none(),
-  validate(V.register),
-  asyncHandler(ctrl.register)
-);
-
-// self-service signup — creates a BRAND NEW tenant + its first (admin) user
+// Self-service signup: a new tenant and its first admin.
 router.post(
   "/register-tenant",
   signupLimiter,
-  upload.none(),
+  textForm,
   validate(V.registerTenant),
   asyncHandler(ctrl.registerTenant)
 );
@@ -40,8 +31,8 @@ router.post(
 // login
 router.post(
   "/login",
-  upload.none(),
-  // NOTE: after upload.none() so a multipart body's email is parsed in time.
+  textForm,
+  // NOTE: after textForm so a multipart body's email is parsed in time.
   loginNetworkLimiter,
   loginAccountLimiter,
   validate(V.login),
@@ -52,7 +43,7 @@ router.post(
 router.post(
   "/select-organization",
   loginNetworkLimiter,
-  upload.none(),
+  textForm,
   validate(V.selectOrganization),
   asyncHandler(ctrl.selectOrganization)
 );
@@ -60,7 +51,7 @@ router.post(
 // verify OTP for login
 router.post(
   "/verify-otp",
-  upload.none(),
+  textForm,
   otpVerifyLimiter,
   validate(V.verifyOTP),
   asyncHandler(ctrl.verifyOTP)
@@ -69,7 +60,7 @@ router.post(
 // resend OTP for login
 router.post(
   "/resend-otp",
-  upload.none(),
+  textForm,
   otpResendLimiter,
   validate(V.resendOTP),
   asyncHandler(ctrl.resendOTP)
@@ -78,7 +69,7 @@ router.post(
 // forgot password
 router.post(
   "/forgot-password",
-  upload.none(),
+  textForm,
   forgotPasswordLimiter,
   validate(V.forgotPassword),
   asyncHandler(ctrl.forgotPassword)
@@ -88,7 +79,7 @@ router.post(
 router.post(
   "/reset-password",
   passwordResetLimiter,
-  upload.none(),
+  textForm,
   validate(V.resetPassword),
   asyncHandler(ctrl.resetPassword)
 );
@@ -99,7 +90,7 @@ router.use(auth());
 // verify account (initial verification) - Superadmin only
 router.post(
   "/verify-account",
-  upload.none(),
+  textForm,
   superadmin,
   validate(V.verifyAccount),
   asyncHandler(ctrl.verifyAccount)
@@ -108,7 +99,8 @@ router.post(
 // Change password (self) — authenticated user
 router.post(
   "/change-password",
-  upload.none(),
+  confirmSelfLimiter,
+  textForm,
   validate(V.changePassword),
   asyncHandler(ctrl.changePassword)
 );

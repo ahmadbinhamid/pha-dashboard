@@ -2,8 +2,9 @@
 // Google OAuth consent + tokens; access token persisted, unlike eBay's cache.
 
 const config = require("../../config");
+const { exposedError } = require("../../utils/http/httpError");
 const { logger } = require("../../loaders/logging");
-const { signJwt, verifyJwt } = require("../../utils/auth/jwt");
+const { signConnectState } = require("../../utils/auth/connectState");
 const { encrypt, decrypt, packCiphertext, unpackCiphertext } = require("../../utils/crypto/tokenCipher");
 const ChannelConnection = require("../../models/ChannelConnection");
 const { MARKETPLACE_PLATFORM } = require("../../constants/marketplace.constants");
@@ -19,27 +20,23 @@ const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 const MERCHANT_SCOPE = "https://www.googleapis.com/auth/content";
 
 const OAUTH_STATE_PURPOSE = "google_oauth";
-const OAUTH_STATE_TTL = "10m";
 
 // How far ahead of expiry a stored access token is treated as needing refresh.
 const EXPIRY_BUFFER_MS = 60_000;
 
 function assertConfigured() {
   if (!config.google.clientId || !config.google.clientSecret || !config.google.redirectUri) {
-    throw new Error(
+    throw exposedError(
       "Google OAuth is not configured — set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI",
     );
   }
 }
 
 // offline + prompt=consent: Google only returns a refresh_token on (re)consent.
-function buildConsentUrl({ tenantId }) {
+function buildConsentUrl({ tenantId, userId }) {
   assertConfigured();
 
-  const state = signJwt(
-    { tenant_id: String(tenantId), purpose: OAUTH_STATE_PURPOSE },
-    { expiresIn: OAUTH_STATE_TTL },
-  );
+  const state = signConnectState(OAUTH_STATE_PURPOSE, { tenantId, userId });
 
   const params = new URLSearchParams({
     client_id: config.google.clientId,
@@ -52,14 +49,6 @@ function buildConsentUrl({ tenantId }) {
   });
 
   return `${AUTH_BASE}?${params.toString()}`;
-}
-
-// Throws (never returns "no tenant") on any invalid state token.
-function resolveState(state) {
-  if (!state) throw new Error("Missing OAuth state");
-  const payload = verifyJwt(state);
-  if (payload.purpose !== OAUTH_STATE_PURPOSE) throw new Error("Invalid OAuth state");
-  return { tenantId: payload.tenant_id };
 }
 
 // `.status` lets the breaker classify it; tagRevoked flags invalid_grant.
@@ -95,7 +84,7 @@ async function exchangeCodeForTokens(code) {
 
   const data = await res.json();
   if (!data.refresh_token) {
-    throw new Error(
+    throw exposedError(
       "Google token response did not include a refresh_token — this can happen on a repeat consent without " +
         "prompt=consent; buildConsentUrl always sets it, so this indicates something else went wrong",
     );
@@ -260,7 +249,7 @@ async function completeConnection({ tenantId, merchantId, feedLabel, contentLang
 
 module.exports = {
   buildConsentUrl,
-  resolveState,
+  OAUTH_STATE_PURPOSE,
   exchangeCodeForTokens,
   getValidAccessToken,
   savePendingConnection,

@@ -42,6 +42,25 @@ const INLINE_UPLOAD_EXTENSIONS = Object.freeze(
 const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
 const MAX_UPLOAD_FILES = 20;
 
+// Every permission whose screens attach a picture or file.
+const UPLOAD_PERMISSIONS = Object.freeze([
+  "products.create",
+  "products.update",
+  "categories.create",
+  "categories.update",
+  "listings.create",
+  "listings.update",
+  "storefront.update",
+  "seo.create",
+  "seo.update",
+  "campaigns.create",
+  "campaigns.update",
+  "settings.update",
+]);
+
+// Text-only multipart forms: plenty for any form, useless for a flood.
+const TEXT_FORM_LIMITS = Object.freeze({ fields: 50, fieldSize: 100 * 1024, files: 0 });
+
 const UPLOAD_TYPE_ERROR =
   "File type not allowed. Allowed types: jpeg, jpg, png, webp, gif, mp4, mov, webm, avi, pdf, doc, docx, zip";
 
@@ -59,5 +78,7 @@ module.exports = {
   INLINE_UPLOAD_EXTENSIONS,
   MAX_UPLOAD_BYTES,
   MAX_UPLOAD_FILES,
+  UPLOAD_PERMISSIONS,
+  TEXT_FORM_LIMITS,
   UPLOAD_TYPE_ERROR,
 };

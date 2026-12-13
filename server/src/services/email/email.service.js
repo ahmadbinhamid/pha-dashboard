@@ -360,7 +360,7 @@ async function sendLowStockDigest({ to, items, companyProfile, pdfBase64, pdfFil
   });
 }
 
-/** Legacy join-link invite, sent under the tenant's own brand. */
+/** Join link for someone who already has an account. */
 async function sendTeamInvite({ to, organisationName, inviterName, roleName, inviteUrl, expiresAt }) {
   return enqueueEmailJob({
     // Sent by the platform, not the tenant's own mailbox.
@@ -395,25 +395,6 @@ async function sendTeamSetPassword({ to, firstName, organisationName, inviterNam
       inviter_name: inviterName,
       set_password_url: setPasswordUrl,
       expires_in: `${expiresInHours} hour${expiresInHours === 1 ? "" : "s"}`,
-      ...platformBrandVars(),
-    },
-  });
-}
-
-/** Existing account added to another tenant: no password link, just sign in. */
-async function sendTeamAdded({ to, firstName, organisationName, inviterName, loginUrl }) {
-  return enqueueEmailJob({
-    // Sent by the platform, not the tenant's own mailbox.
-    from: defaultFrom(),
-    to,
-    subject: `You've been added to ${organisationName}`,
-    template: "teamAdded",
-    variables: {
-      email: to,
-      first_name: firstName,
-      organisation_name: organisationName,
-      inviter_name: inviterName,
-      login_url: loginUrl,
       ...platformBrandVars(),
     },
   });
@@ -464,7 +445,6 @@ module.exports = {
   sendSignupOfferCode,
   sendTeamInvite,
   sendTeamSetPassword,
-  sendTeamAdded,
   sendOTP,
   accountVerified,
   sendPasswordReset,

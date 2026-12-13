@@ -1,3 +1,7 @@
+// utils/auth/crypto.js
+// Password hashing and comparison.
+
+const { randomBytes } = require("crypto");
 const bcrypt = require("bcryptjs");
 
 const SALT_ROUNDS = 12;
@@ -11,4 +15,11 @@ function comparePassword(plain, hash) {
   return bcrypt.compare(plain, hash);
 }
 
-module.exports = { hashPassword, comparePassword };
+// Compared against when no account matches, so timing can't reveal one.
+let dummyHash = null;
+async function burnCompare(plain) {
+  dummyHash ??= await hashPassword(randomBytes(16).toString("hex"));
+  await comparePassword(plain, dummyHash);
+}
+
+module.exports = { hashPassword, comparePassword, burnCompare };

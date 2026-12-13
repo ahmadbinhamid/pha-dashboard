@@ -12,6 +12,7 @@ const Payment = require("../../models/Payment");
 const Refund = require("../../models/Refund");
 const StripeProcessedEvent = require("../../models/StripeProcessedEvent");
 const Location = require("../../models/Location");
+const Product = require("../../models/Product");
 const Inventory = require("../../models/Inventory");
 const stripeKeysService = require("./stripe.keys.service");
 const { REFUND_STATUS } = require("../../constants/refund.constants");
@@ -209,9 +210,10 @@ test("webhook fixtures — §8 matrix rows 14-19", async (t) => {
     await Order.updateOne({ _id: baseOrder._id }, { $set: { "items.0.product": productId, "items.0.sku": sku } });
     const order = await Order.findById(baseOrder._id);
 
+    await Product.create({ _id: productId, tenant_id: TEST_TENANT_ID, title: `Row16 part ${suffix}`, slug: `row16-part-${suffix}` });
     const location = await Location.create({ tenant_id: TEST_TENANT_ID, name: `Row16 Location ${suffix}` });
     const STARTING_STOCK = 5;
-    const inventory = await Inventory.create({ product: productId, variant: null, location: location._id, stock_count: STARTING_STOCK });
+    const inventory = await Inventory.create({ tenant_id: TEST_TENANT_ID, product: productId, variant: null, location: location._id, stock_count: STARTING_STOCK });
 
     const payment = await createStripePayment(order, { amount: 1000, suffix });
     const stripeRefundId = `re_row16_${suffix}`;
@@ -257,6 +259,7 @@ test("webhook fixtures — §8 matrix rows 14-19", async (t) => {
       await Payment.deleteMany({ order: order._id });
       await Order.deleteOne({ _id: order._id });
       await Inventory.deleteOne({ _id: inventory._id });
+      await Product.deleteOne({ _id: productId });
       await Location.deleteOne({ _id: location._id });
     }
   });

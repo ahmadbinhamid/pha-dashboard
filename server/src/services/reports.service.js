@@ -50,7 +50,7 @@ async function fetchRangeOrdersWithProductInfo(tenantId, { exclusiveUntilUtc, pr
     for (const item of order.items) if (item.product) productIds.add(String(item.product));
   }
 
-  const products = await Product.find({ _id: { $in: Array.from(productIds) } })
+  const products = await Product.find({ _id: { $in: Array.from(productIds) }, tenant_id: tenantId })
     .select("cost_price categories")
     .lean();
 
@@ -206,7 +206,7 @@ async function getTopCategories(tenantId, params = {}, limit = 6) {
   }
 
   const categoryIds = Array.from(revenueByCategory.keys()).filter(Boolean);
-  const categories = await Category.find({ _id: { $in: categoryIds } }).select("name").lean();
+  const categories = await Category.find({ _id: { $in: categoryIds }, tenant_id: tenantId }).select("name").lean();
   const nameById = new Map(categories.map((c) => [String(c._id), c.name]));
 
   return Array.from(revenueByCategory.entries())
@@ -262,7 +262,7 @@ async function getInventoryTurnover(tenantId, params = {}) {
 
   const categoryIds = new Set();
   for (const info of productInfo.values()) if (info.categoryId) categoryIds.add(info.categoryId);
-  const categories = await Category.find({ _id: { $in: Array.from(categoryIds) } }).select("name").lean();
+  const categories = await Category.find({ _id: { $in: Array.from(categoryIds) }, tenant_id: tenantId }).select("name").lean();
   const nameById = new Map(categories.map((c) => [String(c._id), c.name]));
 
   const byDate = new Map();

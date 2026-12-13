@@ -230,9 +230,10 @@ orderSchema.pre("save", function (next) {
   next();
 });
 
-orderSchema.index({ "customer.email": 1 });
-orderSchema.index({ customer_id: 1 });
-orderSchema.index({ status: 1 });
+// Every lookup is inside one tenant, so each index starts with it.
+orderSchema.index({ tenant_id: 1, "customer.email": 1 });
+orderSchema.index({ tenant_id: 1, customer_id: 1 });
+orderSchema.index({ tenant_id: 1, status: 1, created_at: -1 });
 // Platform overview: order volume across all tenants by date.
 orderSchema.index({ created_at: -1 });
 orderSchema.index({ tenant_id: 1, order_number: 1 }, { unique: true });

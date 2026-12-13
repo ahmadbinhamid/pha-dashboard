@@ -46,7 +46,7 @@ async function createFixtures() {
     status: "active",
     stock_control: true,
   });
-  await Inventory.create({ product: product._id, variant: null, location: location._id, stock_count: 10 });
+  await Inventory.create({ tenant_id: tenant._id, product: product._id, variant: null, location: location._id, stock_count: 10 });
   const customer = await Customer.create({ tenant_id: tenant._id, name: "Custom Items Customer" });
   return { tenant, product, customer };
 }

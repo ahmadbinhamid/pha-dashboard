@@ -9,6 +9,7 @@ const {
   PRODUCT_AUTHENTICITY,
   PRODUCT_SORT,
   STOCK_STATUS,
+  MAX_PRODUCT_VARIANTS,
 } = require("../constants/product.constants");
 const { MARKETPLACE_PLATFORM } = require("../constants/marketplace.constants");
 const { objectId, optionalText, formBool, formNumber, formEnum, formJson } = require("./fields");
@@ -32,6 +33,15 @@ const stockEntry = Joi.object({
 }).unknown(true);
 
 const idList = Joi.array().items(Joi.string().max(64)).max(500);
+
+// Each combination becomes a row, so the product of the lists is capped.
+const choiceList = Joi.array()
+  .items(Joi.object({ name: Joi.string().max(100).required(), items: Joi.array().items(Joi.string().max(100)) }).unknown(true))
+  .max(50)
+  .custom((choices, helpers) => {
+    const combinations = choices.reduce((total, c) => total * Math.max(1, c.items?.length ?? 0), 1);
+    return combinations > MAX_PRODUCT_VARIANTS ? helpers.error("any.invalid") : choices;
+  });
 
 // NOTE: checks multipart strings uncoerced; the controller still parses.
 const createProduct = {
@@ -71,52 +81,29 @@ const createProduct = {
     categories: formJson(idList),
     tags: formJson(Joi.array().items(Joi.string().max(100)).max(100)),
     related_products: formJson(idList),
-    choices: formJson(
-      Joi.array().items(Joi.object({ name: Joi.string().max(100).required(), items: Joi.array().items(Joi.string().max(100)) }).unknown(true)).max(50),
-    ),
+    choices: formJson(choiceList),
     digital_file: optionalText(1000),
     stock_entries: formJson(Joi.array().items(stockEntry).max(200)),
   }),
 };
 
+// Same fields as create, every one optional.
 const updateProduct = {
+  params: Joi.object({ id: objectId.required() }),
+  body: createProduct.body.fork(["title"], (title) => title.optional()),
+};
+
+const updateVariant = {
+  params: Joi.object({ id: objectId.required(), variantId: objectId.required() }),
   body: Joi.object({
-    title: Joi.string().trim().min(1),
-    description: Joi.string().allow(""),
-    type: Joi.string().valid(...Object.values(PRODUCT_TYPE)),
-    status: Joi.string().valid(...Object.values(PRODUCT_STATUS)),
-    is_published_online: Joi.boolean(),
-    price: Joi.number().min(0),
-    compare_price: Joi.number().min(0).allow(null),
-    cost_price: Joi.number().min(0).allow(null),
-    is_taxable: Joi.boolean(),
-    sku: Joi.string().allow("", null),
-    barcode: Joi.string().allow("", null),
-    stock_control: Joi.boolean(),
-    has_variants: Joi.boolean(),
-    brand: Joi.string().allow("", null),
-    condition: Joi.string().valid(...Object.values(PRODUCT_CONDITION)),
-    authenticity: Joi.string()
-      .valid(...Object.values(PRODUCT_AUTHENTICITY))
-      .allow("", null),
-    vehicle: Joi.string().allow("", null),
-    additional_fitments: Joi.string().allow("", null),
-    package: Joi.string().allow("", null),
-    bay: Joi.string().trim().max(40).allow("", null),
-    shipping_method: Joi.string().valid(...Object.values(SHIPPING_METHOD)),
-    tailgate_pickup: formBool,
-    tailgate_delivery: formBool,
-    attachments: Joi.array().items(Joi.string()),
-    categories: Joi.array().items(Joi.string()),
-    tags: Joi.array().items(Joi.string()),
-    related_products: Joi.array().items(Joi.string()),
-    choices: Joi.array().items(
-      Joi.object({
-        name: Joi.string().required(),
-        items: Joi.array().items(Joi.string()).default([]),
-      }),
-    ),
-    digital_file: Joi.string().allow("", null),
+    price: formNumber,
+    compare_price: formNumber,
+    cost_price: formNumber,
+    sku: optionalText(100),
+    barcode: optionalText(100),
+    is_active: formBool,
+    attachments: formJson(idList),
+    digital_file: optionalText(1000),
   }),
 };
 
@@ -126,24 +113,13 @@ const bySlugParam = {
   }),
 };
 
-const byIdParam = {
-  params: Joi.object({
-    id: Joi.string().required(),
-  }),
-};
-
-const byVariantParam = {
-  params: Joi.object({
-    id: Joi.string().required(),
-    variantId: Joi.string().required(),
-  }),
-};
+const byIdParam = { params: Joi.object({ id: objectId.required() }) };
 
 const listProducts = {
   query: Joi.object({
     page: Joi.number().integer().min(1).default(1),
     limit: Joi.number().integer().min(1).max(100).default(20),
-    search: Joi.string().allow("").default(""),
+    search: Joi.string().allow("").max(200).default(""),
     ids: Joi.string().max(2600).allow(""),
     status: Joi.string()
       .valid(...Object.values(PRODUCT_STATUS), "")
@@ -193,7 +169,7 @@ const noteTextSchema = Joi.string().trim().min(1).required().messages({
 });
 
 const addProductNote = {
-  params: Joi.object({ id: Joi.string().required() }),
+  params: Joi.object({ id: objectId.required() }),
   body: Joi.object({ text: noteTextSchema }),
 };
 
@@ -225,7 +201,7 @@ const sendProductEmail = {
 
 const suggestProducts = {
   query: Joi.object({
-    q: Joi.string().trim().min(1).required(),
+    q: Joi.string().trim().min(1).max(200).required(),
     limit: Joi.number().integer().min(1).max(20).default(6),
   }),
 };
@@ -235,7 +211,7 @@ module.exports = {
   updateProduct,
   bySlugParam,
   byIdParam,
-  byVariantParam,
+  updateVariant,
   listProducts,
   suggestProducts,
   addProductNote,

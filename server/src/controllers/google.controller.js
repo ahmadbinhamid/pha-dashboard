@@ -3,7 +3,7 @@
 const oauthService = require("../services/google/google.oauth.service");
 const channelService = require("../services/marketplace/channel.service");
 const { logger } = require("../loaders/logging");
-const config = require("../config");
+const { relayCallback, finishConnect } = require("../utils/http/oauthConnect");
 const { success, badRequest, systemfailure } = require("../utils/http/response");
 
 // Merchant Center requires a verified storefront domain, so gate on it first.
@@ -12,38 +12,20 @@ exports.getConnectUrl = async (req, res) => {
     const storefrontCheck = await channelService.checkStorefrontRequirement(req.tenantId, "google");
     if (!storefrontCheck.ok) return badRequest(res, storefrontCheck.reason);
 
-    const url = oauthService.buildConsentUrl({ tenantId: req.tenantId });
+    const url = oauthService.buildConsentUrl({ tenantId: req.tenantId, userId: req.user._id });
     return success(res, { url });
   } catch (err) {
     return systemfailure(res, err);
   }
 };
 
-// Public OAuth redirect target: trust comes from the signed `state`, not a JWT.
-exports.oauthCallback = async (req, res) => {
-  const dashboardUrl = config.emailBrand.clientUrl;
-  // Bare /settings drops the query string before GoogleConnectCard sees it.
-  const redirect = (params) => res.redirect(`${dashboardUrl}/settings/google?${new URLSearchParams(params).toString()}`);
+// Public: Google redirects here after consent; nothing is stored yet.
+exports.oauthCallback = relayCallback("google", oauthService.OAUTH_STATE_PURPOSE);
 
-  try {
-    const { code, state, error: consentError } = req.query;
-    if (consentError) return redirect({ google_connect: "error", reason: consentError });
-    if (!code || !state) return redirect({ google_connect: "error", reason: "missing_code_or_state" });
-
-    const { tenantId } = oauthService.resolveState(state);
-    await oauthService.savePendingConnection({ tenantId, code });
-
-    return redirect({ google_connect: "choose_account" });
-  } catch (err) {
-    // err.cause has fetch's real network failure (DNS/timeout/TLS).
-    logger.error("[google.controller] oauthCallback error", {
-      error: err.message,
-      cause: err.cause ? String(err.cause) : undefined,
-      code: err.code,
-    });
-    return redirect({ google_connect: "error", reason: "exchange_failed" });
-  }
-};
+exports.finishOAuth = finishConnect("google", oauthService.OAUTH_STATE_PURPOSE, async (tenantId, code) => {
+  await oauthService.savePendingConnection({ tenantId, code });
+  return "choose_account";
+});
 
 // Never hard-fails: listSupported=false lets the UI fall back to manual entry.
 exports.getAccounts = async (req, res) => {

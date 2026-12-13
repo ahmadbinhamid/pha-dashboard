@@ -22,7 +22,7 @@ async function productWithStock(tenantId, stock, extra = {}) {
   const suffix = crypto.randomUUID();
   const product = await Product.create({ tenant_id: tenantId, title: `Tag test ${suffix}`, slug: `tag-test-${suffix}`, sku: `TAG-${suffix}`, ...extra });
   const location = await Location.create({ tenant_id: tenantId, name: `Tag loc ${suffix}` });
-  await Inventory.create({ product: product._id, variant: null, location: location._id, stock_count: stock });
+  await Inventory.create({ tenant_id: tenantId, product: product._id, variant: null, location: location._id, stock_count: stock });
   return product;
 }
 

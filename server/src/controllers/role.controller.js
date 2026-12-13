@@ -1,6 +1,7 @@
 // controllers/role.controller.js
 
 const roleService = require("../services/role.service");
+const { requestPermissions } = require("../services/membership.service");
 const { PERMISSION_GROUPS } = require("../config/permissions");
 const { success, created, notFound, systemfailure } = require("../utils/http/response");
 
@@ -13,7 +14,7 @@ exports.listRoles = async (req, res) => {
   }
 };
 
-/** Permission catalogue for the Settings matrix, so the FE needn't copy it */
+/** Permission catalogue for the Settings matrix, so the FE needn't copy. */
 exports.listPermissions = async (req, res) => {
   try {
     return success(res, PERMISSION_GROUPS);
@@ -34,7 +35,7 @@ exports.getRole = async (req, res) => {
 
 exports.createRole = async (req, res) => {
   try {
-    const role = await roleService.createRole(req.tenantId, req.body);
+    const role = await roleService.createRole(req.tenantId, req.body, requestPermissions(req));
     return created(res, role);
   } catch (err) {
     return systemfailure(res, err);
@@ -43,7 +44,7 @@ exports.createRole = async (req, res) => {
 
 exports.updateRole = async (req, res) => {
   try {
-    const role = await roleService.updateRole(req.params.id, req.tenantId, req.body);
+    const role = await roleService.updateRole(req.params.id, req.tenantId, req.body, requestPermissions(req));
     if (!role) return notFound(res, "Role not found");
     return success(res, role);
   } catch (err) {

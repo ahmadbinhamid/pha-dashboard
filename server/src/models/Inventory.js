@@ -5,8 +5,8 @@ const { buildSchema } = require("./base.model");
 
 const inventorySchema = buildSchema(
   {
-    // NOTE: optional; old orphaned rows lack it, so reads still use product.
-    tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", default: null },
+    // NOTE: rows older than this field may lack it; see backfillInventoryTenant.
+    tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", required: true },
     product: {
       type: Schema.Types.ObjectId,
       ref: "Product",
@@ -33,7 +33,7 @@ inventorySchema.index(
   { product: 1, variant: 1, location: 1 },
   { unique: true },
 );
-// Tenant-wide stock aggregates and product/variant filters, once reads move.
+// Tenant-wide stock aggregates and product/variant filters.
 inventorySchema.index({ tenant_id: 1, product: 1, variant: 1 });
 
 module.exports = model("Inventory", inventorySchema);

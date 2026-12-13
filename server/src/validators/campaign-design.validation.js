@@ -3,6 +3,7 @@
 
 const Joi = require("joi");
 const config = require("../config");
+const { sanitizeEmailHtml } = require("../utils/emailHtml");
 const {
   DESIGN_BLOCK,
   DESIGN_LEAF_BLOCKS,
@@ -38,7 +39,8 @@ const PROPS = {
   }),
   [DESIGN_BLOCK.TEXT]: Joi.object({
     ...common,
-    html: Joi.string().allow("").max(50000),
+    // Cleaned on the way in: the dashboard previews this as real HTML.
+    html: Joi.string().allow("").max(50000).custom(sanitizeEmailHtml),
     align,
     color: hex.allow(""),
     font_size: Joi.number().integer().min(11).max(28),

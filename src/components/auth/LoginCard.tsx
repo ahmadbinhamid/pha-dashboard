@@ -31,6 +31,7 @@ export function LoginCard() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
+  const [pendingToken, setPendingToken] = useState("");
   const [remember, setRemember] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -58,7 +59,8 @@ export function LoginCard() {
         navigate(redirectTo, { replace: true });
         return;
       }
-      if (!res.token && res.data && "email" in res.data) {
+      if (!res.token && res.data && "pending_token" in res.data) {
+        setPendingToken(res.data.pending_token);
         setErrorMsg("");
         setStep("otp");
         startCooldown();
@@ -100,17 +102,18 @@ export function LoginCard() {
   const handleVerifyOtp = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
-    verifyMutation.mutate({ email, otp: otp.trim() });
+    verifyMutation.mutate({ pending_token: pendingToken, otp: otp.trim() });
   };
 
   const handleResend = () => {
     if (resendCooldown > 0) return;
-    resendMutation.mutate(email);
+    resendMutation.mutate(pendingToken);
   };
 
   const handleBack = () => {
     setStep("credentials");
     setOtp("");
+    setPendingToken("");
     setErrorMsg("");
     loginMutation.reset();
     verifyMutation.reset();

@@ -67,13 +67,15 @@ async function getRoleById(roleId, tenantId) {
   return Role.findOne({ _id: roleId, tenant_id: tenantId }).lean();
 }
 
-async function createRole(tenantId, { name, description = null, permissions = [] }) {
+/** `held` is what the person making the change can do themselves. */
+async function createRole(tenantId, { name, description = null, permissions = [] }, held = ALL_PERMISSIONS) {
   assertPermissionsAreKnown(permissions);
+  membershipService.assertWithinGrant(permissions, held);
   const role = await Role.create({ tenant_id: tenantId, name, description, permissions, is_system: false });
   return role.toObject();
 }
 
-async function updateRole(roleId, tenantId, { name, description, permissions }) {
+async function updateRole(roleId, tenantId, { name, description, permissions }, held = ALL_PERMISSIONS) {
   const role = await Role.findOne({ _id: roleId, tenant_id: tenantId });
   if (!role) return null;
   if (role.name === SYSTEM_ROLE.ADMIN) {
@@ -90,12 +92,19 @@ async function updateRole(roleId, tenantId, { name, description, permissions }) 
 
   if (permissions !== undefined) {
     assertPermissionsAreKnown(permissions);
+    // Both ways: adding or removing a permission you lack is refused.
+    const changed = [
+      ...permissions.filter((p) => !role.permissions.includes(p)),
+      ...role.permissions.filter((p) => !permissions.includes(p)),
+    ];
+    membershipService.assertWithinGrant(changed, held);
     role.permissions = permissions;
   }
   if (name !== undefined) role.name = name;
   if (description !== undefined && !role.is_system) role.description = description;
 
   await role.save();
+  if (permissions !== undefined) await membershipService.reconnectRoleHolders(role._id, tenantId);
   return role.toObject();
 }
 

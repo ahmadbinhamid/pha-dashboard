@@ -67,7 +67,7 @@ async function makeFixture() {
     attachments: [attachment._id],
   });
   const location = await Location.create({ tenant_id: tenantId, name: `Loc ${suffix}` });
-  await Inventory.create({ product: product._id, variant: null, location: location._id, stock_count: 2 });
+  await Inventory.create({ tenant_id: tenantId, product: product._id, variant: null, location: location._id, stock_count: 2 });
 
   const listing = await MarketplaceListing.create({
     tenant_id: tenantId,

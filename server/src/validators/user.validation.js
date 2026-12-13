@@ -1,24 +1,7 @@
 // validators/user.validation.js
 
 const Joi = require("joi");
-const { USER_STATUS } = require("../constants/user.constants");
-
-const listUsers = {
-  query: Joi.object({
-    page: Joi.number().integer().min(1).optional(),
-    limit: Joi.number().integer().min(1).max(100).optional(),
-    status: Joi.string().valid(...Object.values(USER_STATUS)).optional(),
-  }),
-};
-
-const byIdParam = {
-  params: Joi.object({
-    id: Joi.string()
-      .pattern(/^[a-f\d]{24}$/i)
-      .required()
-      .messages({ "string.pattern.base": "Invalid id format" }),
-  }),
-};
+const { PASSWORD_LENGTH } = require("../constants/user.constants");
 
 const updateUser = {
   body: Joi.object({
@@ -30,7 +13,13 @@ const updateUser = {
 const setTwoFactor = {
   body: Joi.object({
     enabled: Joi.boolean().required(),
+    // Turning it off needs the password; turning it on doesn't.
+    current_password: Joi.when("enabled", {
+      is: false,
+      then: Joi.string().min(1).max(PASSWORD_LENGTH.MAX).required(),
+      otherwise: Joi.any().strip(),
+    }),
   }),
 };
 
-module.exports = { listUsers, byIdParam, updateUser, setTwoFactor };
+module.exports = { updateUser, setTwoFactor };

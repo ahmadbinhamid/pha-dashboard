@@ -12,8 +12,8 @@ export const STAFF_ROLE_NAME = "Staff";
 // jsonerr.code the API sends when the organisation is suspended or archived.
 export const TENANT_UNAVAILABLE_CODE = "TENANT_UNAVAILABLE";
 
-// Mirrors the server's activateInvitation rule (NIST minimum).
-export const INVITE_PASSWORD_MIN_LENGTH = 8;
+// Mirrors the server's PASSWORD_LENGTH.MIN.
+export const PASSWORD_MIN_LENGTH = 8;
 
 // Account-level role (AuthUser.role), not the per-tenant roles managed here.
 export const ACCOUNT_ROLE_LABEL: Record<AuthUser["role"], string> = {

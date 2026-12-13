@@ -3,9 +3,9 @@
 
 const config = require("../../config");
 const { logger } = require("../../loaders/logging");
-const { signJwt, verifyJwt } = require("../../utils/auth/jwt");
+const { signConnectState } = require("../../utils/auth/connectState");
 const { encrypt, decrypt, packCiphertext, unpackCiphertext } = require("../../utils/crypto/tokenCipher");
-const { httpError } = require("../../utils/http/httpError");
+const { httpError, exposedError } = require("../../utils/http/httpError");
 const { reauthRequiredError } = require("../../utils/http/oauthError");
 const ChannelConnection = require("../../models/ChannelConnection");
 const { graphBaseUrl, graphDelete, throwForResponse } = require("./meta.graph-api.service");
@@ -15,7 +15,6 @@ const { MARKETPLACE_PLATFORM } = require("../../constants/marketplace.constants"
 const { CHANNEL_CONNECTION_STATUS } = require("../../constants/channel.constants");
 const {
   META_OAUTH_STATE_PURPOSE,
-  META_OAUTH_STATE_TTL,
   META_TOKEN_RENEW_WARNING_DAYS,
 } = require("../../constants/meta.constants");
 
@@ -25,14 +24,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 function assertConfigured() {
   const { appId, appSecret, redirectUri, loginConfigId } = config.meta;
   if (!appId || !appSecret || !redirectUri || !loginConfigId) {
-    throw new Error("Meta is not configured — set META_APP_ID, META_APP_SECRET, META_REDIRECT_URI and META_LOGIN_CONFIG_ID");
+    throw exposedError("Meta is not configured — set META_APP_ID, META_APP_SECRET, META_REDIRECT_URI and META_LOGIN_CONFIG_ID");
   }
 }
 
 // config_id replaces scope; code flow is required for a system-user token.
-function buildConsentUrl({ tenantId }) {
+function buildConsentUrl({ tenantId, userId }) {
   assertConfigured();
-  const state = signJwt({ tenant_id: String(tenantId), purpose: META_OAUTH_STATE_PURPOSE }, { expiresIn: META_OAUTH_STATE_TTL });
+  const state = signConnectState(META_OAUTH_STATE_PURPOSE, { tenantId, userId });
   const params = new URLSearchParams({
     client_id: config.meta.appId,
     redirect_uri: config.meta.redirectUri,
@@ -42,14 +41,6 @@ function buildConsentUrl({ tenantId }) {
     state,
   });
   return `${config.meta.dialogHost}/${config.meta.graphVersion}/dialog/oauth?${params.toString()}`;
-}
-
-// Throws on any invalid state token.
-function resolveState(state) {
-  if (!state) throw new Error("Missing OAuth state");
-  const payload = verifyJwt(state);
-  if (payload.purpose !== META_OAUTH_STATE_PURPOSE) throw new Error("Invalid OAuth state");
-  return { tenantId: payload.tenant_id };
 }
 
 // System-user tokens don't expire by default; expires_in only when dated.
@@ -64,7 +55,7 @@ async function exchangeCodeForToken(code) {
   const res = await fetch(`${graphBaseUrl()}/oauth/access_token?${params.toString()}`, { method: "GET" });
   if (!res.ok) await throwForResponse(res, "code exchange", "oauth/access_token");
   const data = await res.json();
-  if (!data.access_token) throw new Error("Meta code exchange returned no access_token");
+  if (!data.access_token) throw exposedError("Meta code exchange returned no access_token");
   const expiresIn = Number(data.expires_in) > 0 ? Number(data.expires_in) : null;
   return { accessToken: data.access_token, expiresAt: expiresIn ? new Date(Date.now() + expiresIn * 1000) : null };
 }
@@ -200,7 +191,6 @@ async function disconnect(tenantId) {
 
 module.exports = {
   buildConsentUrl,
-  resolveState,
   exchangeCodeForToken,
   getAccessToken,
   isTokenNearExpiry,

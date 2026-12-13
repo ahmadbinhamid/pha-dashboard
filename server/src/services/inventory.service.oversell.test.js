@@ -34,7 +34,7 @@ test("oversell: deducting more than available stock clamps to 0 but records the 
     status: "active",
   });
   const location = await Location.create({ tenant_id: tenantId, name: `Oversell loc ${suffix}` });
-  const inventory = await Inventory.create({ product: product._id, variant: null, location: location._id, stock_count: 3 });
+  const inventory = await Inventory.create({ tenant_id: tenantId, product: product._id, variant: null, location: location._id, stock_count: 3 });
 
   // Only 3 in stock, but a sale for 5 comes in — 2 units oversold.
   const result = await adjustStockForSku(sku, -5, {

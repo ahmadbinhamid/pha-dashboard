@@ -4,12 +4,12 @@
 const router = require("express").Router();
 const asyncHandler = require("../middlewares/asyncHandler");
 const { resolveGuestTenant } = require("../middlewares/tenant");
-const { checkoutCaptureLimiter } = require("../middlewares/rateLimit");
+const { checkoutCaptureLimiter, emailLinkLimiter } = require("../middlewares/rateLimit");
 const validate = require("../middlewares/validate");
 const v = require("../validators/automation.validation");
 const ctrl = require("../controllers/automation.controller");
 
 router.post("/", checkoutCaptureLimiter, resolveGuestTenant(), validate(v.captureCheckout), asyncHandler(ctrl.captureCheckout));
-router.get("/:token", resolveGuestTenant(), validate(v.recoveryToken), asyncHandler(ctrl.getRecoveryCart));
+router.get("/:token", emailLinkLimiter, resolveGuestTenant(), validate(v.recoveryToken), asyncHandler(ctrl.getRecoveryCart));
 
 module.exports = router;

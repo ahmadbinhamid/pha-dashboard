@@ -2,6 +2,7 @@
 // Pure Graph HTTP client: token passed per call, appsecret_proof on every call.
 
 const crypto = require("crypto");
+const { exposedError } = require("../../utils/http/httpError");
 const config = require("../../config");
 const { logger } = require("../../loaders/logging");
 const { graphResponseError } = require("../../utils/http/graphError");
@@ -13,7 +14,7 @@ function graphBaseUrl() {
 
 function assertAppSecret() {
   if (!config.meta.appSecret) {
-    throw new Error("Meta is not configured — set META_APP_ID, META_APP_SECRET and META_REDIRECT_URI");
+    throw exposedError("Meta is not configured — set META_APP_ID, META_APP_SECRET and META_REDIRECT_URI");
   }
 }
 
@@ -56,7 +57,7 @@ async function graphGet(token, path, params = {}, action = `GET ${path}`) {
 // App access token (<app id>|<app secret>) for app calls like debug_token.
 function appAccessToken() {
   assertAppSecret();
-  if (!config.meta.appId) throw new Error("Meta is not configured — set META_APP_ID");
+  if (!config.meta.appId) throw exposedError("Meta is not configured — set META_APP_ID");
   return `${config.meta.appId}|${config.meta.appSecret}`;
 }
 

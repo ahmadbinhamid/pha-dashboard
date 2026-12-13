@@ -64,7 +64,7 @@ async function makeFixture({ ebayListing = {} } = {}) {
     price: 50, status: "active", stock_control: true, attachments: [photo._id], condition: "NEW",
   });
   const location = await Location.create({ tenant_id: tenantId, name: `Loc ${suffix}` });
-  await Inventory.create({ product: product._id, variant: null, location: location._id, stock_count: 3 });
+  await Inventory.create({ tenant_id: tenantId, product: product._id, variant: null, location: location._id, stock_count: 3 });
   await Domain.create({
     tenant_id: tenantId, hostname: `store-${suffix}.example.com`, status: DOMAIN_STATUS.ACTIVE,
     is_default: true, verification_token: crypto.randomUUID(),

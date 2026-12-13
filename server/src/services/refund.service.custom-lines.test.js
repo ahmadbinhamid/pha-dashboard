@@ -73,7 +73,7 @@ function findReturning(docs) {
 test("refund summary: a custom line has no stock/listing flags; real lines keep theirs", async (t) => {
   const productId = fixtureId();
   const locationId = fixtureId();
-  await Inventory.create({ product: productId, variant: null, location: locationId, stock_count: 5 });
+  await Inventory.create({ tenant_id: TEST_TENANT_ID, product: productId, variant: null, location: locationId, stock_count: 5 });
   const order = await createPaidOrder([
     { product: productId, variant: null, name: "Catalogue part", sku: `CL-${crypto.randomUUID()}`, unit_price: 2000, quantity: 1, discount_amount: 0 },
     CUSTOM_LINE,

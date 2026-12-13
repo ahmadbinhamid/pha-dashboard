@@ -10,7 +10,7 @@ const { MARKETPLACE_PLATFORM } = require("../constants/marketplace.constants");
 // Raw Schema, not buildSchema, which drops discriminatorKey.
 const baseSchema = new Schema(
   {
-    tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", required: true, index: true },
+    tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", required: true },
     platform: { type: String, required: true },
 
     status: {

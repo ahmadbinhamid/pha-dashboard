@@ -265,7 +265,7 @@ export function UsersTab() {
 
       <SettingsSection
         title="Pending Invitations"
-        description="Waiting for the person to set a password. Links last 24 hours; resending sends a fresh one and cancels the old."
+        description="Waiting for the person to accept. Links last 24 hours; resending sends a fresh one and cancels the old."
       >
         {invitesLoading ? (
           <div className="space-y-2">
@@ -277,7 +277,7 @@ export function UsersTab() {
           <EmptyState
             icon={Mail}
             title="No invitations outstanding"
-            description="Anyone you add appears here until they set a password."
+            description="Anyone you add appears here until they accept."
           />
         ) : (
           <div className="overflow-x-auto">

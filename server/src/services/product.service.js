@@ -17,9 +17,12 @@ const { getTotalStockForProduct } = inventoryService;
 const { getCompanyProfile } = require("./tenant-settings.service");
 const emailService = require("./email/email.service");
 const { omit } = require("lodash");
-const { PRODUCT_PRIVATE_FIELDS, STOCK_STATUS, STOCK_LOW_THRESHOLD } = require("../constants/product.constants");
+const { PRODUCT_PRIVATE_FIELDS, PRODUCT_STATUS, STOCK_STATUS, STOCK_LOW_THRESHOLD } = require("../constants/product.constants");
 const { LISTING_STATE } = require("../constants/marketplace.constants");
 const { ADJUSTMENT_TYPE } = require("../constants/inventory.constants");
+
+// What a shopper may see; drafts and unpublished items stay staff-only.
+const PUBLIC_PRODUCT_MATCH = Object.freeze({ is_published_online: true, status: PRODUCT_STATUS.ACTIVE });
 
 // ── SKU generation ──
 
@@ -297,7 +300,8 @@ async function getProductCategories(productIds, tenantId) {
 }
 
 // Keeps Typesense order ($in loses it), `match` adds filters Typesense lacks.
-async function getProductsByIds(ids, { stockFilter, channelFilter, match = null } = {}) {
+async function getProductsByIds(ids, { stockFilter, channelFilter, match } = {}) {
+  if (!match?.tenant_id) throw new Error("[product.service] getProductsByIds: match.tenant_id is required");
   if (!ids.length) return { items: [] };
 
   const objectIds = ids.map((id) => new mongoose.Types.ObjectId(id));
@@ -403,12 +407,13 @@ function slugOrIdFilter(key) {
     : { slug: key };
 }
 
-async function getProductBySlugOrId(key, tenantId) {
+async function getProductBySlugOrId(key, tenantId, { publicOnly = false } = {}) {
+  const relatedMatch = { tenant_id: tenantId, ...(publicOnly && PUBLIC_PRODUCT_MATCH) };
   const product = await Product.findOne({ ...slugOrIdFilter(key), tenant_id: tenantId })
     .populate("attachments")
     .populate("categories")
     .populate("digital_file")
-    .populate("related_products", "title slug price attachments")
+    .populate({ path: "related_products", select: "title slug price attachments", match: relatedMatch })
     .lean();
   if (!product) return null;
 
@@ -425,6 +430,7 @@ async function getProductBySlugOrId(key, tenantId) {
 
   // Active listings add warranty/fitment content, always an array.
   const listings = await MarketplaceListing.find({
+    tenant_id: tenantId,
     product: product._id,
     state: LISTING_STATE.ACTIVE,
   })
@@ -533,10 +539,10 @@ async function applyStockEntries(productId, stockEntries, { tenantId, userId } =
 }
 
 // Autocomplete hydration: only the fields a suggestion row renders.
-async function getProductSuggestions(ids, tenantId = null) {
+async function getProductSuggestions(ids, tenantId) {
   if (!ids.length) return [];
 
-  const products = await Product.find({ _id: { $in: ids }, ...(tenantId && { tenant_id: tenantId }) })
+  const products = await Product.find({ _id: { $in: ids }, tenant_id: tenantId, ...PUBLIC_PRODUCT_MATCH })
     .select("title slug sku mpn price attachments")
     .populate("attachments", "original_name mime_type type uid file_name alt width height variants")
     .lean();

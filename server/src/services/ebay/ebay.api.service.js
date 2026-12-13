@@ -3,6 +3,7 @@
 
 const config = require("../../config");
 const { logger } = require("../../loaders/logging");
+const { exposedError } = require("../../utils/http/httpError");
 const { EBAY_SCOPES, currencyForMarketplace } = require("../../constants/ebay.constants");
 const { httpError } = require("../../utils/http/httpError");
 const { devFallbackImage } = require("../../utils/devImageFallback");
@@ -80,7 +81,7 @@ const _appTokenCache = new Map(); // tenantId -> { token, expiry }
 // Catalog/Taxonomy tokens are app-level (client_credentials), safe to share.
 let _cachedCatalogToken = null;
 let _catalogTokenExpiry = 0;
-let _cachedCategoryTreeId = null;
+const _categoryTreeIds = new Map(); // marketplaceId -> treeId
 
 // Called on OAuth (re)connect so an old refresh_token's token isn't reused.
 function clearTokenCache(tenantId) {
@@ -830,29 +831,29 @@ async function getAllInventoryItems(settings, { pageSize = 100 } = {}) {
 // ── Taxonomy ── app token; trees are per marketplace, not per tenant
 
 async function getDefaultCategoryTreeId(marketplaceId = "EBAY_AU") {
-  if (_cachedCategoryTreeId) return _cachedCategoryTreeId;
+  if (_categoryTreeIds.has(marketplaceId)) return _categoryTreeIds.get(marketplaceId);
 
   const token = await getCatalogToken();
   const res = await fetch(
-    `${taxonomyBaseUrlFor(false)}/get_default_category_tree_id?marketplace_id=${marketplaceId}`,
+    `${taxonomyBaseUrlFor(false)}/get_default_category_tree_id?marketplace_id=${encodeURIComponent(marketplaceId)}`,
     { headers: ebayHeaders(token, marketplaceId) },
   );
   if (!res.ok) {
     const text = await res.text();
     logger.error(`[eBay] getDefaultCategoryTreeId failed: ${res.status} ${text}`);
-    throw new Error(`Failed to resolve eBay category tree: ${res.status}`);
+    throw exposedError(`Failed to resolve eBay category tree: ${res.status}`);
   }
   const data = await res.json();
-  _cachedCategoryTreeId = data.categoryTreeId;
-  logger.debug(`[eBay] Category tree ID for ${marketplaceId}: ${_cachedCategoryTreeId}`);
-  return _cachedCategoryTreeId;
+  _categoryTreeIds.set(marketplaceId, data.categoryTreeId);
+  logger.debug(`[eBay] Category tree ID for ${marketplaceId}: ${data.categoryTreeId}`);
+  return data.categoryTreeId;
 }
 
 async function getItemAspectsForCategory(categoryId, marketplaceId = "EBAY_AU") {
   const token = await getCatalogToken();
   const treeId = await getDefaultCategoryTreeId(marketplaceId);
   const res = await fetch(
-    `${taxonomyBaseUrlFor(false)}/category_tree/${treeId}/get_item_aspects_for_category?category_id=${categoryId}`,
+    `${taxonomyBaseUrlFor(false)}/category_tree/${treeId}/get_item_aspects_for_category?category_id=${encodeURIComponent(categoryId)}`,
     { headers: ebayHeaders(token, marketplaceId) },
   );
   if (!res.ok) {
@@ -862,7 +863,7 @@ async function getItemAspectsForCategory(categoryId, marketplaceId = "EBAY_AU") 
       return [];
     }
     logger.error(`[eBay] getItemAspectsForCategory(${categoryId}) failed: ${res.status} ${text}`);
-    throw new Error(`Failed to fetch category aspects: ${res.status}`);
+    throw exposedError(`Failed to fetch category aspects: ${res.status}`);
   }
   const data = await res.json();
   const aspects = (data.aspects || []).map((a) => ({

@@ -4,6 +4,7 @@ const router = require("express").Router();
 const asyncHandler = require("../middlewares/asyncHandler");
 const { auth, requirePermission } = require("../middlewares/auth");
 const validate = require("../middlewares/validate");
+const connectV = require("../validators/oauth-connect.validation");
 const pagination = require("../middlewares/pagination");
 const v = require("../validators/ebay.listing.validation");
 const settingsV = require("../validators/ebay.settings.validation");
@@ -35,11 +36,11 @@ router.get(
   validate(v.listListings),
   asyncHandler(listingCtrl.getListings),
 );
-router.get("/listings/:id", auth(), requirePermission("listings.view"), asyncHandler(listingCtrl.getListing));
+router.get("/listings/:id", auth(), requirePermission("listings.view"), validate(v.byIdParam), asyncHandler(listingCtrl.getListing));
 // NOTE: deprecated alias of PUT /listings/:id; kept for cached frontends.
 router.put("/listings/:id", auth(), requirePermission("listings.update"), forPlatform(EBAY), validateListingUpdate, asyncHandler(genericListingCtrl.updateListing));
-router.delete("/listings/:id", auth(), requirePermission("listings.delete"), asyncHandler(listingCtrl.deleteListing));
-router.post("/listings/:id/push", auth(), requirePermission("listings.update"), asyncHandler(listingCtrl.pushListing));
+router.delete("/listings/:id", auth(), requirePermission("listings.delete"), validate(v.byIdParam), asyncHandler(listingCtrl.deleteListing));
+router.post("/listings/:id/push", auth(), requirePermission("listings.update"), validate(v.byIdParam), asyncHandler(listingCtrl.pushListing));
 
 // Public, app-wide: eBay's Marketplace Account Deletion notifications.
 router.get("/account-deletion", asyncHandler(ctrl.handleAccountDeletionChallenge));
@@ -56,5 +57,6 @@ router.post("/webhook/subscribe", auth(), requirePermission("integrations.update
 router.get("/oauth/connect-url", auth(), requirePermission("integrations.update"), asyncHandler(ctrl.getConnectUrl));
 // Public — eBay redirects the browser here directly, no JWT available.
 router.get("/oauth/callback", asyncHandler(ctrl.oauthCallback));
+router.post("/oauth/finish", auth(), requirePermission("integrations.update"), validate(connectV.finishConnect), asyncHandler(ctrl.finishOAuth));
 
 module.exports = router;

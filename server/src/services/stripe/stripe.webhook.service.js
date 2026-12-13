@@ -69,7 +69,7 @@ async function handleEvent(event, tenantId) {
       case "payment_intent.succeeded":
         return await handlePaymentSucceeded(event.data.object, tenantId);
       case "payment_intent.payment_failed":
-        return await handlePaymentFailed(event.data.object);
+        return await handlePaymentFailed(event.data.object, tenantId);
       case "charge.refunded":
         return await handleChargeRefunded(event.data.object, tenantId);
       case "charge.refund.updated":
@@ -191,8 +191,9 @@ async function alertPaymentReceived(order, payment) {
   });
 }
 
+// NOTE: each store signs its own events, so only its own rows may match.
 async function handlePaymentSucceeded(intent, tenantId) {
-  const payment = await Payment.findOne({ stripe_payment_intent_id: intent.id });
+  const payment = await Payment.findOne({ stripe_payment_intent_id: intent.id, tenant_id: tenantId });
   if (!payment) {
     logger.error(`[stripe.webhook] payment_intent.succeeded for unknown intent ${intent.id}`);
     return;
@@ -274,8 +275,8 @@ async function handlePaymentSucceeded(intent, tenantId) {
   }
 }
 
-async function handlePaymentFailed(intent) {
-  const payment = await Payment.findOne({ stripe_payment_intent_id: intent.id });
+async function handlePaymentFailed(intent, tenantId) {
+  const payment = await Payment.findOne({ stripe_payment_intent_id: intent.id, tenant_id: tenantId });
   if (!payment) {
     logger.warn(`[stripe.webhook] payment_intent.payment_failed for unknown intent ${intent.id}`);
     return;
@@ -300,7 +301,7 @@ function mapStripeReasonToOurs(stripeReason) {
 
 // Every refund on the charge, ours too: reconcile by stripe_refund_id.
 async function handleChargeRefunded(charge, tenantId) {
-  const payment = await Payment.findOne({ stripe_payment_intent_id: charge.payment_intent });
+  const payment = await Payment.findOne({ stripe_payment_intent_id: charge.payment_intent, tenant_id: tenantId });
   if (!payment) {
     logger.warn(`[stripe.webhook] charge.refunded for unknown intent ${charge.payment_intent}`);
     return;
@@ -328,7 +329,7 @@ async function handleChargeRefunded(charge, tenantId) {
 
 // One Stripe refund object reconciled against our Refund collection.
 async function reconcileStripeRefund(sr, payment, order) {
-  const existing = await Refund.findOne({ "payment_allocations.stripe_refund_id": sr.id });
+  const existing = await Refund.findOne({ "payment_allocations.stripe_refund_id": sr.id, tenant_id: order.tenant_id });
 
   if (existing) {
     // Ours already: confirm settlement only; effects_applied_at blocks reruns.

@@ -66,6 +66,9 @@ const userSchema = buildSchema({
     type: Date,
     default: null,
   },
+  // Wrong-code count and when its window opened; see login-code.service.
+  otp_attempts: { type: Number, default: 0 },
+  otp_window_at: { type: Date, default: null },
   two_factor_enabled: {
     type: Boolean,
     default: false,

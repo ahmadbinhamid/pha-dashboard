@@ -37,6 +37,8 @@ exports.retryLog = async (req, res) => {
     const { platform, logId } = req.params;
     if (!registry.has(platform)) return notFound(res, `Unknown platform: ${platform}`);
 
+    if (!mongoose.isValidObjectId(logId)) return badRequest(res, "logId must be an ObjectId");
+
     const result = await channelService.retryChannelLog(req.tenantId, platform, logId);
     if (!result) return notFound(res, "Log entry not found");
     return success(res, result, "Retry enqueued");

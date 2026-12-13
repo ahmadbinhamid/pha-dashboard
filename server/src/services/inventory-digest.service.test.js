@@ -39,7 +39,7 @@ async function makeLowStockFixture(tenantId, threshold = 5) {
     price: 10,
     status: "active",
   });
-  await Inventory.create({ product: product._id, variant: null, location: location._id, stock_count: threshold - 1 });
+  await Inventory.create({ tenant_id: tenantId, product: product._id, variant: null, location: location._id, stock_count: threshold - 1 });
   return { location, product };
 }
 

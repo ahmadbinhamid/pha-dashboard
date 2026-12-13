@@ -1,4 +1,5 @@
 // models/ProductVariant.js
+// One choice combination of a product, with its own price and SKU.
 
 const { model, Schema } = require("mongoose");
 const { buildSchema } = require("./base.model");
@@ -11,7 +12,6 @@ const combinationSchema = new Schema(
 );
 
 const productVariantSchema = buildSchema({
-  // Backfilled onto every existing ProductVariant by scripts/backfillTenantId.js.
   tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", required: true },
   product: {
     type: Schema.Types.ObjectId,
@@ -34,6 +34,8 @@ const productVariantSchema = buildSchema({
   },
 });
 
-productVariantSchema.index({ sku: 1 }, { sparse: true });
+productVariantSchema.index({ tenant_id: 1, product: 1 });
+productVariantSchema.index({ product: 1 });
+productVariantSchema.index({ tenant_id: 1, sku: 1 }, { partialFilterExpression: { sku: { $type: "string" } } });
 
 module.exports = model("ProductVariant", productVariantSchema);

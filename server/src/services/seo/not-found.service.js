@@ -3,16 +3,20 @@
 
 const NotFoundHit = require("../../models/NotFoundHit");
 const { httpError } = require("../../utils/http/httpError");
-const { NOT_FOUND_IGNORED } = require("../../constants/seo.constants");
+const { NOT_FOUND_IGNORED, MAX_NOT_FOUND_PATHS } = require("../../constants/seo.constants");
+
+// Anyone can request made-up paths, so a store keeps a bounded number.
+async function saveMiss(tenantId, path) {
+  const seen = { $inc: { hits: 1 }, $set: { last_hit_at: new Date() } };
+  const { matchedCount } = await NotFoundHit.updateOne({ tenant_id: tenantId, path }, seen);
+  if (matchedCount || (await countMisses(tenantId)) >= MAX_NOT_FOUND_PATHS) return;
+  await NotFoundHit.updateOne({ tenant_id: tenantId, path }, seen, { upsert: true });
+}
 
 /** Counts a dead path; never throws, a log failure must not break a page. */
 async function recordMiss(tenantId, path) {
   if (!path || path === "/" || NOT_FOUND_IGNORED.test(path)) return;
-  await NotFoundHit.updateOne(
-    { tenant_id: tenantId, path },
-    { $inc: { hits: 1 }, $set: { last_hit_at: new Date() } },
-    { upsert: true },
-  ).catch(() => {});
+  await saveMiss(tenantId, path).catch(() => {});
 }
 
 async function listMisses(tenantId, { skip = 0, limit = 25 } = {}) {

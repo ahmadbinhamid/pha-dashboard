@@ -36,6 +36,9 @@ function fakeRes() {
   };
 }
 
+// Catalogue staff see drafts; anyone else only published products.
+const STAFF = { status: "active", role_id: { name: "Sales", permissions: ["products.view"] } };
+
 const makeProduct = (tenantId, extra) => {
   const suffix = crypto.randomUUID();
   return Product.create({ tenant_id: tenantId, title: `Brake pads ${suffix}`, slug: `pads-${suffix}`, status: "active", ...extra });
@@ -46,7 +49,7 @@ async function searchWith(tenantId, products, query) {
   const search = mock.method(searchService, "searchProducts", async () => ({ ids: products.map((p) => String(p._id)), total: products.length }));
   const res = fakeRes();
   await productController.getProducts(
-    { query: { search: "brake pads", ...query }, tenantId, user: { _id: fixtureId() }, pagination: { page: 1, limit: 20, skip: 0 } },
+    { query: { search: "brake pads", ...query }, tenantId, user: { _id: fixtureId() }, membership: STAFF, pagination: { page: 1, limit: 20, skip: 0 } },
     res,
   );
   assert.equal(res.statusCode, 200);

@@ -52,9 +52,9 @@ test("getLowStockItems: threshold boundary — at threshold included, above excl
   const outOfStock = await makeProduct(tenantId);
   cleanupOnExit(t, { products: [atThreshold, aboveThreshold, outOfStock], locations: [location] });
 
-  await Inventory.create({ product: atThreshold._id, variant: null, location: location._id, stock_count: 5 });
-  await Inventory.create({ product: aboveThreshold._id, variant: null, location: location._id, stock_count: 6 });
-  await Inventory.create({ product: outOfStock._id, variant: null, location: location._id, stock_count: 0 });
+  await Inventory.create({ tenant_id: tenantId, product: atThreshold._id, variant: null, location: location._id, stock_count: 5 });
+  await Inventory.create({ tenant_id: tenantId, product: aboveThreshold._id, variant: null, location: location._id, stock_count: 6 });
+  await Inventory.create({ tenant_id: tenantId, product: outOfStock._id, variant: null, location: location._id, stock_count: 0 });
 
   const items = await getLowStockItems(tenantId, 5);
   const ids = items.map((i) => i.product_id.toString());
@@ -77,8 +77,8 @@ test("getLowStockItems: multi-location stock is summed before comparing against 
   cleanupOnExit(t, { products: [product], locations: [locationA, locationB] });
 
   // 3 + 3 = 6, above threshold 5: proves the aggregation sums across locations.
-  await Inventory.create({ product: product._id, variant: null, location: locationA._id, stock_count: 3 });
-  await Inventory.create({ product: product._id, variant: null, location: locationB._id, stock_count: 3 });
+  await Inventory.create({ tenant_id: tenantId, product: product._id, variant: null, location: locationA._id, stock_count: 3 });
+  await Inventory.create({ tenant_id: tenantId, product: product._id, variant: null, location: locationB._id, stock_count: 3 });
 
   const items = await getLowStockItems(tenantId, 5);
   assert.ok(
@@ -106,7 +106,7 @@ test("getLowStockItems: a variant's own SKU wins over the parent product's SKU",
   });
   cleanupOnExit(t, { products: [product], variants: [variant], locations: [location] });
 
-  await Inventory.create({ product: product._id, variant: variant._id, location: location._id, stock_count: 2 });
+  await Inventory.create({ tenant_id: tenantId, product: product._id, variant: variant._id, location: location._id, stock_count: 2 });
 
   const items = await getLowStockItems(tenantId, 5);
   const row = items.find((i) => i.variant_id?.toString() === variant._id.toString());
@@ -127,7 +127,7 @@ test("getLowStockItems: a variant with no SKU of its own falls back to the paren
   });
   cleanupOnExit(t, { products: [product], variants: [variant], locations: [location] });
 
-  await Inventory.create({ product: product._id, variant: variant._id, location: location._id, stock_count: 1 });
+  await Inventory.create({ tenant_id: tenantId, product: product._id, variant: variant._id, location: location._id, stock_count: 1 });
 
   const items = await getLowStockItems(tenantId, 5);
   const row = items.find((i) => i.variant_id?.toString() === variant._id.toString());
@@ -142,7 +142,7 @@ test("getLowStockItems: scoped to the requesting tenant only", async (t) => {
   const productB = await makeProduct(tenantB);
   cleanupOnExit(t, { products: [productB], locations: [locationA] });
 
-  await Inventory.create({ product: productB._id, variant: null, location: locationA._id, stock_count: 1 });
+  await Inventory.create({ tenant_id: tenantB, product: productB._id, variant: null, location: locationA._id, stock_count: 1 });
 
   const itemsForA = await getLowStockItems(tenantA, 5);
   assert.ok(
@@ -157,7 +157,7 @@ test("getLowStockItems: a soft-deleted product is excluded", async (t) => {
   const product = await makeProduct(tenantId);
   cleanupOnExit(t, { products: [product], locations: [location] });
 
-  await Inventory.create({ product: product._id, variant: null, location: location._id, stock_count: 1 });
+  await Inventory.create({ tenant_id: tenantId, product: product._id, variant: null, location: location._id, stock_count: 1 });
 
   product.deleted_at = new Date();
   await product.save();

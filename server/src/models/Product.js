@@ -115,16 +115,22 @@ const productSchema = buildSchema({
 });
 
 productSchema.index({ tenant_id: 1, slug: 1 }, { unique: true });
-productSchema.index({ sku: 1 }, { sparse: true });
 // Partial, not sparse: sku is stored as null, which sparse still indexes.
 productSchema.index(
   { tenant_id: 1, sku: 1 },
   { unique: true, partialFilterExpression: { sku: { $type: "string" } } },
 );
-productSchema.index({ price: 1 });
-productSchema.index({ rating: -1 });
-productSchema.index({ "vehicle.make": 1, "vehicle.model": 1, "vehicle.model_code": 1 });
-productSchema.index({ "additional_fitments.make": 1, "additional_fitments.model": 1, "additional_fitments.model_code": 1 });
+// Catalogue sorts and filters, always inside one tenant.
+productSchema.index({ tenant_id: 1, created_at: -1 });
+productSchema.index({ tenant_id: 1, price: 1 });
+productSchema.index({ tenant_id: 1, rating: -1 });
+productSchema.index({ tenant_id: 1, "vehicle.make": 1, "vehicle.model": 1, "vehicle.model_code": 1 });
+productSchema.index({
+  tenant_id: 1,
+  "additional_fitments.make": 1,
+  "additional_fitments.model": 1,
+  "additional_fitments.model_code": 1,
+});
 // getProductCountsByCategory; autoIndex is off in prod, so build it manually.
 productSchema.index({ tenant_id: 1, categories: 1, is_published_online: 1, status: 1 });
 

@@ -1,5 +1,5 @@
 // services/invite.service.js
-// New emails get a set-password link; existing accounts are added directly.
+// New emails get a set-password link; existing accounts accept by email.
 
 const crypto = require("node:crypto");
 const config = require("../config");
@@ -8,15 +8,13 @@ const Membership = require("../models/Membership");
 const User = require("../models/User");
 const Role = require("../models/Role");
 const membershipService = require("./membership.service");
+const { httpError } = require("../utils/http/httpError");
+const { toPublicUser } = require("../utils/user");
 const { toUploadUrl } = require("../utils/uploadUrl");
 const { INVITE_STATUS, SYSTEM_ROLE } = require("../constants/access.constants");
 const { USER_ROLE, USER_STATUS } = require("../constants/user.constants");
 
 const TOKEN_BYTES = 32; // 64 hex characters, matching flowpos-backend's link length
-
-function httpError(message, status, props = {}) {
-  return Object.assign(new Error(message), { status, ...props });
-}
 
 function normaliseEmail(email) {
   return String(email || "").trim().toLowerCase();
@@ -85,14 +83,6 @@ async function staffRole(tenantId) {
   return roles[SYSTEM_ROLE.STAFF];
 }
 
-// A tenant role an invite may grant; the Admin (owner) role never is.
-async function assignableRole(tenantId, roleId) {
-  const role = await Role.findOne({ _id: roleId, tenant_id: tenantId }).lean();
-  if (!role) throw httpError("That role doesn't belong to this organisation.", 422);
-  if (membershipService.isAdminRole(role)) throw httpError("The Admin role can't be given to someone else.", 422);
-  return role;
-}
-
 // Account for an email: an activated one if any, else a still-pending one.
 async function findAccountByEmail(email) {
   const accounts = await User.find({ email }).select("_id status first_name last_name").lean();
@@ -106,11 +96,23 @@ function resendWaitSeconds(invite) {
   return Math.max(0, Math.ceil(config.invites.resendCooldownSeconds - elapsed));
 }
 
-/** Adds Staff: existing accounts join directly, new ones get a pending one. */
-async function inviteUser({ tenantId, firstName, lastName, email, roleId = null, invitedBy = null }) {
+/** Opens (or reopens) the one invitation row this email has in the tenant. */
+async function openInvitation({ tenantId, email, roleId, invitedBy }) {
+  const invite =
+    (await Invitation.findOne({ tenant_id: tenantId, email }).select("+token_hash")) ||
+    new Invitation({ tenant_id: tenantId, email });
+  invite.role_id = roleId;
+  invite.invited_by = invitedBy ?? invite.invited_by;
+  const token = reopen(invite);
+  await invite.save();
+  return { invitation: await getInvitationById(invite._id, tenantId), token };
+}
+
+/** Invites by email; `held` is what the inviter can do themselves. */
+async function inviteUser({ tenantId, firstName, lastName, email, roleId = null, invitedBy = null, held }) {
   const address = normaliseEmail(email);
   if (!address) throw httpError("An email address is required.", 422);
-  const role = roleId ? await assignableRole(tenantId, roleId) : await staffRole(tenantId);
+  const role = await membershipService.assignableRole(tenantId, roleId ?? (await staffRole(tenantId))._id, held);
   const account = await findAccountByEmail(address);
 
   if (account && (await Membership.exists({ tenant_id: tenantId, user_id: account._id }))) {
@@ -118,10 +120,11 @@ async function inviteUser({ tenantId, firstName, lastName, email, roleId = null,
     throw httpError(pending ? "They're already invited; resend the invite instead." : "That person is already a member of this organisation.", 422);
   }
 
-  // NOTE: never a password link for a live account; that would allow takeover.
+  const opening = { tenantId, email: address, roleId: role._id, invitedBy };
+
+  // NOTE: joins only via the emailed link; signup never proved the mailbox.
   if (account && account.status !== USER_STATUS.INVITED) {
-    await membershipService.addMember({ tenantId, userId: account._id, roleId: role._id, invitedBy });
-    return { mode: "added", user: account };
+    return { mode: "existing", ...(await openInvitation(opening)) };
   }
 
   const user =
@@ -138,15 +141,7 @@ async function inviteUser({ tenantId, firstName, lastName, email, roleId = null,
     }));
   await membershipService.addMember({ tenantId, userId: user._id, roleId: role._id, invitedBy });
 
-  const invite =
-    (await Invitation.findOne({ tenant_id: tenantId, email: address }).select("+token_hash")) ||
-    new Invitation({ tenant_id: tenantId, email: address });
-  invite.role_id = role._id;
-  invite.invited_by = invitedBy ?? invite.invited_by;
-  const token = reopen(invite);
-  await invite.save();
-
-  return { mode: "invited", user, invitation: await getInvitationById(invite._id, tenantId), token };
+  return { mode: "invited", user, ...(await openInvitation(opening)) };
 }
 
 /** Same row, new link; the old link dies. Refused once accepted. */
@@ -319,7 +314,7 @@ async function registerFromInvite(token, { first_name, last_name, password, phon
   close(invite, INVITE_STATUS.ACCEPTED, "accepted_at");
   await invite.save();
 
-  return { user, invitation: await getInvitationById(invite._id, invite.tenant_id) };
+  return { user: toPublicUser(user), invitation: await getInvitationById(invite._id, invite.tenant_id) };
 }
 
 /** Sets the invitee's first password; returns their email to log in with. */

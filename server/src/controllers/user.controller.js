@@ -1,30 +1,14 @@
+// controllers/user.controller.js
+// The signed-in user's own profile; teammates are managed as members.
+
 const {
-  listUsers,
   getPublicUserById,
   updateUserProfile,
   setTwoFactorEnabled,
-  deleteUser,
+  findUserByIdWithPassword,
 } = require("../services/user.service");
-const { success, notFound, unauthorized, systemfailure } = require("../utils/http/response");
-const { USER_STATUS } = require("../constants/user.constants");
-
-exports.getUsers = async (req, res) => {
-  try {
-    const { page = 1, limit = 20, skip = 0 } = req.pagination || {};
-    const { status } = req.query || {};
-
-    const filter = { tenant_id: req.tenantId };
-    if (status === USER_STATUS.ACTIVE) filter.status = USER_STATUS.ACTIVE;
-    if (status === USER_STATUS.INACTIVE) filter.status = USER_STATUS.INACTIVE;
-
-    const { items, total } = await listUsers(filter, { skip, limit });
-
-    const totalPages = Math.ceil(total / limit) || 1;
-    return success(res, { items, total, page, pageSize: limit, totalPages });
-  } catch (err) {
-    return systemfailure(res, err);
-  }
-};
+const { comparePassword } = require("../utils/auth/crypto");
+const { success, badRequest, notFound, unauthorized, systemfailure } = require("../utils/http/response");
 
 // GET /user/profile  (self)
 exports.getProfile = async (req, res) => {
@@ -59,22 +43,20 @@ exports.updateUser = async (req, res) => {
 exports.setTwoFactor = async (req, res) => {
   try {
     const id = req.user?._id || req.user?.sub;
-    const { enabled } = req.body;
+    const { enabled, current_password } = req.body;
+
+    // A stolen session alone must not be able to weaken the account.
+    if (!enabled) {
+      const account = await findUserByIdWithPassword(id);
+      if (!account) return unauthorized(res, "Unauthorized");
+      const ok = await comparePassword(current_password, account.password);
+      if (!ok) return badRequest(res, "Current password is incorrect");
+    }
 
     const user = await setTwoFactorEnabled(id, enabled);
     if (!user) return notFound(res, "User not found");
 
     return success(res, user, enabled ? "Two-factor authentication enabled" : "Two-factor authentication disabled");
-  } catch (err) {
-    return systemfailure(res, err);
-  }
-};
-
-exports.deleteUser = async (req, res) => {
-  try {
-    const doc = await deleteUser(req.params.id, req.tenantId);
-    if (!doc) return notFound(res, "User not found");
-    return success(res, null, "User deleted");
   } catch (err) {
     return systemfailure(res, err);
   }
