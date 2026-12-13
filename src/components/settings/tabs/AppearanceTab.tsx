@@ -53,7 +53,7 @@ export function AppearanceTab({ settings, loading }: { settings?: TenantSettings
         title="Interface Theme"
         description="How the dashboard looks on this device. Stored per browser, not per account — each device can differ."
       >
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div role="radiogroup" aria-label="Interface theme" className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <ThemeModeCard
             mode="light"
             label="Light Mode"

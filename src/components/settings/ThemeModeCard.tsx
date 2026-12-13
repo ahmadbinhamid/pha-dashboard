@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { cn } from "@/utils/cn";
+import { OptionTile } from "@/components/ui/OptionTile";
 import { ThemeModePreview } from "@/components/settings/ThemeModePreview";
 import type { ThemeMode } from "@/hooks";
 
@@ -20,15 +20,7 @@ export function ThemeModeCard({
   onSelect: (mode: ThemeMode) => void;
 }) {
   return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={() => onSelect(mode)}
-      className={cn(
-        "rounded-xl border-2 p-4 text-left transition-all",
-        selected ? "border-accent bg-accent/5 ring-2 ring-accent/20" : "border-border hover:border-fg/20",
-      )}
-    >
+    <OptionTile selected={selected} onSelect={() => onSelect(mode)} showCheck={false} className="rounded-xl p-4">
       <div className="mb-3 h-28 w-full overflow-hidden rounded-lg border border-border shadow-inner">
         <ThemeModePreview mode={mode} />
       </div>
@@ -47,6 +39,6 @@ export function ThemeModeCard({
           </span>
         ) : null}
       </div>
-    </button>
+    </OptionTile>
   );
 }

@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { cn } from "@/utils/cn";
 import type { PermissionGroup } from "@/types/access";
 
 /** Grid from GET /roles/permissions so it matches what the server accepts. */
