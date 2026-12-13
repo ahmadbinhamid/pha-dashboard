@@ -76,6 +76,16 @@ async function enqueueFollowUpSends(sendIds) {
   return ensureCampaignQueue().addBulk(jobs);
 }
 
+/** jobId per send record, so a re-run sweep can't email anyone twice. */
+async function enqueueAutomationSends(sendIds) {
+  const jobs = sendIds.map((id) => ({
+    name: CAMPAIGN_JOB.AUTOMATION_SEND,
+    data: { sendId: String(id) },
+    opts: { ...SEND_JOB_OPTS, jobId: `automation:${id}` },
+  }));
+  return ensureCampaignQueue().addBulk(jobs);
+}
+
 async function enqueueTestSend(campaignId, tenantId, to) {
   const data = { campaignId: String(campaignId), tenantId: String(tenantId), to };
   return withDeadline(ensureCampaignQueue().add(CAMPAIGN_JOB.TEST, data, { attempts: 2, removeOnComplete: true }));
@@ -90,4 +100,5 @@ module.exports = {
   enqueueSendBatches,
   enqueueTestSend,
   enqueueFollowUpSends,
+  enqueueAutomationSends,
 };

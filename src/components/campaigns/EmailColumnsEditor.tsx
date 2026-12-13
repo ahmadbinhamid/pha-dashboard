@@ -22,7 +22,7 @@ function childSummary(block: LeafBlock) {
 
 export function EmailColumnsEditor({ props, onChange, onSelectChild }: EmailColumnsEditorProps) {
   const setColumn = (index: number, blocks: LeafBlock[]) => {
-    const columns = props.columns.map((c, i) => (i === index ? { blocks } : c)) as ColumnsProps["columns"];
+    const columns = props.columns.map((c, i) => (i === index ? { blocks } : c));
     onChange({ ...props, columns });
   };
 
@@ -84,7 +84,7 @@ export function EmailColumnsEditor({ props, onChange, onSelectChild }: EmailColu
               ))}
             </ul>
           ) : (
-            <p className="text-2xs text-fg/50">Empty. Add a heading, text, image or button.</p>
+            <p className="text-2xs text-fg/50">Empty. Add a block here, or drag one onto the column.</p>
           )}
         </div>
       ))}

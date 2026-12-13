@@ -43,18 +43,30 @@ const escapeHtml = (value) =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 
-const MERGE_TAG_PATTERN = new RegExp(`{{\\s*(${MERGE_TAGS.join("|")})\\s*}}`, "g");
+// "{{first_name|mate}}" carries its own fallback for a blank value.
+const MERGE_TAG_PATTERN = new RegExp(`{{\\s*(${MERGE_TAGS.join("|")})\\s*(?:\\|([^}]*))?}}`, "g");
 
 // "Hi {{first_name}}" must still read naturally for a contact with no name.
 const MERGE_FALLBACKS = Object.freeze({ first_name: "there" });
 
+const fullName = (c) => [c?.first_name, c?.last_name].filter(Boolean).join(" ");
+
 /** Replaces {{first_name}} etc.; `escape` is off for plain-text subjects. */
 function fillMergeTags(text, contact, { escape = true } = {}) {
-  return String(text || "").replace(MERGE_TAG_PATTERN, (_, tag) => {
-    const value = contact?.[tag] || MERGE_FALLBACKS[tag] || "";
+  return String(text || "").replace(MERGE_TAG_PATTERN, (_, tag, fallback) => {
+    const own = tag === "full_name" ? fullName(contact) : contact?.[tag];
+    const value = own || fallback?.trim() || MERGE_FALLBACKS[tag] || "";
     return escape ? escapeHtml(value) : value;
   });
 }
+
+/** Contact fields plus the store's own, for {{store_name}} and friends. */
+const withStoreMergeValues = (contact, profile, fallbackName) => ({
+  ...contact,
+  store_name: profile?.company_name || fallbackName || "",
+  store_phone: profile?.phone || "",
+  store_email: profile?.email || "",
+});
 
 /** True when the HTML has no visible text or image, e.g. "<p></p>". */
 function isBlankHtml(html) {
@@ -73,4 +85,11 @@ function htmlToPlainText(html) {
   });
 }
 
-module.exports = { sanitizeEmailHtml, fillMergeTags, escapeHtml, isBlankHtml, htmlToPlainText };
+module.exports = {
+  sanitizeEmailHtml,
+  fillMergeTags,
+  withStoreMergeValues,
+  escapeHtml,
+  isBlankHtml,
+  htmlToPlainText,
+};

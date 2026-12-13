@@ -1,5 +1,5 @@
 import { DEFAULT_BLOCK_PROPS, DEFAULT_DESIGN_SETTINGS } from "@/config/emailBuilder";
-import type { BlockType, DesignBlock, EmailDesign, LeafBlock, LeafBlockType } from "@/types/campaign";
+import type { BlockType, ColumnsProps, DesignBlock, EmailDesign, LeafBlock, LeafBlockType } from "@/types/campaign";
 
 export const newBlockId = () => Math.random().toString(36).slice(2, 10);
 
@@ -31,8 +31,16 @@ export const emptyDesign = (): EmailDesign => ({ settings: { ...DEFAULT_DESIGN_S
 /** Fills settings a saved or API-made design left out, keeping its ids. */
 export const normalizeDesign = (design: Partial<EmailDesign> | null | undefined): EmailDesign => ({
   settings: { ...DEFAULT_DESIGN_SETTINGS, ...design?.settings },
-  blocks: design?.blocks ?? [],
+  blocks: (design?.blocks ?? []).map(withDefaultProps),
 });
+
+/** Older saves can lack props or column blocks; defaults fill the gaps. */
+function withDefaultProps<B extends DesignBlock>(block: B): B {
+  const props = { ...structuredClone(DEFAULT_BLOCK_PROPS[block.type]), ...block.props };
+  if (block.type !== "columns") return { ...block, props };
+  const columns = (props as ColumnsProps).columns.map((c) => ({ ...c, blocks: (c.blocks ?? []).map(withDefaultProps) }));
+  return { ...block, props: { ...props, columns } };
+}
 
 /** Campaigns written before the builder become one text block. */
 export function designFromHtml(html: string): EmailDesign {
@@ -69,7 +77,7 @@ export function replaceBlock(design: EmailDesign, id: string, next: DesignBlock)
     if (block.type !== "columns") return block;
     const columns = block.props.columns.map((col) => ({
       blocks: col.blocks.map((b) => (b.id === id ? (next as LeafBlock) : b)),
-    })) as typeof block.props.columns;
+    }));
     return { ...block, props: { ...block.props, columns } };
   });
   return { ...design, blocks };
@@ -81,7 +89,57 @@ export function removeBlock(design: EmailDesign, id: string): EmailDesign {
     .map((block) => {
       if (block.type !== "columns") return block;
       const columns = block.props.columns.map((col) => ({ blocks: col.blocks.filter((b) => b.id !== id) }));
-      return { ...block, props: { ...block.props, columns: columns as typeof block.props.columns } };
+      return { ...block, props: { ...block.props, columns } };
     });
   return { ...design, blocks };
+}
+
+/** Resizes to `count` columns; blocks from dropped columns join the last. */
+export function setColumnCount(props: ColumnsProps, count: number): ColumnsProps {
+  const columns = props.columns.slice(0, count).map((c) => ({ blocks: [...c.blocks] }));
+  while (columns.length < count) columns.push({ blocks: [] });
+  const spill = props.columns.slice(count).flatMap((c) => c.blocks);
+  columns[count - 1].blocks.push(...spill);
+  return { ...props, columns };
+}
+
+/** Puts `leaf` at the end of column `index` of columns block `columnsId`. */
+export function addToColumn(design: EmailDesign, columnsId: string, index: number, leaf: LeafBlock): EmailDesign {
+  const blocks = design.blocks.map((block) => {
+    if (block.id !== columnsId || block.type !== "columns") return block;
+    const columns = block.props.columns.map((col, i) => (i === index ? { blocks: [...col.blocks, leaf] } : col));
+    return { ...block, props: { ...block.props, columns } };
+  });
+  return { ...design, blocks };
+}
+
+/** Moves a top-level leaf block into a column, keeping its id. */
+export function moveIntoColumn(design: EmailDesign, blockId: string, columnsId: string, index: number): EmailDesign {
+  const block = design.blocks.find((b) => b.id === blockId);
+  if (!block || block.id === columnsId) return design;
+  const without = { ...design, blocks: design.blocks.filter((b) => b.id !== blockId) };
+  return addToColumn(without, columnsId, index, block as LeafBlock);
+}
+
+/** YouTube's own still for a watch, share or Shorts link; null otherwise. */
+export function youtubeThumbnail(url: string): string | null {
+  const m = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
+  return m ? `https://img.youtube.com/vi/${m[1]}/hqdefault.jpg` : null;
+}
+
+/** Days, hours and minutes left, or null once the end has passed. */
+export function countdownParts(endAt: string, now = Date.now()) {
+  let secs = Math.floor((new Date(endAt).getTime() - now) / 1000);
+  if (!(secs > 0)) return null;
+  return (
+    [
+      ["DAYS", 86400],
+      ["HRS", 3600],
+      ["MINS", 60],
+    ] as const
+  ).map(([label, size]) => {
+    const value = Math.floor(secs / size);
+    secs -= value * size;
+    return { label, value: String(Math.min(value, 99)).padStart(2, "0") };
+  });
 }

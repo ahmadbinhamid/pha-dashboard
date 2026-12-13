@@ -6,7 +6,7 @@ import { TextStyle } from "@tiptap/extension-text-style";
 import Placeholder from "@tiptap/extension-placeholder";
 import Underline from "@tiptap/extension-underline";
 import Image from "@tiptap/extension-image";
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
 import { RichTextLinkPopover } from "@/components/ui/RichTextLinkPopover";
 import { RichTextToolbarButton } from "@/components/ui/RichTextToolbarButton";
@@ -43,6 +43,8 @@ interface RichTextEditorProps {
   // Opt-in, so short fields (policies, descriptions) keep a lean toolbar.
   enableLinks?: boolean;
   enableImages?: boolean;
+  // Extra toolbar controls, given a way to insert text at the cursor.
+  toolbarExtra?: (insertText: (text: string) => void) => ReactNode;
 }
 
 const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
@@ -56,6 +58,7 @@ export function RichTextEditor({
   readOnly = false,
   enableLinks = false,
   enableImages = false,
+  toolbarExtra,
 }: RichTextEditorProps) {
   const editor = useEditor({
     extensions: [
@@ -255,6 +258,9 @@ export function RichTextEditor({
           >
             <RemoveFormatting className="h-3.5 w-3.5" />
           </RichTextToolbarButton>
+          {toolbarExtra ? (
+            <div className="ml-auto">{toolbarExtra((text) => editor.chain().focus().insertContent(text).run())}</div>
+          ) : null}
         </div>
       )}
 

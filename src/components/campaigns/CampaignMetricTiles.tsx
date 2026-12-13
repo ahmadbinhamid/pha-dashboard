@@ -1,7 +1,7 @@
 import { MailCheck, MailX, MousePointerClick, MailOpen, Send, UserMinus } from "lucide-react";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { MetricGrid } from "@/components/dashboard/MetricGrid";
-import { formatRate, hasTracking } from "@/lib/campaigns/campaignStats";
+import { formatRate, hasClickTracking, hasTracking } from "@/lib/campaigns/campaignStats";
 import type { CampaignTotals } from "@/types/campaign";
 
 interface CampaignMetricTilesProps {
@@ -10,11 +10,12 @@ interface CampaignMetricTilesProps {
 }
 
 const ICON = "h-4 w-4";
-const UNTRACKED = "Tracked on Mailjet sends";
+const UNTRACKED = "Needs Mailjet";
 
 /** Sent, delivery, opens, clicks, bounces and unsubscribes, as tiles. */
 export function CampaignMetricTiles({ totals, loading }: CampaignMetricTilesProps) {
   const tracked = hasTracking(totals);
+  const clicksKnown = hasClickTracking(totals);
   const t = totals;
   const count = (n: number | undefined, label: string) => (tracked && n !== undefined ? `${n.toLocaleString()} ${label}` : UNTRACKED);
 
@@ -48,8 +49,8 @@ export function CampaignMetricTiles({ totals, loading }: CampaignMetricTilesProp
       <MetricCard
         size="sm"
         label="Click rate"
-        value={tracked ? formatRate(t?.rates.click) : "—"}
-        subLabel={count(t?.clicked, "clicked")}
+        value={clicksKnown ? formatRate(t?.rates.click) : "—"}
+        subLabel={clicksKnown && t ? `${t.clicked.toLocaleString()} clicked` : UNTRACKED}
         icon={<MousePointerClick className={ICON} />}
         loading={loading}
       />

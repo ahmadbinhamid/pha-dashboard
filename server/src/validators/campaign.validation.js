@@ -11,6 +11,7 @@ const {
   MAX_MONTHLY_DAY,
   LIST_NAME_MAX,
   MAX_SELECTED_CONTACTS,
+  TEMPLATE_NAME_MAX,
 } = require("../constants/campaign.constants");
 const { design } = require("./campaign-design.validation");
 const { isValidTimezone } = require("../utils/campaignSchedule");
@@ -89,7 +90,7 @@ const previewCampaign = {
   }),
 };
 
-const templateName = Joi.string().trim().min(1).max(80);
+const templateName = Joi.string().trim().min(1).max(TEMPLATE_NAME_MAX);
 const createTemplate = { body: Joi.object({ name: templateName.required(), design: design.required() }) };
 const updateTemplate = { ...byIdParam, body: Joi.object({ name: templateName, design }).min(1) };
 
@@ -105,8 +106,29 @@ const analytics = {
 
 const mailjetWebhook = { params: Joi.object({ token: Joi.string().hex().length(48).required() }) };
 
+const hexColour = Joi.string().pattern(/^[0-9a-fA-F]{6}$/);
+const countdownImage = {
+  query: Joi.object({
+    end: Joi.date().iso().required(),
+    bg: hexColour.default("18181b"),
+    fg: hexColour.default("ffffff"),
+    x: Joi.string().trim().max(60).default("Offer ended"),
+  }),
+};
+
+const trackedClick = {
+  params: Joi.object({
+    runId: objectId.required(),
+    index: Joi.number().integer().min(0).max(500).required(),
+    contactId: objectId.required(),
+    sig: Joi.string().pattern(/^[\w-]{16}$/).required(),
+  }),
+};
+
 module.exports = {
   byIdParam,
+  countdownImage,
+  trackedClick,
   listCampaigns,
   createCampaign,
   updateCampaign,

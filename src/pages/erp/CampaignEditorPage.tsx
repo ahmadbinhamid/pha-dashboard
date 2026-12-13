@@ -7,6 +7,7 @@ import { SkeletonText } from "@/components/ui/Skeleton";
 import { NotFoundState } from "@/components/shared/NotFoundState";
 import { CampaignForm } from "@/components/campaigns/CampaignForm";
 import { CampaignPerformanceCard } from "@/components/campaigns/CampaignPerformanceCard";
+import { CampaignLinkClicksCard } from "@/components/campaigns/CampaignLinkClicksCard";
 import { CampaignRunsTable } from "@/components/campaigns/CampaignRunsTable";
 import { CampaignSendCard } from "@/components/campaigns/CampaignSendCard";
 import { CampaignStatusBadge } from "@/components/campaigns/CampaignStatusBadge";
@@ -75,6 +76,7 @@ export default function CampaignEditorPage() {
             campaign ? (
               <div className="space-y-4">
                 <CampaignPerformanceCard campaign={campaign} />
+                <CampaignLinkClicksCard campaign={campaign} />
                 <CampaignRunsTable runs={campaign.runs} />
               </div>
             ) : null

@@ -129,6 +129,8 @@ export interface CampaignRates {
 export interface CampaignTotals extends CampaignCounters {
   runs: number;
   tracked_sent: number;
+  // SMTP sends whose links were tracked, so clicks are known for them too.
+  smtp_click_sent: number;
   rates: CampaignRates;
 }
 
@@ -205,7 +207,7 @@ export interface CampaignPayload {
   recurrence?: CampaignRecurrence;
 }
 
-export type CampaignsTab = "campaigns" | "contacts" | "follow-ups" | "feedback";
+export type CampaignsTab = "campaigns" | "contacts" | "follow-ups" | "automations" | "feedback";
 
 // Email builder, mirroring server/src/validators/campaign-design.validation.
 
@@ -302,17 +304,77 @@ export interface SocialProps extends BlockCommon {
   links: SocialLink[];
 }
 
+export interface DiscountProps extends BlockCommon {
+  title: string;
+  code: string;
+  subtitle: string;
+  align: BlockAlign;
+  bg_color: string;
+  text_color: string;
+  border_color: string;
+}
+
+export interface VideoProps extends BlockCommon {
+  url: string;
+  // Blank uses the YouTube still for YouTube links.
+  thumbnail: string;
+  alt: string;
+  caption: string;
+  width: number;
+  align: BlockAlign;
+  radius: number;
+}
+
+export interface CountdownProps extends BlockCommon {
+  // ISO time; null until picked.
+  end_at: string | null;
+  label: string;
+  expired_text: string;
+  align: BlockAlign;
+  bg_color: string;
+  text_color: string;
+}
+
+export interface NavLink {
+  label: string;
+  url: string;
+}
+
+export interface HeaderProps extends BlockCommon {
+  show_logo: boolean;
+  logo_width: number;
+  links: NavLink[];
+  align: BlockAlign;
+  link_color?: string;
+}
+
+export interface FooterProps extends BlockCommon {
+  text: string;
+  links: NavLink[];
+  align: BlockAlign;
+  color?: string;
+  font_size?: number;
+}
+
 export type LeafBlock =
   | { id: string; type: "heading"; props: HeadingProps }
   | { id: string; type: "text"; props: TextProps }
   | { id: string; type: "button"; props: ButtonProps }
   | { id: string; type: "image"; props: ImageProps }
   | { id: string; type: "divider"; props: DividerProps }
-  | { id: string; type: "spacer"; props: SpacerProps };
+  | { id: string; type: "spacer"; props: SpacerProps }
+  | { id: string; type: "discount"; props: DiscountProps }
+  | { id: string; type: "video"; props: VideoProps }
+  | { id: string; type: "countdown"; props: CountdownProps };
+
+export interface DesignColumn {
+  blocks: LeafBlock[];
+}
 
 export interface ColumnsProps extends BlockCommon {
   gap: number;
-  columns: [{ blocks: LeafBlock[] }, { blocks: LeafBlock[] }];
+  // One to four, equal widths; they stack on phones.
+  columns: DesignColumn[];
 }
 
 export type DesignBlock =
@@ -320,7 +382,9 @@ export type DesignBlock =
   | { id: string; type: "logo"; props: LogoProps }
   | { id: string; type: "products"; props: ProductsProps }
   | { id: string; type: "social"; props: SocialProps }
-  | { id: string; type: "columns"; props: ColumnsProps };
+  | { id: string; type: "columns"; props: ColumnsProps }
+  | { id: string; type: "header"; props: HeaderProps }
+  | { id: string; type: "footer"; props: FooterProps };
 
 export type BlockType = DesignBlock["type"];
 export type LeafBlockType = LeafBlock["type"];
@@ -342,6 +406,19 @@ export interface StarterTemplate {
   name: string;
   description: string;
   design: EmailDesign;
+}
+
+export interface CampaignLinkStat {
+  url: string;
+  clicks: number;
+  unique_clicks: number;
+}
+
+export interface MergeTagOption {
+  name: string;
+  label: string;
+  insert: string;
+  sample: string;
 }
 
 export interface CampaignPreview {

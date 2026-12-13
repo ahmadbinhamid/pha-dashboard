@@ -533,10 +533,10 @@ async function applyStockEntries(productId, stockEntries, { tenantId, userId } =
 }
 
 // Autocomplete hydration: only the fields a suggestion row renders.
-async function getProductSuggestions(ids) {
+async function getProductSuggestions(ids, tenantId = null) {
   if (!ids.length) return [];
 
-  const products = await Product.find({ _id: { $in: ids } })
+  const products = await Product.find({ _id: { $in: ids }, ...(tenantId && { tenant_id: tenantId }) })
     .select("title slug sku mpn price attachments")
     .populate("attachments", "original_name mime_type type uid file_name alt width height variants")
     .lean();

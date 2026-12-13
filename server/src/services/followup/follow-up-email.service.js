@@ -6,7 +6,7 @@ const { renderDocument } = require("../email/templateLoader");
 const { getCompanyProfile } = require("../tenant-settings.service");
 const { getDefaultStorefrontHost } = require("../domain.service");
 const { designLayout } = require("../campaign/email-design.service");
-const { fillMergeTags, escapeHtml } = require("../../utils/emailHtml");
+const { fillMergeTags, escapeHtml, withStoreMergeValues } = require("../../utils/emailHtml");
 const { formatOrderNumber } = require("../../utils/orderNumberFormat");
 const { withAttachmentUrls } = require("../../utils/attachment");
 const { RATING, MAX_RATED_ITEMS } = require("../../constants/followup.constants");
@@ -76,7 +76,11 @@ async function renderFollowUpEmail({ followUp, order, token, tenantId }) {
   const { profile, storefrontUrl } = await storeContext(tenantId);
   const orderNumber = order ? formatOrderNumber(order.order_number_prefix, order.order_number) : "PH-1042";
   const [firstName = "", ...rest] = String(order?.customer?.name ?? "Alex Sample").trim().split(/\s+/);
-  const person = { first_name: firstName, last_name: rest.join(" "), email: order?.customer?.email ?? "" };
+  const person = withStoreMergeValues(
+    { first_name: firstName, last_name: rest.join(" "), email: order?.customer?.email ?? "" },
+    profile,
+    config.emailBrand.appName,
+  );
   const fill = (text, escape) => fillMergeTags(String(text || "").replace(/{{\s*order_number\s*}}/g, orderNumber), person, { escape });
   const items = order ? ratableItems(order) : SAMPLE_ITEMS;
   const base = `${storefrontUrl}/feedback/${token ?? "preview"}`;

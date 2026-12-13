@@ -1,6 +1,7 @@
 // Campaign and contact option lists, labels and badges.
 
 import type {
+  MergeTagOption,
   AudienceType,
   CampaignKind,
   CampaignStatus,
@@ -17,7 +18,7 @@ import type {
 type BadgeVariant = "default" | "ok" | "warn" | "danger" | "muted" | "outline";
 
 export const CAMPAIGNS_BASE_PATH = "/campaigns";
-export const CAMPAIGNS_TABS: readonly CampaignsTab[] = ["campaigns", "follow-ups", "feedback", "contacts"];
+export const CAMPAIGNS_TABS: readonly CampaignsTab[] = ["campaigns", "automations", "follow-ups", "feedback", "contacts"];
 
 export const CAMPAIGN_STATUS_BADGE: Record<CampaignStatus, { label: string; variant: BadgeVariant }> = {
   draft: { label: "Draft", variant: "muted" },
@@ -136,11 +137,16 @@ export const TIMEZONE_OPTIONS = [
   { value: "Australia/Perth", label: "Perth (AWST)" },
 ];
 
-// `sample` fills the tag in the editor's inbox preview.
-export const MERGE_TAGS = [
-  { tag: "{{first_name}}", label: "First name", hint: "\"there\" when unknown", sample: "Sam" },
-  { tag: "{{last_name}}", label: "Last name", hint: "blank when unknown", sample: "Taylor" },
-  { tag: "{{email}}", label: "Email", hint: "the recipient's address", sample: "sam@example.com" },
+// Mirrors server MERGE_TAGS. `insert` is what the picker adds; `sample`
+// fills the inbox preview. A fallback goes after a bar: {{first_name|mate}}.
+export const MERGE_TAGS: MergeTagOption[] = [
+  { name: "first_name", label: "First name", insert: "{{first_name|there}}", sample: "Sam" },
+  { name: "last_name", label: "Last name", insert: "{{last_name}}", sample: "Taylor" },
+  { name: "full_name", label: "Full name", insert: "{{full_name}}", sample: "Sam Taylor" },
+  { name: "email", label: "Email", insert: "{{email}}", sample: "sam@example.com" },
+  { name: "store_name", label: "Store name", insert: "{{store_name}}", sample: "Your store" },
+  { name: "store_phone", label: "Store phone", insert: "{{store_phone}}", sample: "03 9000 0000" },
+  { name: "store_email", label: "Store email", insert: "{{store_email}}", sample: "hello@store.example" },
 ];
 
 export const IMPORT_COLUMNS_HINT = "Email (required), First name, Last name, Lists";

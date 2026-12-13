@@ -40,6 +40,7 @@ const CALLBACK_VERSION = 2;
 const CUSTOM_ID_PREFIX = Object.freeze({
   CAMPAIGN_MESSAGE: "cm",
   FOLLOW_UP: "fu",
+  AUTOMATION: "au",
   MARKETING: "mk",
 });
 

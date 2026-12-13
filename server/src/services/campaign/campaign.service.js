@@ -4,6 +4,7 @@
 const { Types } = require("mongoose");
 const Campaign = require("../../models/Campaign");
 const { pickDefined } = require("../../utils/pickDefined");
+const { extractTrackableLinks } = require("../../utils/trackedLinks");
 const CampaignRun = require("../../models/CampaignRun");
 const contactService = require("./contact.service");
 const campaignDelivery = require("./campaign-delivery.service");
@@ -207,6 +208,7 @@ async function startRun(campaign) {
     preheader: campaign.preheader,
     body_html: campaign.body_html,
     layout: designLayout(campaign.design),
+    links: extractTrackableLinks(campaign.body_html),
   });
   await Campaign.updateOne({ _id: campaign._id }, { $set: { last_run_at: run.started_at }, $inc: { runs_count: 1 } });
   try {
@@ -403,6 +405,8 @@ async function recordDelivery(runId, result) {
 }
 
 const runContent = (run) => ({
+  run_id: run._id,
+  links: run.links ?? [],
   tenant_id: run.tenant_id,
   subject: run.subject,
   preheader: run.preheader,

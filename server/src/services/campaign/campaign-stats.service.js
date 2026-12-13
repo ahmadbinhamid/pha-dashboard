@@ -23,10 +23,14 @@ const COUNTERS = ["sent", "failed", "skipped", ...TRACKED_COUNTERS];
 
 const isMailjet = { $eq: ["$transport", DELIVERY_TRANSPORT.MAILJET] };
 
+// SMTP runs with saved links count their own clicks, via tracked redirects.
+const isSmtpClickTracked = { $and: [{ $not: [isMailjet] }, { $isArray: "$links" }] };
+
 // Tracked counters and their denominator come from Mailjet runs only.
 const totalsGroup = () => ({
   runs: { $sum: 1 },
   tracked_sent: { $sum: { $cond: [isMailjet, "$sent", 0] } },
+  smtp_click_sent: { $sum: { $cond: [isSmtpClickTracked, "$sent", 0] } },
   ...Object.fromEntries(COUNTERS.map((f) => [f, { $sum: `$${f}` }])),
 });
 
@@ -34,14 +38,15 @@ const ratio = (part, whole) => (whole > 0 ? Math.round((part / whole) * 1000) / 
 
 /** Counts plus percentages; engagement is over delivered, else sent. */
 function withRates(totals) {
-  const t = { runs: 0, tracked_sent: 0, ...Object.fromEntries(COUNTERS.map((f) => [f, 0])), ...totals };
+  const t = { runs: 0, tracked_sent: 0, smtp_click_sent: 0, ...Object.fromEntries(COUNTERS.map((f) => [f, 0])), ...totals };
   const reached = t.delivered || t.tracked_sent;
+  const clickBase = reached + t.smtp_click_sent;
   return {
     ...t,
     rates: {
       delivery: ratio(t.delivered, t.tracked_sent),
       open: ratio(t.opened, reached),
-      click: ratio(t.clicked, reached),
+      click: ratio(t.clicked, clickBase),
       bounce: ratio(t.bounced, t.tracked_sent),
       unsubscribe: ratio(t.unsubscribed, reached),
       spam: ratio(t.spam, reached),

@@ -5,7 +5,13 @@ const { getCompanyProfile } = require("../tenant-settings.service");
 const { getDefaultStorefrontHost } = require("../domain.service");
 const config = require("../../config");
 const { sanitizeEmailHtml, escapeHtml } = require("../../utils/emailHtml");
-const { DESIGN_BLOCK, DESIGN_FONTS } = require("../../constants/campaign.constants");
+const {
+  DESIGN_BLOCK,
+  DESIGN_LEAF_BLOCKS,
+  DESIGN_FONTS,
+  DESIGN_LIMITS,
+  COUNTDOWN_IMAGE,
+} = require("../../constants/campaign.constants");
 
 const DEFAULT_LAYOUT = Object.freeze({
   background_color: "#f4f4f5",
@@ -17,6 +23,7 @@ const DEFAULT_LAYOUT = Object.freeze({
 });
 
 const SIDE_PADDING = 24;
+const FOOTER_TEXT_COLOR = "#71717a";
 const SOCIAL_LABELS = Object.freeze({
   facebook: "Facebook",
   instagram: "Instagram",
@@ -66,16 +73,35 @@ function renderText(p) {
   return `<div style="${style}">${sanitizeEmailHtml(p.html)}</div>`;
 }
 
-// Table-cell buttons survive Outlook, where padded <a> tags collapse.
-function renderButton(p, ctx) {
+const BUTTON_HEIGHT = 46;
+
+/** Outlook desktop ignores padding and radius on links, so it gets VML. */
+function outlookButton({ href, label, bg, fg, radius, widthPx }) {
+  const arc = Math.min(50, Math.round((radius / BUTTON_HEIGHT) * 100));
+  return (
+    `<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" ` +
+    `href="${href}" style="height:${BUTTON_HEIGHT}px;v-text-anchor:middle;width:${widthPx}px;" arcsize="${arc}%" ` +
+    `stroke="f" fillcolor="${bg}"><w:anchorlock/><center style="color:${fg};font-family:Arial,sans-serif;` +
+    `font-size:15px;font-weight:bold;">${label}</center></v:roundrect><![endif]-->`
+  );
+}
+
+function renderButton(p, ctx, innerWidth) {
   const radius = p.radius ?? 6;
+  const href = attr(resolveUrl(p.url, ctx) || "#");
+  const label = escapeHtml(p.label || "Shop now");
+  const bg = attr(p.bg_color || "#f97316");
+  const fg = attr(p.text_color || "#ffffff");
+  // Rough text width: Outlook's VML box can't size itself to its label.
+  const widthPx = p.full_width ? innerWidth : Math.min(innerWidth, String(p.label || "Shop now").length * 9 + 52);
   const linkStyle =
-    `display:block;padding:13px 26px;color:${attr(p.text_color || "#ffffff")};` +
+    `display:block;padding:13px 26px;color:${fg};` +
     `text-decoration:none;font-weight:bold;font-size:15px;border-radius:${radius}px;text-align:center;`;
-  const cell = `<td style="background:${attr(p.bg_color || "#f97316")};border-radius:${radius}px;">` +
-    `<a href="${attr(resolveUrl(p.url, ctx) || "#")}" target="_blank" style="${linkStyle}">${escapeHtml(p.label || "Shop now")}</a></td>`;
+  const cell = `<td style="background:${bg};border-radius:${radius}px;">` +
+    `<a href="${href}" target="_blank" style="${linkStyle}">${label}</a></td>`;
   const width = p.full_width ? ' width="100%"' : "";
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="${attr(p.align || "center")}"${width}><tr>${cell}</tr></table>`;
+  const table = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="${attr(p.align || "center")}"${width}><tr>${cell}</tr></table>`;
+  return `${outlookButton({ href, label, bg, fg, radius, widthPx })}<!--[if !mso]><!-->${table}<!--<![endif]-->`;
 }
 
 function imageTag({ src, alt, widthPx, radius }) {
@@ -139,17 +165,98 @@ function renderSocial(p) {
   return `<div style="text-align:${attr(p.align || "center")};">${anchors.join("")}</div>`;
 }
 
+/** Half the gap on each inner edge, none on the outer edges. */
+function columnPadding(i, count, gap) {
+  const left = i === 0 ? 0 : gap / 2;
+  const right = i === count - 1 ? 0 : gap / 2;
+  return `padding-left:${left}px;padding-right:${right}px;`;
+}
+
+// Fixed-width cells: Outlook ignores percentage widths on nested tables.
 function renderColumns(p, ctx, innerWidth) {
-  const cols = (p.columns ?? []).slice(0, 2);
+  const cols = (p.columns ?? []).slice(0, DESIGN_LIMITS.MAX_COLUMNS);
   if (!cols.length) return "";
   const gap = p.gap ?? 16;
-  const colWidth = Math.floor((innerWidth - gap) / cols.length);
+  const cellWidth = Math.floor(innerWidth / cols.length);
+  const contentWidth = Math.floor((innerWidth - gap * (cols.length - 1)) / cols.length);
   const cells = cols.map((col, i) => {
-    const inner = (col.blocks ?? []).map((b) => renderLeaf(b, ctx, colWidth)).join("");
-    const pad = i === 0 ? `padding-right:${gap / 2}px;` : `padding-left:${gap / 2}px;`;
-    return `<td class="col" width="${Math.floor(100 / cols.length)}%" valign="top" style="${pad}">${inner}</td>`;
+    const inner = (col.blocks ?? []).map((b) => renderLeaf(b, ctx, contentWidth)).join("");
+    const style = columnPadding(i, cols.length, gap);
+    return `<td class="col" width="${cellWidth}" valign="top" style="width:${cellWidth}px;${style}">${inner}</td>`;
   });
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${cells.join("")}</tr></table>`;
+}
+
+function renderDiscount(p) {
+  const fg = attr(p.text_color || "#18181b");
+  const box =
+    `<td style="border:2px dashed ${attr(p.border_color || "#f97316")};background:${attr(p.bg_color || "#fff7ed")};` +
+    `padding:18px 24px;text-align:center;color:${fg};border-radius:8px;">` +
+    (p.title ? `<div style="font-size:14px;margin-bottom:6px;">${escapeHtml(p.title)}</div>` : "") +
+    `<div style="font-family:'Courier New',Courier,monospace;font-size:28px;font-weight:bold;letter-spacing:3px;">` +
+    `${escapeHtml(p.code || "CODE")}</div>` +
+    (p.subtitle ? `<div style="font-size:12px;margin-top:6px;opacity:0.8;">${escapeHtml(p.subtitle)}</div>` : "") +
+    "</td>";
+  return alignTable(p.align, `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${box}</tr></table>`);
+}
+
+/** YouTube's own still for a watch or share link; null for other hosts. */
+function youtubeThumbnail(url) {
+  const m = String(url || "").match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
+  return m ? `https://img.youtube.com/vi/${m[1]}/hqdefault.jpg` : null;
+}
+
+// Email can't play video, so it's a linked still plus a "watch" caption.
+function renderVideo(p, ctx, innerWidth) {
+  const url = resolveUrl(p.url, ctx);
+  const src = p.thumbnail || youtubeThumbnail(p.url);
+  if (!url || !src) return "";
+  const widthPx = Math.round((innerWidth * (p.width || 100)) / 100);
+  const img = imageTag({ src, alt: p.alt || p.caption || "Watch the video", widthPx, radius: p.radius });
+  const caption = `<div style="margin-top:8px;font-size:14px;font-weight:bold;text-align:${attr(p.align || "center")};">` +
+    `<a href="${attr(url)}" target="_blank">&#9654; ${escapeHtml(p.caption || "Watch the video")}</a></div>`;
+  return `${alignTable(p.align, `<a href="${attr(url)}" target="_blank">${img}</a>`)}${caption}`;
+}
+
+/** Live timer: an image the API redraws each time the email is opened. */
+function countdownSrc(p) {
+  const qs = new URLSearchParams({
+    end: new Date(p.end_at).toISOString(),
+    bg: (p.bg_color || "#18181b").slice(1),
+    fg: (p.text_color || "#ffffff").slice(1),
+    x: p.expired_text || "Offer ended",
+  });
+  return `${config.campaigns.publicApiUrl.replace(/\/$/, "")}/api/v1/campaigns/countdown.png?${qs}`;
+}
+
+function renderCountdown(p) {
+  if (!p.end_at || Number.isNaN(new Date(p.end_at).getTime())) return "";
+  const label = p.label ? `<div style="font-size:14px;font-weight:bold;margin-bottom:8px;text-align:${attr(p.align || "center")};">${escapeHtml(p.label)}</div>` : "";
+  const img = imageTag({ src: countdownSrc(p), alt: p.label || "Time left", widthPx: COUNTDOWN_IMAGE.WIDTH });
+  return `${label}${alignTable(p.align, img)}`;
+}
+
+function navLinks(links, ctx, color) {
+  const style = `display:inline-block;margin:0 10px;font-size:13px;font-weight:bold;text-decoration:none;color:${attr(color || "inherit")};`;
+  return (links ?? [])
+    .filter((l) => l.label)
+    .map((l) => `<a href="${attr(resolveUrl(l.url, ctx) || "#")}" target="_blank" style="${style}">${escapeHtml(l.label)}</a>`)
+    .join("");
+}
+
+function renderHeader(p, ctx) {
+  const logo = p.show_logo === false ? "" : renderLogo({ width: p.logo_width || 140, align: p.align }, ctx);
+  const links = navLinks(p.links, ctx, p.link_color);
+  const nav = links ? `<div style="margin-top:12px;text-align:${attr(p.align || "center")};">${links}</div>` : "";
+  return `${logo}${nav}`;
+}
+
+function renderFooter(p, ctx) {
+  const align = attr(p.align || "center");
+  const style = `font-size:${p.font_size || 12}px;line-height:1.6;color:${attr(p.color || FOOTER_TEXT_COLOR)};text-align:${align};`;
+  const text = p.text ? `<div>${escapeHtml(p.text).replace(/\n/g, "<br />")}</div>` : "";
+  const links = navLinks(p.links, ctx, p.color || FOOTER_TEXT_COLOR);
+  return `<div style="${style}">${text}${links ? `<div style="margin-top:8px;">${links}</div>` : ""}</div>`;
 }
 
 const RENDERERS = Object.freeze({
@@ -163,12 +270,17 @@ const RENDERERS = Object.freeze({
   [DESIGN_BLOCK.PRODUCTS]: renderProducts,
   [DESIGN_BLOCK.SOCIAL]: renderSocial,
   [DESIGN_BLOCK.COLUMNS]: renderColumns,
+  [DESIGN_BLOCK.DISCOUNT]: renderDiscount,
+  [DESIGN_BLOCK.VIDEO]: renderVideo,
+  [DESIGN_BLOCK.COUNTDOWN]: renderCountdown,
+  [DESIGN_BLOCK.HEADER]: renderHeader,
+  [DESIGN_BLOCK.FOOTER]: renderFooter,
 });
 
 /** A block inside a column: no row wrapper, just vertical spacing. */
 function renderLeaf(block, ctx, width) {
   const render = RENDERERS[block.type];
-  if (!render || block.type === DESIGN_BLOCK.COLUMNS) return "";
+  if (!render || !DESIGN_LEAF_BLOCKS.includes(block.type)) return "";
   const p = block.props ?? {};
   const pad = p.padding_y ?? 8;
   return `<div style="padding:${pad}px 0;">${render(p, ctx, width)}</div>`;
@@ -191,13 +303,19 @@ function renderDesignHtml(design, ctx) {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>`;
 }
 
+const storefrontOrigin = (host) => (host ? `https://${host}` : config.emailBrand.storefrontUrl).replace(/\/$/, "");
+
+async function storefrontUrlFor(tenantId) {
+  return storefrontOrigin(await getDefaultStorefrontHost(tenantId));
+}
+
 /** Store name, logo and website the renderer links to, per tenant. */
 async function designContext(tenantId) {
   const [profile, host] = await Promise.all([getCompanyProfile(tenantId), getDefaultStorefrontHost(tenantId)]);
   return {
     storeName: profile.company_name || config.emailBrand.appName,
     logoUrl: profile.logo_url || null,
-    storefrontUrl: host ? `https://${host}` : config.emailBrand.storefrontUrl,
+    storefrontUrl: storefrontOrigin(host),
   };
 }
 
@@ -205,4 +323,11 @@ async function renderDesignForTenant(tenantId, design) {
   return renderDesignHtml(design, await designContext(tenantId));
 }
 
-module.exports = { renderDesignForTenant, designLayout, DEFAULT_LAYOUT };
+module.exports = {
+  renderDesignForTenant,
+  renderDesignHtml,
+  designLayout,
+  storefrontUrlFor,
+  youtubeThumbnail,
+  DEFAULT_LAYOUT,
+};

@@ -80,11 +80,11 @@ const DropdownMenuSeparator = React.forwardRef<
 DropdownMenuSeparator.displayName = "DropdownMenuSeparator";
 
 // Convenience wrapper: renders the ··· trigger button
-function ActionsMenuTrigger({ className }: { className?: string }) {
+function ActionsMenuTrigger({ className, label = "Actions" }: { className?: string; label?: string }) {
   return (
     <DropdownMenuTrigger className={className}>
       <MoreHorizontal className="h-4 w-4" />
-      <span className="sr-only">Actions</span>
+      <span className="sr-only">{label}</span>
     </DropdownMenuTrigger>
   );
 }

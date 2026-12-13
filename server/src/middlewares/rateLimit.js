@@ -133,7 +133,17 @@ const discountQuoteLimiter = rateLimit({
   handler: tooManyRequests("Too many promo code checks. Please try again shortly."),
 });
 
+// 15 min / 30 saves per IP: each save can add a contact, so cap scripts.
+const checkoutCaptureLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: tooManyRequests("Too many requests. Please try again shortly."),
+});
+
 module.exports = {
+  checkoutCaptureLimiter,
   loginAccountLimiter,
   loginNetworkLimiter,
   otpVerifyLimiter,

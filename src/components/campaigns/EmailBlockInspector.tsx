@@ -1,6 +1,7 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Image } from "@/components/ui/Image";
+import { InlineNotice } from "@/components/ui/InlineNotice";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
@@ -14,7 +15,18 @@ import { EmailColorField } from "@/components/campaigns/EmailColorField";
 import { EmailColumnsEditor } from "@/components/campaigns/EmailColumnsEditor";
 import { EmailProductPicker } from "@/components/campaigns/EmailProductPicker";
 import { EmailSocialLinksEditor } from "@/components/campaigns/EmailSocialLinksEditor";
-import { ALIGN_OPTIONS, BLOCK_LABEL, HEADING_LEVEL_OPTIONS, PRODUCT_COLUMN_OPTIONS } from "@/config/emailBuilder";
+import { EmailNavLinksEditor } from "@/components/campaigns/EmailNavLinksEditor";
+import { MergeTagMenu } from "@/components/campaigns/MergeTagMenu";
+import { DateTimePicker } from "@/components/ui/DateTimePicker";
+import { Textarea } from "@/components/ui/Textarea";
+import {
+  ALIGN_OPTIONS,
+  BLOCK_LABEL,
+  COLUMN_COUNT_OPTIONS,
+  HEADING_LEVEL_OPTIONS,
+  PRODUCT_COLUMN_OPTIONS,
+} from "@/config/emailBuilder";
+import { setColumnCount } from "@/lib/campaigns/emailDesign";
 import type { BlockAlign, DesignBlock } from "@/types/campaign";
 
 interface EmailBlockInspectorProps {
@@ -23,12 +35,14 @@ interface EmailBlockInspectorProps {
   onSelect: (id: string | null) => void;
   // Set when the block lives inside a column, to offer a way back.
   parentId: string | null;
+  // Set when product blocks fill themselves, so there's nothing to pick.
+  productsSource?: string;
 }
 
 const LINK_HINT = "A full https:// link, or a page on your store like /shop";
 const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
-export function EmailBlockInspector({ block, onChange, onSelect, parentId }: EmailBlockInspectorProps) {
+export function EmailBlockInspector({ block, onChange, onSelect, parentId, productsSource }: EmailBlockInspectorProps) {
   // One setter for every block type; the union keeps props in step with type.
   const set = (patch: Record<string, unknown>) => onChange({ ...block, props: { ...block.props, ...patch } } as DesignBlock);
   const p: { padding_y?: number; background?: string } = block.props;
@@ -43,7 +57,11 @@ export function EmailBlockInspector({ block, onChange, onSelect, parentId }: Ema
       case "heading":
         return (
           <>
-            <FormField label="Text" hint="Merge tags like {{first_name}} work here">
+            <FormField
+              label="Text"
+              hint="Merge tags like {{first_name}} work here"
+              aside={<MergeTagMenu onInsert={(tag) => set({ text: `${block.props.text} ${tag}`.trim() })} />}
+            >
               <Input value={block.props.text} onChange={(e) => set({ text: e.target.value })} />
             </FormField>
             <FormField label="Size">
@@ -57,7 +75,12 @@ export function EmailBlockInspector({ block, onChange, onSelect, parentId }: Ema
         return (
           <>
             <FormField label="Text">
-              <RichTextEditor value={block.props.html} onChange={(html) => set({ html })} minHeight="160px" />
+              <RichTextEditor
+                value={block.props.html}
+                onChange={(html) => set({ html })}
+                minHeight="160px"
+                toolbarExtra={(insert) => <MergeTagMenu onInsert={insert} />}
+              />
             </FormField>
             <FormField label="Font size">
               <Slider value={block.props.font_size ?? 15} onChange={(v) => set({ font_size: v })} min={11} max={28} formatValue={(v) => `${v}px`} ariaLabel="Font size" />
@@ -137,9 +160,15 @@ export function EmailBlockInspector({ block, onChange, onSelect, parentId }: Ema
       case "products":
         return (
           <>
-            <FormField label="Products">
-              <EmailProductPicker items={block.props.items} onChange={(items) => set({ items })} />
-            </FormField>
+            {productsSource ? (
+              <InlineNotice variant="info" icon={ShoppingBag}>
+                {productsSource}
+              </InlineNotice>
+            ) : (
+              <FormField label="Products">
+                <EmailProductPicker items={block.props.items} onChange={(items) => set({ items })} />
+              </FormField>
+            )}
             <FormField label="Layout">
               <SingleSelect options={PRODUCT_COLUMN_OPTIONS} value={String(block.props.columns)} onChange={(v) => set({ columns: Number(v) })} />
             </FormField>
@@ -161,10 +190,108 @@ export function EmailBlockInspector({ block, onChange, onSelect, parentId }: Ema
       case "columns":
         return (
           <>
+            <FormField label="Number of columns">
+              <SegmentedControl
+                options={COLUMN_COUNT_OPTIONS}
+                value={String(block.props.columns.length)}
+                onChange={(v) => onChange({ ...block, props: setColumnCount(block.props, Number(v)) })}
+                ariaLabel="Number of columns"
+                size="sm"
+              />
+            </FormField>
             <EmailColumnsEditor props={block.props} onChange={(props) => onChange({ ...block, props })} onSelectChild={onSelect} />
             <FormField label="Gap between columns">
               <Slider value={block.props.gap} onChange={(v) => set({ gap: v })} min={0} max={48} step={4} formatValue={(v) => `${v}px`} ariaLabel="Gap" />
             </FormField>
+          </>
+        );
+      case "discount":
+        return (
+          <>
+            <FormField label="Code" hint="Create the code under Discounts first, so it works at checkout">
+              <Input value={block.props.code} onChange={(e) => set({ code: e.target.value.toUpperCase() })} className="font-mono" />
+            </FormField>
+            <FormField label="Title">
+              <Input value={block.props.title} onChange={(e) => set({ title: e.target.value })} />
+            </FormField>
+            <FormField label="Small print">
+              <Input value={block.props.subtitle} onChange={(e) => set({ subtitle: e.target.value })} />
+            </FormField>
+            {alignField(block.props.align)}
+            <EmailColorField label="Box colour" value={block.props.bg_color} onChange={(v) => set({ bg_color: v })} />
+            <EmailColorField label="Border colour" value={block.props.border_color} onChange={(v) => set({ border_color: v })} />
+            <EmailColorField label="Text colour" value={block.props.text_color} onChange={(v) => set({ text_color: v })} />
+          </>
+        );
+      case "video":
+        return (
+          <>
+            <FormField label="Video link" hint="YouTube links get their preview image automatically">
+              <Input value={block.props.url} onChange={(e) => set({ url: e.target.value })} placeholder="https://youtube.com/watch?v=…" />
+            </FormField>
+            <FormField label="Preview image (optional)" hint="Needed for Vimeo and other sites">
+              <div className="space-y-2">
+                <ImageUploadButton onUploaded={(url) => set({ thumbnail: url })} maxBytes={IMAGE_MAX_BYTES} size="sm" label={block.props.thumbnail ? "Replace" : "Upload image"} />
+                <Input size="sm" value={block.props.thumbnail} onChange={(e) => set({ thumbnail: e.target.value })} placeholder="https://…" />
+              </div>
+            </FormField>
+            <FormField label="Caption">
+              <Input value={block.props.caption} onChange={(e) => set({ caption: e.target.value })} />
+            </FormField>
+            <FormField label="Width">
+              <Slider value={block.props.width} onChange={(v) => set({ width: v })} min={10} max={100} step={5} formatValue={(v) => `${v}%`} ariaLabel="Width" />
+            </FormField>
+            {alignField(block.props.align)}
+          </>
+        );
+      case "countdown":
+        return (
+          <>
+            <FormField label="Counts down to" hint="Each time the email is opened it shows the time left then">
+              <DateTimePicker value={block.props.end_at} onChange={(v) => set({ end_at: v })} minDate={new Date()} />
+            </FormField>
+            <FormField label="Label above">
+              <Input value={block.props.label} onChange={(e) => set({ label: e.target.value })} />
+            </FormField>
+            <FormField label="Once it's over, show">
+              <Input value={block.props.expired_text} onChange={(e) => set({ expired_text: e.target.value })} />
+            </FormField>
+            {alignField(block.props.align)}
+            <EmailColorField label="Background" value={block.props.bg_color} onChange={(v) => set({ bg_color: v })} />
+            <EmailColorField label="Numbers" value={block.props.text_color} onChange={(v) => set({ text_color: v })} />
+          </>
+        );
+      case "header":
+        return (
+          <>
+            <Switch checked={block.props.show_logo} onCheckedChange={(v) => set({ show_logo: v })} label="Show logo" />
+            {block.props.show_logo ? (
+              <FormField label="Logo width">
+                <Slider value={block.props.logo_width} onChange={(v) => set({ logo_width: v })} min={40} max={400} step={10} formatValue={(v) => `${v}px`} ariaLabel="Logo width" />
+              </FormField>
+            ) : null}
+            <FormField label="Menu links">
+              <EmailNavLinksEditor links={block.props.links} onChange={(links) => set({ links })} />
+            </FormField>
+            {alignField(block.props.align)}
+            <EmailColorField label="Link colour" value={block.props.link_color} onChange={(v) => set({ link_color: v })} clearable />
+          </>
+        );
+      case "footer":
+        return (
+          <>
+            <FormField
+              label="Text"
+              hint="Address, opening hours or a sign-off. New lines are kept."
+              aside={<MergeTagMenu onInsert={(tag) => set({ text: `${block.props.text}${tag}` })} />}
+            >
+              <Textarea size="sm" rows={4} value={block.props.text} onChange={(e) => set({ text: e.target.value })} />
+            </FormField>
+            <FormField label="Links">
+              <EmailNavLinksEditor links={block.props.links} onChange={(links) => set({ links })} />
+            </FormField>
+            {alignField(block.props.align)}
+            <EmailColorField label="Text colour" value={block.props.color} onChange={(v) => set({ color: v })} clearable />
           </>
         );
       default:

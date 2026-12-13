@@ -23,6 +23,7 @@ const campaignService = require("../services/campaign/campaign.service");
 const campaignStatsService = require("../services/campaign/campaign-stats.service");
 const { STATS_SYNC_INTERVAL_MINUTES } = require("../constants/mailjet.constants");
 const followUpService = require("../services/followup/follow-up.service");
+const automationService = require("../services/campaign/automation.service");
 const { CAMPAIGN_JOB } = require("../constants/campaign.constants");
 
 const { orderQueue } = require("../queues/order.queue");
@@ -140,6 +141,11 @@ campaignQueue.process(CAMPAIGN_JOB.FOLLOW_UP_SWEEP, 1, async () => {
   if (!config.campaigns.sweepEnabled) return { skipped: true };
   return followUpService.sweepFollowUps();
 });
+campaignQueue.process(CAMPAIGN_JOB.AUTOMATION_SEND, config.campaigns.sendConcurrency, automationService.processAutomationSendJob);
+campaignQueue.process(CAMPAIGN_JOB.AUTOMATION_SWEEP, 1, async () => {
+  if (!config.campaigns.sweepEnabled) return { skipped: true };
+  return automationService.sweepAutomations();
+});
 campaignQueue.process(CAMPAIGN_JOB.STATS_SYNC, 1, async () => {
   if (!config.campaigns.sweepEnabled) return { skipped: true };
   return campaignStatsService.sweepRunStats();
@@ -152,6 +158,7 @@ campaignQueue.process(CAMPAIGN_JOB.SWEEP, 1, async () => {
 campaignQueue.isReady().then(async () => {
   await scheduleRepeatable(campaignQueue, CAMPAIGN_JOB.SWEEP, config.campaigns.sweepIntervalMinutes);
   await scheduleRepeatable(campaignQueue, CAMPAIGN_JOB.FOLLOW_UP_SWEEP, config.campaigns.followUpSweepIntervalMinutes);
+  await scheduleRepeatable(campaignQueue, CAMPAIGN_JOB.AUTOMATION_SWEEP, config.campaigns.automationSweepIntervalMinutes);
   await scheduleRepeatable(campaignQueue, CAMPAIGN_JOB.STATS_SYNC, STATS_SYNC_INTERVAL_MINUTES);
 });
 campaignQueue.on("failed", (job, err) =>

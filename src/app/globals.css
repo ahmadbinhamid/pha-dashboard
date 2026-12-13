@@ -367,6 +367,14 @@
 }
 
 /* Tab strips hide the scrollbar: it read as a stray border under them */
+/* Email previews use the email's own colours and sizes, not the app's. */
+.email-canvas :is(p, h1, h2, h3, h4) {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+
 .no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;

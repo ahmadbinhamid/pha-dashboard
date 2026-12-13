@@ -1,7 +1,12 @@
 // Email builder palette, block defaults and design options.
 
 import {
-  Columns2,
+  Clapperboard,
+  Columns3,
+  PanelBottom,
+  PanelTop,
+  Ticket,
+  Timer,
   Heading,
   Image,
   Minus,
@@ -12,22 +17,55 @@ import {
   Stamp,
   Type,
 } from "lucide-react";
-import type { BlockType, DesignBlock, DesignFont, DesignSettings, LeafBlockType, PaletteItem, SocialNetwork } from "@/types/campaign";
+import type {
+  BlockType,
+  DesignBlock,
+  DesignFont,
+  DesignSettings,
+  LeafBlockType,
+  PaletteItem,
+  SocialNetwork,
+} from "@/types/campaign";
 
 export const BLOCK_PALETTE: PaletteItem[] = [
+  { type: "header", label: "Header", hint: "Logo with menu links", icon: PanelTop },
   { type: "logo", label: "Logo", hint: "Your store logo", icon: Stamp },
   { type: "heading", label: "Heading", hint: "Big title text", icon: Heading },
   { type: "text", label: "Text", hint: "Paragraphs and lists", icon: Type },
   { type: "button", label: "Button", hint: "Call to action", icon: MousePointerClick },
   { type: "image", label: "Image", hint: "Banner or photo", icon: Image },
   { type: "products", label: "Products", hint: "Items from your catalogue", icon: ShoppingBag },
-  { type: "columns", label: "Two columns", hint: "Side-by-side content", icon: Columns2 },
+  { type: "columns", label: "Columns", hint: "1 to 4 side by side", icon: Columns3 },
+  { type: "discount", label: "Discount code", hint: "A code to copy", icon: Ticket },
+  { type: "countdown", label: "Countdown", hint: "Live timer to a date", icon: Timer },
+  { type: "video", label: "Video", hint: "Linked video preview", icon: Clapperboard },
   { type: "social", label: "Social links", hint: "Facebook, Instagram…", icon: Share2 },
   { type: "divider", label: "Divider", hint: "A thin line", icon: Minus },
   { type: "spacer", label: "Spacer", hint: "Empty space", icon: MoveVertical },
+  { type: "footer", label: "Footer", hint: "Address and links", icon: PanelBottom },
 ];
 
-export const LEAF_BLOCK_TYPES: LeafBlockType[] = ["heading", "text", "button", "image", "divider", "spacer"];
+// Mirrors server DESIGN_LEAF_BLOCKS: what can go inside a column.
+export const LEAF_BLOCK_TYPES: LeafBlockType[] = [
+  "heading",
+  "text",
+  "button",
+  "image",
+  "divider",
+  "spacer",
+  "discount",
+  "video",
+  "countdown",
+];
+
+export const isLeafType = (type: BlockType): type is LeafBlockType => (LEAF_BLOCK_TYPES as BlockType[]).includes(type);
+
+export const COLUMN_COUNT_OPTIONS = [
+  { value: "1", label: "1" },
+  { value: "2", label: "2" },
+  { value: "3", label: "3" },
+  { value: "4", label: "4" },
+];
 
 export const BLOCK_LABEL = Object.fromEntries(BLOCK_PALETTE.map((p) => [p.type, p.label])) as Record<BlockType, string>;
 
@@ -84,6 +122,8 @@ export const DEFAULT_DESIGN_SETTINGS: DesignSettings = {
 export const DESIGN_LIMITS = {
   maxBlocks: 60,
   maxColumnBlocks: 8,
+  maxColumns: 4,
+  maxNavLinks: 6,
   maxProducts: 6,
   minWidth: 480,
   maxWidth: 720,
@@ -108,7 +148,42 @@ export const DEFAULT_BLOCK_PROPS: { [T in BlockType]: Extract<DesignBlock, { typ
   products: { columns: 2, show_price: true, button_label: "View", accent_color: BRAND_ACCENT, items: [] },
   social: { align: "center", links: [{ network: "facebook", url: "" }, { network: "instagram", url: "" }] },
   columns: { gap: 16, columns: [{ blocks: [] }, { blocks: [] }] },
+  discount: {
+    title: "Your exclusive code",
+    code: "SAVE10",
+    subtitle: "Enter it at checkout. Ends Sunday.",
+    align: "center",
+    bg_color: "#fff7ed",
+    text_color: "#18181b",
+    border_color: BRAND_ACCENT,
+  },
+  video: { url: "", thumbnail: "", alt: "", caption: "Watch the video", width: 100, align: "center", radius: 8 },
+  countdown: {
+    end_at: null,
+    label: "Sale ends in",
+    expired_text: "Offer ended",
+    align: "center",
+    bg_color: "#18181b",
+    text_color: "#ffffff",
+  },
+  header: {
+    show_logo: true,
+    logo_width: 140,
+    links: [
+      { label: "Shop", url: "/shop" },
+      { label: "Contact", url: "/contact" },
+    ],
+    align: "center",
+  },
+  footer: {
+    text: "{{store_name}}\nYou're getting this because you signed up for our emails.",
+    links: [{ label: "Visit our store", url: "/" }],
+    align: "center",
+    color: "#71717a",
+    font_size: 12,
+  },
 };
 
 export const PREVIEW_WIDTHS = { desktop: 680, mobile: 375 };
 export const BUILDER_DRAG_PREFIX = "palette:";
+export const BUILDER_COLUMN_DROP_PREFIX = "column:";
