@@ -73,6 +73,20 @@ async function notifyInvoicesOverdue(tenantId, orders) {
   );
 }
 
+/** New or reopened chat, to the given staff unless they opted out. */
+async function notifyChat(tenantId, userIds, { title, message, conversationId }) {
+  if (!userIds.length) return;
+  const optedIn = await User.find({
+    _id: { $in: userIds },
+    status: USER_STATUS.ACTIVE,
+    [`notification_preferences.events.${NOTIFICATION_EVENT.CHAT_MESSAGES}`]: { $ne: false },
+  }).select("_id");
+  if (!optedIn.length) return;
+  const n = { type: NOTIFICATION_TYPE.CHAT_NEW, title, message, data: { conversation_id: String(conversationId) } };
+  await Notification.insertMany(optedIn.map((u) => ({ tenant_id: tenantId, user_id: u._id, ...n })));
+  websocketService.emitToUsers(optedIn.map((u) => String(u._id)), "notification:new", n);
+}
+
 /** Unread totals overall and per bell tab, from one grouped query. */
 async function countUnreadByCategory(userId, tenantId) {
   const rows = await Notification.aggregate([
@@ -149,6 +163,7 @@ async function updateNotificationPreferences(userId, { events = {}, show_toasts 
 }
 
 module.exports = {
+  notifyChat,
   notifyNewOrder,
   notifyInvoicesOverdue,
   listNotifications,

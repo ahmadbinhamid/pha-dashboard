@@ -3,6 +3,7 @@ import { NavGroup } from "@/components/shell/NavGroup";
 import { NAV_LAYOUT, isNavItemActive, visibleNavItems, type NavEntry } from "@/config/nav";
 import { useMyAccess } from "@/hooks/useMyAccess";
 import { NavItemLink } from "@/components/shell/NavItemLink";
+import { useChatUnreadCount } from "@/hooks/useChat";
 
 export function NavItemsList({
   collapsed = false,
@@ -14,10 +15,18 @@ export function NavItemsList({
   const pathname = usePathname();
   const { can } = useMyAccess();
   const visible = new Map(visibleNavItems(can).map((item) => [item.href, item]));
+  const badges: Record<string, number> = { "/messages": useChatUnreadCount() };
   const linkFor = (href: string) => {
     const item = visible.get(href);
     return item ? (
-      <NavItemLink key={href} item={item} active={isNavItemActive(item, pathname)} collapsed={collapsed} onItemClick={onItemClick} />
+      <NavItemLink
+        key={href}
+        item={item}
+        active={isNavItemActive(item, pathname)}
+        collapsed={collapsed}
+        onItemClick={onItemClick}
+        badge={badges[href]}
+      />
     ) : null;
   };
 

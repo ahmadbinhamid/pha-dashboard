@@ -124,6 +124,17 @@ const PERMISSION_GROUPS = [
     },
   },
   {
+    key: "messages",
+    label: "Messages",
+    description: "Live chat with shoppers on the website, and its settings.",
+    actions: {
+      view: "See conversations and get new-chat alerts",
+      reply: "Reply to customers and close conversations",
+      assign: "Assign conversations to teammates",
+      manage: "Turn chat on or off and edit the greeting and hours",
+    },
+  },
+  {
     key: "settings",
     label: "Store Settings",
     description: "Trading identity, invoice setup, policies and branding.",

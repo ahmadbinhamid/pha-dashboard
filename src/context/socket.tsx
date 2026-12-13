@@ -1,12 +1,12 @@
-import { useEffect, useRef } from "react";
-import { io } from "socket.io-client";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { io, type Socket } from "socket.io-client";
 import { useQueryClient } from "@tanstack/react-query";
 import { getToken } from "@/lib/api/client";
 import { useAuth } from "@/context/auth";
 import { useToast } from "@/context/toast";
 import { useNotificationPreferences } from "@/hooks/useNotificationPreferences";
 import { NOTIFICATIONS_QUERY_KEY } from "@/hooks/useNotifications";
-import type { NotificationData, NotificationType } from "@/types/notification";
+import type { AppNotification } from "@/types/notification";
 
 // Socket.IO wants the bare origin; the base resolves a relative (prod) URL.
 function wsOrigin() {
@@ -19,14 +19,16 @@ function wsOrigin() {
   }
 }
 
-interface NotificationPushPayload {
-  type: NotificationType;
-  title: string;
-  message: string;
-  data: NotificationData;
+type NotificationPushPayload = Pick<AppNotification, "type" | "title" | "message" | "data">;
+
+const SocketContext = createContext<Socket | null>(null);
+
+/** The signed-in user's live socket, or null while signed out or connecting. */
+export function useAppSocket() {
+  return useContext(SocketContext);
 }
 
-// Live bell updates on "notification:new"; the bell's refetch is a fallback.
+// Live bell updates on "notification:new"; also shared with the chat inbox.
 export function NotificationSocketProvider({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
@@ -35,6 +37,7 @@ export function NotificationSocketProvider({ children }: { children: React.React
   // A ref, so flipping the pop-up setting doesn't reconnect the socket.
   const showToastsRef = useRef(true);
   showToastsRef.current = preferences?.show_toasts ?? true;
+  const [socket, setSocket] = useState<Socket | null>(null);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -43,6 +46,7 @@ export function NotificationSocketProvider({ children }: { children: React.React
     if (!token) return;
 
     const socket = io(wsOrigin(), { auth: { token } });
+    setSocket(socket);
 
     socket.on("notification:new", (payload: NotificationPushPayload) => {
       void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
@@ -56,8 +60,9 @@ export function NotificationSocketProvider({ children }: { children: React.React
 
     return () => {
       socket.disconnect();
+      setSocket(null);
     };
   }, [isAuthenticated, queryClient, toast]);
 
-  return <>{children}</>;
+  return <SocketContext.Provider value={socket}>{children}</SocketContext.Provider>;
 }

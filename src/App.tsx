@@ -42,6 +42,7 @@ import SettingsPage from "@/pages/erp/SettingsPage";
 import StorefrontPage from "@/pages/erp/StorefrontPage";
 import CampaignsPage from "@/pages/erp/CampaignsPage";
 import SeoPage from "@/pages/erp/SeoPage";
+import MessagesPage from "@/pages/erp/MessagesPage";
 import ArticleEditorPage from "@/pages/erp/ArticleEditorPage";
 import ContentPageEditorPage from "@/pages/erp/ContentPageEditorPage";
 import CampaignEditorPage from "@/pages/erp/CampaignEditorPage";
@@ -131,6 +132,7 @@ export default function App() {
             <Route path="/storefront/discounts/new" element={<RequirePermission permission={PERMISSIONS.discounts.create}><DiscountEditorPage /></RequirePermission>} />
             <Route path="/storefront/discounts/:id" element={<RequirePermission permission={PERMISSIONS.discounts.view}><DiscountEditorPage /></RequirePermission>} />
             <Route path="/storefront" element={<RequirePermission permission={PERMISSIONS.storefront.view}><StorefrontPage /></RequirePermission>} />
+            <Route path="/messages" element={<RequirePermission permission={PERMISSIONS.messages.view}><MessagesPage /></RequirePermission>} />
             <Route path="/seo" element={<RequirePermission permission={PERMISSIONS.seo.view}><SeoPage /></RequirePermission>} />
             <Route path="/seo/articles/new" element={<RequirePermission permission={PERMISSIONS.seo.create}><ArticleEditorPage /></RequirePermission>} />
             <Route path="/seo/articles/:id" element={<RequirePermission permission={PERMISSIONS.seo.view}><ArticleEditorPage /></RequirePermission>} />

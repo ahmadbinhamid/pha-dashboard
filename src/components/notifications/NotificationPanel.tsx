@@ -6,6 +6,7 @@ import Link from "@/components/ui/Link";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
 import { NotificationList } from "@/components/notifications/NotificationList";
 import { NOTIFICATION_TABS } from "@/config/notifications";
+import { useMyAccess } from "@/hooks/useMyAccess";
 import type { AppNotification, NotificationCategory, NotificationTab } from "@/types/notification";
 
 interface NotificationPanelProps {
@@ -24,6 +25,8 @@ export function NotificationPanel({
   onNavigate,
 }: NotificationPanelProps) {
   const [tab, setTab] = useState<NotificationTab>("all");
+  const { can } = useMyAccess();
+  const tabs = NOTIFICATION_TABS.filter((t) => !t.permission || can(t.permission));
   const unreadFor = (value: NotificationTab) => (value === "all" ? unreadCount : (unreadByCategory?.[value] ?? 0));
 
   return (
@@ -44,7 +47,7 @@ export function NotificationPanel({
       </div>
 
       <TabsList className="mt-1 gap-4 px-4">
-        {NOTIFICATION_TABS.map(({ value, label }) => (
+        {tabs.map(({ value, label }) => (
           <TabsTrigger key={value} value={value} className="text-xs">
             {label}
             {unreadFor(value) > 0 && (
@@ -56,7 +59,7 @@ export function NotificationPanel({
         ))}
       </TabsList>
 
-      {NOTIFICATION_TABS.map(({ value }) => (
+      {tabs.map(({ value }) => (
         <TabsContent key={value} value={value} className="mt-0">
           <NotificationList tab={value} onSelect={onSelect} />
         </TabsContent>

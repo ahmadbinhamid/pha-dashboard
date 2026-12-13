@@ -7,6 +7,7 @@ const config = require("./config");
 const { connectMongo } = require("./loaders/mongoose");
 const { logger } = require("./loaders/logging");
 const webSocketService = require("./services/websocket.service");
+const { registerChatSockets } = require("./services/chat/chat-socket");
 const { closePlatformQueue } = require("./queues/platform.queue");
 const { installGracefulShutdown } = require("./utils/gracefulShutdown");
 
@@ -28,6 +29,7 @@ void (async () => {
     const server = http.createServer(app);
 
     webSocketService.initialize(server);
+    registerChatSockets();
 
     server.listen(config.port, () => {
       logger.info({ message: `Server listening on port ${config.port}` });

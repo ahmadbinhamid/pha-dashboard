@@ -3,12 +3,15 @@ import { SettingsSection } from "@/components/settings/SettingsSection";
 import { Switch } from "@/components/ui/Switch";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useNotificationPreferences } from "@/hooks/useNotificationPreferences";
+import { useMyAccess } from "@/hooks/useMyAccess";
 import { NOTIFICATION_EVENT_OPTIONS } from "@/config/notifications";
 import type { NotificationEvent } from "@/types/notification";
 
 // Personal, unlike the store-wide tabs: each toggle saves for this user only.
 export function NotificationsTab() {
   const { preferences, isLoading, update } = useNotificationPreferences();
+  const { can } = useMyAccess();
+  const options = NOTIFICATION_EVENT_OPTIONS.filter((o) => !o.permission || can(o.permission));
   // Which switch is mid-save, so only that one shows the spinner.
   const [savingKey, setSavingKey] = useState<string | null>(null);
 
@@ -33,7 +36,7 @@ export function NotificationsTab() {
         description="Choose which events appear in your notification bell. These settings are just for you."
       >
         <div className="space-y-3">
-          {NOTIFICATION_EVENT_OPTIONS.map(({ event, label, description }) => (
+          {options.map(({ event, label, description }) => (
             <Switch
               key={event}
               checked={preferences.events[event]}

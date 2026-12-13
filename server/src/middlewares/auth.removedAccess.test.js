@@ -113,7 +113,7 @@ test("a removed user's access state reports no organisation", async () => {
 
   const res = await call(token, "GET", "/members/me/access");
   assert.equal(res.status, 200);
-  assert.deepEqual((await res.json()).data, { has_organisation: false, is_tenant_admin: false, role: null, permissions: [] });
+  assert.deepEqual((await res.json()).data, { has_organisation: false, tenant_id: null, is_tenant_admin: false, role: null, permissions: [] });
 });
 
 test("a member of two tenants removed from one keeps the other, and only it", async () => {

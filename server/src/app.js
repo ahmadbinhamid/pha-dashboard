@@ -69,7 +69,7 @@ app.use(
           }
         : true, // dev fallback: allow all
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Tenant-Slug"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Tenant-Slug", "X-Chat-Token"],
     credentials: true,
   })
 );

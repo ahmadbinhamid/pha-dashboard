@@ -9,6 +9,7 @@ const EMPTY_DESCRIPTION: Record<NotificationTab, string> = {
   all: "New orders and invoice alerts will show up here.",
   orders: "New storefront, eBay and in-store orders will show up here.",
   invoices: "Overdue business account invoices will show up here.",
+  messages: "New website chats and chats assigned to you will show up here.",
 };
 
 interface NotificationListProps {

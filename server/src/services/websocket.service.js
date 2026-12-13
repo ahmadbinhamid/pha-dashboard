@@ -12,6 +12,8 @@ let io = null;
 // Workers have no socket server; they publish through Redis instead.
 let emitter = null;
 const redisClients = [];
+// Feature modules (e.g. chat) attach their own per-socket handlers.
+const connectionHandlers = [];
 
 /** A Redis client whose errors are logged, never thrown as unhandled. */
 function redisClient(role) {
@@ -44,7 +46,9 @@ function initialize(httpServer) {
     }
 
     try {
-      socket.user = verifyJwt(token);
+      const decoded = verifyJwt(token);
+      // One-step tokens (chat visitors, resets) are never a staff identity.
+      socket.user = decoded.purpose ? null : decoded;
     } catch {
       socket.user = null;
     }
@@ -64,6 +68,8 @@ function initialize(httpServer) {
       void socket.join(`user:${socket.user.sub}`);
     }
 
+    for (const handler of connectionHandlers) handler(socket);
+
     socket.on("disconnect", (reason) => {
       logger.info({
         message: "WebSocket disconnected",
@@ -75,6 +81,22 @@ function initialize(httpServer) {
 
   logger.info({ message: "WebSocket service initialized" });
   return io;
+}
+
+/** Runs `handler(socket)` for every new connection, before any events. */
+function onConnection(handler) {
+  connectionHandlers.push(handler);
+}
+
+function emitToRoom(room, event, payload) {
+  const target = io ?? emitter;
+  if (target) target.to(room).emit(event, payload);
+}
+
+/** Sockets in a room across every API instance; 0 when no server runs. */
+async function roomSize(room) {
+  if (!io) return 0;
+  return (await io.in(room).fetchSockets()).length;
 }
 
 /** For worker processes: emits reach API sockets via the Redis adapter. */
@@ -102,4 +124,4 @@ async function close() {
   await closeRedis();
 }
 
-module.exports = { initialize, initializeEmitter, emitToUsers, close };
+module.exports = { initialize, initializeEmitter, onConnection, emitToUsers, emitToRoom, roomSize, close };
