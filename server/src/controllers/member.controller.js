@@ -41,6 +41,8 @@ exports.getMyAccess = async (req, res) => {
   try {
     return success(res, {
       has_organisation: Boolean(req.tenantId),
+      // Sockets carry no tenant header, so they subscribe with this id.
+      tenant_id: req.tenantId ? String(req.tenantId) : null,
       is_tenant_admin: membershipService.isRequestTenantAdmin(req),
       role: req.membership?.role_id?.name ?? null,
       permissions: membershipService.requestPermissions(req),

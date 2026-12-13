@@ -97,6 +97,24 @@ const inquiryLimiter = rateLimit({
   handler: tooManyRequests("Too many enquiries. Please try again later or call us."),
 });
 
+// 1 hour / 10 new chats per IP: each one can email the store.
+const chatStartLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: tooManyRequests("Too many chats started. Please try again later or call us."),
+});
+
+// 1 min / 30 lines per IP: faster than anyone types, slower than a script.
+const chatMessageLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: tooManyRequests("You're sending messages too quickly. Please wait a moment."),
+});
+
 // 15 min / 20 orders: generous for payment retries and carrier-grade NAT.
 const guestOrderLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -127,6 +145,8 @@ module.exports = {
   paymentLimiter,
   publicFormLimiter,
   inquiryLimiter,
+  chatStartLimiter,
+  chatMessageLimiter,
   guestOrderLimiter,
   discountQuoteLimiter,
   platformLoginLimiter,

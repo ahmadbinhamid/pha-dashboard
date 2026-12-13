@@ -89,6 +89,8 @@ export type InviteResult = { mode: "added"; email: string } | ({ mode: "invited"
 export interface MyAccess {
   // False when the user has no active membership in any organisation.
   has_organisation?: boolean;
+  // The organisation this session acts in; null with no membership.
+  tenant_id?: string | null;
   is_tenant_admin: boolean;
   role: string | null;
   /** `group.action` keys; the Admin is sent every one. */

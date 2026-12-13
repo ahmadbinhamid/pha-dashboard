@@ -2,16 +2,21 @@ import type { PaginatedData } from "@/lib/api/base";
 import type { OrderChannel } from "@/types/orders";
 
 // Mirrors server NOTIFICATION_TYPE.
-export type NotificationType = "order.new" | "order.overdue";
+export type NotificationType = "order.new" | "order.overdue" | "chat.new";
 
 // Bell tabs; "all" is the unfiltered feed, not a server category.
-export type NotificationCategory = "orders" | "invoices";
+export type NotificationCategory = "orders" | "invoices" | "messages";
 export type NotificationTab = "all" | NotificationCategory;
 
 // Mirrors server NOTIFICATION_EVENT: what a user can opt out of.
-export type NotificationEvent = "storefront_orders" | "ebay_orders" | "in_store_orders" | "overdue_invoices";
+export type NotificationEvent =
+  | "storefront_orders"
+  | "ebay_orders"
+  | "in_store_orders"
+  | "overdue_invoices"
+  | "chat_messages";
 
-export interface NotificationData {
+export interface OrderNotificationData {
   order_id: string;
   order_number: string;
   channel: OrderChannel;
@@ -19,17 +24,25 @@ export interface NotificationData {
   customer_name: string | null;
 }
 
-export interface AppNotification {
+export interface ChatNotificationData {
+  conversation_id: string;
+}
+
+export type NotificationData = OrderNotificationData | ChatNotificationData;
+
+interface NotificationBase {
   _id: string;
   tenant_id: string;
   user_id: string;
-  type: NotificationType;
   title: string;
   message: string;
-  data: NotificationData;
   read_at: string | null;
   created_at: string;
 }
+
+export type AppNotification =
+  | (NotificationBase & { type: "order.new" | "order.overdue"; data: OrderNotificationData })
+  | (NotificationBase & { type: "chat.new"; data: ChatNotificationData });
 
 export interface NotificationListParams {
   page?: number;

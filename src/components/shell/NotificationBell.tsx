@@ -19,7 +19,11 @@ export function NotificationBell() {
   function handleSelect(notification: AppNotification) {
     markRead(notification);
     setOpen(false);
-    navigate(`/orders/${notification.data.order_id}`);
+    navigate(
+      notification.type === "chat.new"
+        ? `/messages?c=${notification.data.conversation_id}`
+        : `/orders/${notification.data.order_id}`,
+    );
   }
 
   return (

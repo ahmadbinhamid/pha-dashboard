@@ -16,6 +16,7 @@ import {
   Megaphone,
   SearchCheck,
   LifeBuoy,
+  MessagesSquare,
 } from "lucide-react";
 import { PERMISSIONS, type Permission } from "@/config/permissions";
 
@@ -37,6 +38,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Tag manager", href: "/tags", icon: (p) => <Tags {...p} />, permission: PERMISSIONS.tags.view },
   { label: "Customers", href: "/customers", icon: (p) => <Users {...p} />, permission: PERMISSIONS.customers.view },
   { label: "Businesses", href: "/businesses", icon: (p) => <Building2 {...p} />, permission: PERMISSIONS.customers.view },
+  { label: "Messages", href: "/messages", icon: (p) => <MessagesSquare {...p} />, permission: PERMISSIONS.messages.view },
   { label: "Orders", href: "/orders", icon: (p) => <ShoppingCart {...p} />, permission: PERMISSIONS.orders.view },
   { label: "Payments", href: "/payments", icon: (p) => <CreditCard {...p} />, permission: PERMISSIONS.payments.view },
   { label: "Storefront", href: "/storefront", icon: (p) => <Store {...p} />, permission: PERMISSIONS.storefront.view },
@@ -60,6 +62,7 @@ export type NavGroupChild = { kind: "item"; href: string } | { kind: "heading"; 
 export const NAV_LAYOUT: NavEntry[] = [
   { kind: "item", href: "/" },
   { kind: "item", href: "/orders" },
+  { kind: "item", href: "/messages" },
   { kind: "item", href: "/payments" },
   { kind: "item", href: "/customers" },
   { kind: "item", href: "/businesses" },

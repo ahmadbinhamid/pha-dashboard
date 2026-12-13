@@ -1,0 +1,87 @@
+// Storefront live chat: socket events, labels, badges and option lists.
+
+import type {
+  ChatAvailabilityMode,
+  ChatTopic,
+  ConversationAssignedFilter,
+  ConversationStatus,
+  ConversationStatusFilter,
+} from "@/types/chat";
+
+type BadgeVariant = "default" | "ok" | "warn" | "danger" | "muted" | "outline";
+
+// Mirrors server CHAT_EVENT.
+export const CHAT_EVENT = {
+  MESSAGE: "chat:message",
+  CONVERSATION: "chat:conversation",
+  TYPING: "chat:typing",
+  SUBSCRIBE: "chat:subscribe",
+} as const;
+
+export const CHAT_PAGE_SIZE = 30;
+// Mirrors server CHAT_LIMITS.MESSAGE_MAX.
+export const CHAT_MESSAGE_MAX = 2000;
+
+export const CONVERSATION_STATUS_BADGE: Record<ConversationStatus, { label: string; variant: BadgeVariant }> = {
+  bot: { label: "With assistant", variant: "muted" },
+  open: { label: "Needs reply", variant: "warn" },
+  pending: { label: "Awaiting customer", variant: "default" },
+  closed: { label: "Closed", variant: "muted" },
+};
+
+export const CHAT_TOPIC_LABEL: Record<ChatTopic, string> = {
+  product: "Finding a part",
+  order: "An existing order",
+  stock: "Stock or availability",
+  general: "Something else",
+};
+
+export const CONVERSATION_STATUS_FILTER_OPTIONS: { value: ConversationStatusFilter; label: string }[] = [
+  { value: "active", label: "Active" },
+  { value: "open", label: "Needs reply" },
+  { value: "pending", label: "Awaiting customer" },
+  { value: "bot", label: "With assistant" },
+  { value: "closed", label: "Closed" },
+  { value: "all", label: "All" },
+];
+
+// "" is the unfiltered choice; SingleSelect values are strings.
+export const CONVERSATION_ASSIGNED_FILTER_OPTIONS: { value: ConversationAssignedFilter | ""; label: string }[] = [
+  { value: "", label: "Anyone" },
+  { value: "me", label: "Assigned to me" },
+  { value: "unassigned", label: "Unassigned" },
+];
+
+// Staff can set these; "bot" is only ever the greeter's own state.
+export const CONVERSATION_STATUS_OPTIONS: { value: Exclude<ConversationStatus, "bot">; label: string }[] = [
+  { value: "open", label: "Needs reply" },
+  { value: "pending", label: "Awaiting customer" },
+  { value: "closed", label: "Closed" },
+];
+
+export const CHAT_AVAILABILITY_OPTIONS: { value: ChatAvailabilityMode; label: string; description: string }[] = [
+  { value: "hours", label: "Business hours", description: "Online during the opening hours below." },
+  { value: "staff_online", label: "When someone's in", description: "Online while a teammate has Messages open." },
+  { value: "always", label: "Always", description: "Always shown as online." },
+];
+
+// Monday first, as Australian stores list their hours; values match getDay().
+export const CHAT_WEEKDAYS: { day: number; label: string }[] = [
+  { day: 1, label: "Monday" },
+  { day: 2, label: "Tuesday" },
+  { day: 3, label: "Wednesday" },
+  { day: 4, label: "Thursday" },
+  { day: 5, label: "Friday" },
+  { day: 6, label: "Saturday" },
+  { day: 0, label: "Sunday" },
+];
+
+export const CHAT_TIMEZONE_OPTIONS = [
+  "Australia/Sydney",
+  "Australia/Melbourne",
+  "Australia/Brisbane",
+  "Australia/Adelaide",
+  "Australia/Darwin",
+  "Australia/Perth",
+  "Australia/Hobart",
+].map((tz) => ({ value: tz, label: tz.replace("Australia/", "").replace("_", " ") }));

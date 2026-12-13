@@ -35,6 +35,7 @@ export function useMyAccess({ enabled = true }: { enabled?: boolean } = {}) {
     isTenantAdmin,
     hasOrganisation,
     isOrganisationUnavailable,
+    tenantId: access?.tenant_id ?? null,
     role: access?.role ?? null,
     permissions,
     can,

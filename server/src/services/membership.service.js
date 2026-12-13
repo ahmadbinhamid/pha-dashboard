@@ -176,6 +176,17 @@ function requestPermissions({ membership, user, tenantId }) {
   return membership?.status === MEMBERSHIP_STATUS.ACTIVE ? membership.role_id?.permissions ?? [] : [];
 }
 
+/** Active members who hold `permission` here (Admins always do). */
+async function listUsersWithPermission(tenantId, permission) {
+  const members = await Membership.find({ tenant_id: tenantId, status: MEMBERSHIP_STATUS.ACTIVE })
+    .populate("role_id", "name permissions")
+    .populate("user_id", "first_name last_name email")
+    .lean();
+  return members
+    .filter((m) => m.user_id && (isAdminRole(m.role_id) || m.role_id?.permissions?.includes(permission)))
+    .map((m) => ({ _id: m.user_id._id, first_name: m.user_id.first_name, last_name: m.user_id.last_name, email: m.user_id.email }));
+}
+
 /** Whether the user is an active Admin (owner) of this tenant. */
 async function isTenantAdmin(userId, tenantId) {
   return isAdminRole((await findActiveMembership(userId, tenantId))?.role_id);
@@ -200,6 +211,7 @@ async function countMembersByRole(tenantId) {
 }
 
 module.exports = {
+  listUsersWithPermission,
   listMembers,
   getMembership,
   listUserMemberships,

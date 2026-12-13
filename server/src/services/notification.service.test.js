@@ -236,11 +236,11 @@ test("listNotifications: a tab filters its types and unread counts split per tab
   });
   assert.equal(invoices.total, 2);
   assert.equal(invoices.unread_count, 3);
-  assert.deepEqual(invoices.unread_by_category, { orders: 1, invoices: 2 });
+  assert.deepEqual(invoices.unread_by_category, { orders: 1, invoices: 2, messages: 0 });
 
   await notificationService.markAllAsRead(user._id, tenantId, { category: "invoices" });
   const after = await notificationService.listNotifications(user._id, tenantId, { page: 1, limit: 10, skip: 0 });
-  assert.deepEqual(after.unread_by_category, { orders: 1, invoices: 0 });
+  assert.deepEqual(after.unread_by_category, { orders: 1, invoices: 0, messages: 0 });
 });
 
 test("preferences: everything defaults on and updates are partial", async (t) => {

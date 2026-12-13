@@ -1,0 +1,64 @@
+// controllers/chat.controller.js
+
+const chatSettings = require("../services/chat/chat-settings.service");
+const chatVisitor = require("../services/chat/chat-visitor.service");
+const chatInbox = require("../services/chat/chat-inbox.service");
+const membershipService = require("../services/membership.service");
+const { handle, toPage } = require("../utils/http/handle");
+const { httpError } = require("../utils/http/httpError");
+
+const ASSIGN_PERMISSION = "messages.assign";
+
+const visitorToken = (req) => req.header("X-Chat-Token");
+
+// ── storefront ──
+
+exports.publicConfig = handle((req) => chatSettings.getPublicChatConfig(req.tenantId));
+exports.startConversation = handle((req) => chatVisitor.startConversation(req.tenantId, req.body), {
+  message: "Chat started",
+  status: "created",
+});
+exports.getThread = handle((req) => chatVisitor.getVisitorThread(req.tenantId, visitorToken(req)));
+exports.postVisitorMessage = handle((req) => chatVisitor.postVisitorMessage(req.tenantId, visitorToken(req), req.body));
+exports.updateVisitorContact = handle((req) => chatVisitor.updateVisitorContact(req.tenantId, visitorToken(req), req.body));
+exports.markReadByVisitor = handle((req) => chatVisitor.markReadByVisitor(req.tenantId, visitorToken(req)));
+
+// ── staff inbox ──
+
+exports.listConversations = handle(async (req) =>
+  toPage(
+    req.pagination,
+    await chatInbox.listConversations(req.tenantId, req.user._id, {
+      ...req.query,
+      skip: req.pagination.skip,
+      limit: req.pagination.limit,
+    }),
+  ),
+);
+exports.getConversation = handle((req) => chatInbox.getConversation(req.tenantId, req.params.id));
+exports.postStaffMessage = handle((req) => chatInbox.postStaffMessage(req.tenantId, req.params.id, req.user, req.body.body), {
+  message: "Sent",
+});
+/** Taking a chat yourself needs only reply; handing it on needs assign. */
+function assertCanAssign(req) {
+  const target = req.body.assigned_to;
+  if (target === undefined || (target && String(target) === String(req.user._id))) return;
+  if (!membershipService.requestPermissions(req).includes(ASSIGN_PERMISSION)) {
+    throw httpError("You need permission to assign chats to others.", 403);
+  }
+}
+
+exports.updateConversation = handle(
+  (req) => {
+    assertCanAssign(req);
+    return chatInbox.updateConversation(req.tenantId, req.params.id, req.body, req.user);
+  },
+  { message: "Conversation updated" },
+);
+exports.markReadByStaff = handle((req) => chatInbox.markReadByStaff(req.tenantId, req.params.id));
+exports.unreadCount = handle((req) => chatInbox.unreadCount(req.tenantId));
+exports.listAssignees = handle((req) => chatInbox.listAssignees(req.tenantId));
+exports.getSettings = handle((req) => chatSettings.getChatSettings(req.tenantId));
+exports.updateSettings = handle((req) => chatSettings.updateChatSettings(req.tenantId, req.body), {
+  message: "Chat settings saved",
+});

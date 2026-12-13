@@ -103,4 +103,4 @@ function computeFollowingRun(recurrence, previousSlot, now = new Date()) {
   return following > now ? following : computeNextRun(recurrence, now);
 }
 
-module.exports = { computeNextRun, computeFollowingRun, isValidTimezone };
+module.exports = { computeNextRun, computeFollowingRun, isValidTimezone, zonedParts };

@@ -72,6 +72,7 @@ export const PERMISSIONS = {
     send: "campaigns.send",
     export: "campaigns.export",
   },
+  messages: { view: "messages.view", reply: "messages.reply", assign: "messages.assign", manage: "messages.manage" },
   settings: { view: "settings.view", update: "settings.update" },
   integrations: { view: "integrations.view", update: "integrations.update" },
   users: { view: "users.view", create: "users.create", update: "users.update", delete: "users.delete" },

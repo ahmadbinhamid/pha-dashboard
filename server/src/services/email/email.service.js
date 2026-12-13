@@ -419,7 +419,47 @@ async function sendTeamAdded({ to, firstName, organisationName, inviterName, log
   });
 }
 
+/** Store's own inbox, from the platform mailbox: a chat nobody saw live. */
+async function sendChatNewConversation({ to, customer = {}, topic, message, siteName, companyProfile }) {
+  return enqueueEmailJob({
+    from: defaultFrom(),
+    to,
+    subject: `New chat — ${customer.name || customer.email || "a visitor"}`,
+    template: "chatNewConversation",
+    variables: {
+      site_name: siteName,
+      customer_name: customer.name || null,
+      customer_email: customer.email || null,
+      customer_phone: customer.phone || null,
+      topic,
+      message: message || null,
+      dashboard_url: `${config.emailBrand.clientUrl.replace(/\/$/, "")}/messages`,
+      ...tenantBrandVars(companyProfile),
+    },
+  });
+}
+
+/** A reply the customer left before seeing; their replies reach the store. */
+async function sendChatReply({ to, name, staffName, message, siteName, chatUrl, companyProfile, tenantId }) {
+  return enqueueEmailJob({
+    ...tenantSender(companyProfile, tenantId),
+    to,
+    subject: `${siteName} replied to your chat`,
+    template: "chatReply",
+    variables: {
+      name: name || null,
+      staff_name: staffName,
+      message,
+      site_name: siteName,
+      chat_url: chatUrl,
+      ...tenantBrandVars(companyProfile),
+    },
+  });
+}
+
 module.exports = {
+  sendChatNewConversation,
+  sendChatReply,
   sendLowRatingAlert,
   sendSignupOfferCode,
   sendTeamInvite,
