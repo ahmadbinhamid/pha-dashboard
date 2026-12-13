@@ -3,6 +3,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { useToast } from "@/context";
 import { useAppSocket } from "@/context/socket";
 import { useMyAccess } from "@/hooks/useMyAccess";
+import { NOTIFICATIONS_QUERY_KEY } from "@/hooks/useNotifications";
+import { usePageVisible } from "@/hooks/usePageVisible";
 import { PERMISSIONS } from "@/config/permissions";
 import { CHAT_EVENT } from "@/config/chat";
 import {
@@ -138,13 +140,16 @@ export function useUpdateConversation(conversationId: string) {
 /** Clears a thread's unread count when it's open and something new arrives. */
 export function useMarkConversationRead(conversationId: string | null, unread: number) {
   const queryClient = useQueryClient();
+  // A background tab hasn't been read, so its alerts must stay.
+  const visible = usePageVisible();
   useEffect(() => {
-    if (!conversationId || unread <= 0) return;
+    if (!conversationId || unread <= 0 || !visible) return;
     void markConversationRead(conversationId).then(() => {
       void queryClient.invalidateQueries({ queryKey: CHAT_UNREAD_QUERY_KEY });
       void queryClient.invalidateQueries({ queryKey: CHAT_LIST_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
     });
-  }, [conversationId, unread, queryClient]);
+  }, [conversationId, unread, visible, queryClient]);
 }
 
 /** Joins this store's inbox room and folds live chat events into the cache. */

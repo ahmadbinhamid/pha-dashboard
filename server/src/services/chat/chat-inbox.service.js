@@ -5,6 +5,7 @@ const mongoose = require("mongoose");
 const Conversation = require("../../models/Conversation");
 const ChatMessage = require("../../models/ChatMessage");
 const membershipService = require("../membership.service");
+const notificationService = require("../notification.service");
 const chatSettings = require("./chat-settings.service");
 const chatAlerts = require("./chat-alerts.service");
 const { AUTHOR_FIELDS, appendMessages, toMessage, listMessages, toSummary, broadcastSummary } = require("./chat-message.service");
@@ -121,9 +122,10 @@ async function updateConversation(tenantId, id, { status, assigned_to }, actor) 
   return getConversation(tenantId, id);
 }
 
-/** Clears the shared unread count once someone has looked at the thread. */
-async function markReadByStaff(tenantId, id) {
+/** Clears the shared unread count, and this reader's own alerts for it. */
+async function markReadByStaff(tenantId, id, userId) {
   const conv = await findOwned(tenantId, id);
+  await notificationService.markChatRead(tenantId, userId, conv._id);
   if (conv.unread_by_staff) {
     await Conversation.updateOne({ _id: conv._id }, { $set: { unread_by_staff: 0 } });
     await broadcastSummary(conv._id);

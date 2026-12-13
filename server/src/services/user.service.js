@@ -1,6 +1,7 @@
 // services/user.service.js
 
 const User = require("../models/User");
+const pushService = require("./push.service");
 const { PUBLIC_SELECT } = require("../utils/user");
 
 async function listUsers(filter, { skip, limit, sort = { created_at: -1 } }) {
@@ -105,6 +106,7 @@ async function touchLastLogin(id) {
 
 /** Every token issued before now stops working on its next request. */
 async function revokeSessions(id) {
+  await pushService.removeUserDevices(id);
   return User.updateOne({ _id: id }, { $set: { sessions_revoked_at: new Date() } });
 }
 
@@ -114,6 +116,7 @@ async function setUserLock(id, { locked, reason = null }) {
   const update = locked
     ? { locked_at: now, locked_reason: reason, sessions_revoked_at: now }
     : { locked_at: null, locked_reason: null };
+  if (locked) await pushService.removeUserDevices(id);
   return User.findByIdAndUpdate(id, { $set: update }, { new: true, select: PUBLIC_SELECT }).lean();
 }
 

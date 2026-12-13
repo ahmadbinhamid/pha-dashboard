@@ -179,6 +179,13 @@ async function markManualPaymentVoided(paymentId, orderId, tenantId, { reason, u
   );
 }
 
+/** Whether money already came in on this order before `payment`. */
+async function hasEarlierPayment(payment) {
+  return Boolean(
+    await Payment.exists({ order: payment.order, _id: { $ne: payment._id }, status: PAYMENT_STATUS.SUCCEEDED }),
+  );
+}
+
 async function findPaymentForOrder(paymentId, orderId, tenantId) {
   return Payment.findOne({ _id: paymentId, order: orderId, tenant_id: tenantId });
 }
@@ -196,6 +203,7 @@ module.exports = {
   getPaymentWithRefunds,
   getTotalPaidForOrder,
   getAmountDueForOrder,
+  hasEarlierPayment,
   sumPaymentTotals,
   getPaymentTotalsForOrder,
   getOrderPaymentStatus,

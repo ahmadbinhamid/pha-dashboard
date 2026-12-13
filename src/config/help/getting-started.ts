@@ -66,7 +66,7 @@ export const GETTING_STARTED_ARTICLES: HelpArticle[] = [
   {
     slug: "check-notifications",
     title: "How to check your notifications",
-    summary: "See new orders and overdue invoices, and mark them as read.",
+    summary: "See new orders, payments, chats and overdue invoices, and mark them as read.",
     category: "getting-started",
     keywords: ["notifications", "bell", "alerts", "unread", "new order", "invoice overdue", "mark all read"],
     steps: [
@@ -78,13 +78,13 @@ export const GETTING_STARTED_ARTICLES: HelpArticle[] = [
       },
       {
         title: "Filter by type",
-        body: "Use the tabs at the top of the panel to switch between All, Orders and Invoices. Each tab shows its own unread count.",
+        body: "Use the tabs at the top of the panel to switch between All, Orders, Invoices and Messages. Each tab shows its own unread count.",
         image: "/help/getting-started/notifications-tabs.webp",
         imageAlt: "All, Orders and Invoices tabs highlighted in the notifications panel",
       },
       {
         title: "Open a notification",
-        body: "Click a notification to open the order it's about. It's marked as read automatically.",
+        body: "Click a notification to open the order or chat it's about. It's marked as read automatically.",
         image: "/help/getting-started/notifications-open.webp",
         imageAlt: "A notification highlighted in the notifications panel",
       },

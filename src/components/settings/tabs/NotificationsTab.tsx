@@ -2,6 +2,7 @@ import { useState } from "react";
 import { SettingsSection } from "@/components/settings/SettingsSection";
 import { Switch } from "@/components/ui/Switch";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { PushDeviceSwitch } from "@/components/notifications/PushDeviceSwitch";
 import { useNotificationPreferences } from "@/hooks/useNotificationPreferences";
 import { useMyAccess } from "@/hooks/useMyAccess";
 import { NOTIFICATION_EVENT_OPTIONS } from "@/config/notifications";
@@ -31,32 +32,37 @@ export function NotificationsTab() {
 
   return (
     <div className="space-y-6">
-      <SettingsSection
-        title="What notifies you"
-        description="Choose which events appear in your notification bell. These settings are just for you."
-      >
-        <div className="space-y-3">
-          {options.map(({ event, label, description }) => (
-            <Switch
-              key={event}
-              checked={preferences.events[event]}
-              onCheckedChange={(on) => save(event, { events: { [event]: on } as Record<NotificationEvent, boolean> })}
-              loading={savingKey === event}
-              label={label}
-              description={description}
-            />
-          ))}
-        </div>
-      </SettingsSection>
+      {options.length > 0 && (
+        <SettingsSection
+          title="What notifies you"
+          description="Choose which events you're told about. These settings are just for you."
+        >
+          <div className="space-y-3">
+            {options.map(({ event, label, description }) => (
+              <Switch
+                key={event}
+                checked={preferences.events[event]}
+                onCheckedChange={(on) => save(event, { events: { [event]: on } as Record<NotificationEvent, boolean> })}
+                loading={savingKey === event}
+                label={label}
+                description={description}
+              />
+            ))}
+          </div>
+        </SettingsSection>
+      )}
 
-      <SettingsSection title="How you're notified" description="The bell always updates; pop-ups are optional.">
-        <Switch
-          checked={preferences.show_toasts}
-          onCheckedChange={(on) => save("show_toasts", { show_toasts: on })}
-          loading={savingKey === "show_toasts"}
-          label="Pop-up alerts"
-          description="Show a pop-up on screen when a new notification arrives."
-        />
+      <SettingsSection title="How you're notified" description="The bell always updates; these are optional.">
+        <div className="space-y-3">
+          <Switch
+            checked={preferences.show_toasts}
+            onCheckedChange={(on) => save("show_toasts", { show_toasts: on })}
+            loading={savingKey === "show_toasts"}
+            label="Pop-up alerts"
+            description="Show a pop-up on screen when a new notification arrives."
+          />
+          <PushDeviceSwitch />
+        </div>
       </SettingsSection>
     </div>
   );

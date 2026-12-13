@@ -32,12 +32,22 @@ async function recipientsFor(conv) {
   return (await membershipService.listUsersWithPermission(conv.tenant_id, VIEW_PERMISSION)).map((u) => u._id);
 }
 
-/** A thread reached staff (handoff or reopened): ring the bell. */
-async function announceToStaff(conv, { reopened = false } = {}) {
+/** The greeter handed a thread to staff: ring the bell. */
+async function announceToStaff(conv) {
   const topic = conv.topic ? ` about ${CHAT_TOPIC_LABEL[conv.topic].toLowerCase()}` : "";
   await notificationService.notifyChat(conv.tenant_id, await recipientsFor(conv), {
-    title: reopened ? "Chat reopened" : "New chat",
-    message: `${customerLabel(conv.customer)} ${reopened ? "wrote again" : "started a chat"}${topic}.`,
+    title: "New chat",
+    message: `${customerLabel(conv.customer)} started a chat${topic}.`,
+    conversationId: conv._id,
+  });
+}
+
+/** Each later customer message, with the text staff would otherwise miss. */
+async function announceMessage(conv, { reopened = false } = {}) {
+  const label = customerLabel(conv.customer);
+  await notificationService.notifyChat(conv.tenant_id, await recipientsFor(conv), {
+    title: reopened ? `${label} reopened their chat` : `Message from ${label}`,
+    message: conv.last_message_preview,
     conversationId: conv._id,
   });
 }
@@ -97,6 +107,7 @@ const safely = (label, fn) => (...args) =>
 
 module.exports = {
   announceToStaff: safely("staff", announceToStaff),
+  announceMessage: safely("message", announceMessage),
   announceAssignment: safely("assignment", announceAssignment),
   emailStoreIfUnattended: safely("store email", emailStoreIfUnattended),
   emailCustomerIfAway: safely("customer email", emailCustomerIfAway),

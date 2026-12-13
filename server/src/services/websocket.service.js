@@ -40,7 +40,7 @@ function initialize(httpServer) {
       socket.handshake.headers?.authorization?.replace("Bearer ", "");
 
     if (!token) {
-      // Anonymous sockets are allowed; they just get no personal room.
+      // Anonymous sockets are allowed; staff rooms refuse them.
       socket.user = null;
       return next();
     }
@@ -63,11 +63,6 @@ function initialize(httpServer) {
       userId: socket.user?.sub ?? "anonymous",
     });
 
-    if (socket.user?.sub) {
-      // Sync with the in-memory adapter; `void` marks a deliberate non-await.
-      void socket.join(`user:${socket.user.sub}`);
-    }
-
     for (const handler of connectionHandlers) handler(socket);
 
     socket.on("disconnect", (reason) => {
@@ -88,6 +83,7 @@ function onConnection(handler) {
   connectionHandlers.push(handler);
 }
 
+// No-op when neither a socket server nor an emitter is up (e.g. tests).
 function emitToRoom(room, event, payload) {
   const target = io ?? emitter;
   if (target) target.to(room).emit(event, payload);
@@ -105,15 +101,6 @@ function initializeEmitter() {
   return emitter;
 }
 
-// No-ops when neither a socket server nor an emitter is up (e.g. tests).
-function emitToUsers(userIds, event, payload) {
-  const target = io ?? emitter;
-  if (!target) return;
-  for (const userId of userIds) {
-    target.to(`user:${userId}`).emit(event, payload);
-  }
-}
-
 function closeRedis() {
   return Promise.all(redisClients.splice(0).map((c) => c.quit().catch(() => c.disconnect())));
 }
@@ -124,4 +111,4 @@ async function close() {
   await closeRedis();
 }
 
-module.exports = { initialize, initializeEmitter, onConnection, emitToUsers, emitToRoom, roomSize, close };
+module.exports = { initialize, initializeEmitter, onConnection, emitToRoom, roomSize, close };

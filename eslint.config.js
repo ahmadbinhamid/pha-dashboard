@@ -1,7 +1,5 @@
-// eslint.config.js — frontend (src/), React + TypeScript.
-// Deliberately light: correctness rules that catch real bugs, not style/formatting (no
-// Prettier here either). react-hooks/recommended-latest + no-floating-promises/
-// no-misused-promises are the two doing the real work, catching unawaited async calls.
+// eslint.config.js
+// Frontend lint: rules that catch real bugs, not style or formatting.
 
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
@@ -27,18 +25,15 @@ export default tseslint.config(
       },
     },
     rules: {
-      // Catches a queue/DB call fired without await. Kept at "warn" not "error" — 84 of the
-      // first 90 hits were idiomatic fire-and-forget invalidateQueries() calls, not bugs.
+      // "warn": most hits are deliberate fire-and-forget invalidateQueries().
       "@typescript-eslint/no-floating-promises": "warn",
-      // checksVoidReturn.attributes disabled — react-hook-form's onSubmit={handleSubmit(...)}
-      // pattern isn't a bug; the rule stays armed for other misuse shapes.
+      // attributes off: react-hook-form's onSubmit={handleSubmit()} is fine.
       "@typescript-eslint/no-misused-promises": [
         "error",
         { checksVoidReturn: { attributes: false } },
       ],
 
-      // TS's own noUnusedLocals/noUnusedParameters are off; this is the actual unused-vars check.
-      // `_`-prefixed args/vars are the existing convention for intentionally unused.
+      // The only unused check; a `_` prefix marks one as intentional.
       "@typescript-eslint/no-unused-vars": [
         "warn",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" },
@@ -52,20 +47,24 @@ export default tseslint.config(
       "no-async-promise-executor": "error",
       "no-return-await": "off", // superseded by @typescript-eslint's version
       "@typescript-eslint/return-await": ["error", "in-try-catch"],
-      "@typescript-eslint/no-explicit-any": "off", // not a correctness rule — this is an incremental-adoption codebase
+      "@typescript-eslint/no-explicit-any": "off", // incremental adoption, not a correctness rule
 
-      // allowEmptyCatch: legitimate for best-effort localStorage access (ThemeToggle.tsx) that
-      // can throw in private-browsing contexts, and elsewhere ignoring a storage/DOM exception.
+      // allowEmptyCatch: best-effort storage and DOM calls may throw.
       "no-empty": ["error", { allowEmptyCatch: true }],
-
-      // react-hooks/recommended-latest already brings rules-of-hooks/exhaustive-deps, left at defaults.
     },
   },
   {
-    // Vite/Tailwind/PostCSS config files — Node, not browser, not part of the app bundle.
+    // Build tool configs run in Node and are not part of the app bundle.
     files: ["*.config.{js,ts}"],
     languageOptions: {
       globals: globals.node,
+    },
+  },
+  {
+    // Runs in the service worker, where `self` is the global.
+    files: ["public/*-sw.js"],
+    languageOptions: {
+      globals: globals.serviceworker,
     },
   },
 );

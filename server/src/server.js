@@ -8,6 +8,8 @@ const { connectMongo } = require("./loaders/mongoose");
 const { logger } = require("./loaders/logging");
 const webSocketService = require("./services/websocket.service");
 const { registerChatSockets } = require("./services/chat/chat-socket");
+const { registerStaffSockets } = require("./services/realtime.service");
+const { closePushQueue } = require("./queues/push.queue");
 const { closePlatformQueue } = require("./queues/platform.queue");
 const { installGracefulShutdown } = require("./utils/gracefulShutdown");
 
@@ -16,8 +18,8 @@ async function closeServer(server) {
   const closed = webSocketService.close();
   server.closeIdleConnections();
   await closed;
-  // Uploads queue image resizing, so the API holds this Redis connection.
-  await closePlatformQueue();
+  // The API queues image resizing and push, so it holds these connections.
+  await Promise.all([closePlatformQueue(), closePushQueue()]);
   await mongoose.connection.close();
 }
 
@@ -30,6 +32,7 @@ void (async () => {
 
     webSocketService.initialize(server);
     registerChatSockets();
+    registerStaffSockets();
 
     server.listen(config.port, () => {
       logger.info({ message: `Server listening on port ${config.port}` });

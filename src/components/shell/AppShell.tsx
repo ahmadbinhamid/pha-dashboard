@@ -5,6 +5,8 @@ import { Sidebar } from "@/components/shell/Sidebar";
 import { Topbar } from "@/components/shell/Topbar";
 import { MobileSidebar } from "@/components/shell/MobileSidebar";
 import { ChatRealtimeSync } from "@/components/messages/ChatRealtimeSync";
+import { OrderRealtimeSync } from "@/components/orders/OrderRealtimeSync";
+import { PushSync } from "@/components/notifications/PushSync";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { isSidebarAutoCollapsed } from "@/config/nav";
 import { usePathname } from "@/hooks/usePathname";
@@ -60,6 +62,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Sidebar collapsed={collapsed} />
       </aside>
       <ChatRealtimeSync />
+      <OrderRealtimeSync />
+      <PushSync />
 
       <div className="print:hidden">
         <MobileSidebar open={mobileOpen} onClose={close} />

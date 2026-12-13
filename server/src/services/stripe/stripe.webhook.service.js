@@ -7,11 +7,12 @@ const Refund = require("../../models/Refund");
 const StripeProcessedEvent = require("../../models/StripeProcessedEvent");
 const stripeKeysService = require("./stripe.keys.service");
 const { syncOrderStock, DIRECTION } = require("../order-stock-sync.service");
-const { getOrderPaymentStatus } = require("../payment.service");
+const { getOrderPaymentStatus, getAmountDueForOrder, hasEarlierPayment } = require("../payment.service");
 const refundService = require("../refund.service");
 const emailService = require("../email/email.service");
 const { getCompanyProfile } = require("../tenant-settings.service");
 const notificationService = require("../notification.service");
+const { broadcastOrderUpdated } = require("../realtime.service");
 const { PAYMENT_STATUS, PAYMENT_PROVIDER } = require("../../constants/payment.constants");
 const { ORDER_CHANNEL, ORDER_DELIVERY_METHOD, ORDER_DELIVERY_METHOD_LABEL } = require("../../constants/order.constants");
 const { REFUND_REASON, REFUND_STATUS } = require("../../constants/refund.constants");
@@ -171,6 +172,25 @@ async function sendMerchantOrderEmail(order, companyProfile) {
   });
 }
 
+/** Alerts must never fail the payment that raised them. */
+async function alertSafely(order, send) {
+  try {
+    await send();
+  } catch (err) {
+    logger.error(`[stripe.webhook] failed to alert staff about ${order.order_number}`, { error: err.message });
+  }
+}
+
+/** A website order's first payment places it; any other pays an order. */
+async function alertPaymentReceived(order, payment) {
+  const placesOrder = order.channel === ORDER_CHANNEL.STOREFRONT && !(await hasEarlierPayment(payment));
+  if (placesOrder) return notificationService.notifyNewOrder(order.tenant_id, order);
+  return notificationService.notifyOrderPaid(order.tenant_id, order, {
+    amountPaid: payment.amount,
+    amountDue: await getAmountDueForOrder(order),
+  });
+}
+
 async function handlePaymentSucceeded(intent, tenantId) {
   const payment = await Payment.findOne({ stripe_payment_intent_id: intent.id });
   if (!payment) {
@@ -199,7 +219,11 @@ async function handlePaymentSucceeded(intent, tenantId) {
   // Skipped on resume; only the order/stock side below still needs finishing.
   if (payment.status !== PAYMENT_STATUS.SUCCEEDED) {
     const mismatched = await settlePayment(payment, intent, order, tenantId);
-    if (mismatched) return;
+    if (mismatched) {
+      broadcastOrderUpdated(order);
+      await alertSafely(order, () => notificationService.notifyPaymentReview(order.tenant_id, order, payment));
+      return;
+    }
   }
 
   // From all payments and credit notes: a deposit may leave money owing.
@@ -224,15 +248,12 @@ async function handlePaymentSucceeded(intent, tenantId) {
 
   logger.info(`[stripe.webhook] order ${order.order_number} marked ${order.status} (intent ${intent.id})`);
 
+  // Only here, so abandoned checkouts never notify.
+  broadcastOrderUpdated(order);
+  await alertSafely(order, () => alertPaymentReceived(order, payment));
+
   // In-store sales are invoiced via the explicit "Send Email" button instead.
   if (order.channel === ORDER_CHANNEL.MANUAL) return;
-
-  // Best-effort, and only here, so abandoned checkouts never notify.
-  try {
-    await notificationService.notifyNewOrder(order.tenant_id, order);
-  } catch (err) {
-    logger.error(`[stripe.webhook] failed to notify new order ${order.order_number}`, { error: err.message });
-  }
 
   // Best-effort: payment is already SUCCEEDED, so redelivery wouldn't resend.
   let companyProfile = null;

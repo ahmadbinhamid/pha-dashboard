@@ -55,7 +55,7 @@ exports.updateConversation = handle(
   },
   { message: "Conversation updated" },
 );
-exports.markReadByStaff = handle((req) => chatInbox.markReadByStaff(req.tenantId, req.params.id));
+exports.markReadByStaff = handle((req) => chatInbox.markReadByStaff(req.tenantId, req.params.id, req.user._id));
 exports.unreadCount = handle((req) => chatInbox.unreadCount(req.tenantId));
 exports.listAssignees = handle((req) => chatInbox.listAssignees(req.tenantId));
 exports.getSettings = handle((req) => chatSettings.getChatSettings(req.tenantId));
