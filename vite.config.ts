@@ -33,8 +33,6 @@ export default defineConfig({
           },
         ],
       },
-      // PWA_DEV=true npm run dev:fe tests push locally; off so dev never caches.
-      devOptions: { enabled: process.env.PWA_DEV === "true" },
       workbox: {
         // Push alerts: workbox has no handler of its own.
         importScripts: ["/push-sw.js"],

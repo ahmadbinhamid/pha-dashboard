@@ -7,8 +7,8 @@ import {
   ensurePushSubscription,
   getPushSubscription,
   getPushSupport,
-  hasServiceWorker,
   toDevicePayload,
+  waitForServiceWorker,
 } from "@/lib/pwa/pushSubscription";
 import type { PushDeviceStatus } from "@/types/push";
 
@@ -19,7 +19,7 @@ async function readStatus(): Promise<{ status: PushDeviceStatus; publicKey: stri
   if (support !== "supported") return { status: support, publicKey: null };
   const { data } = await getPushConfig();
   if (!data.enabled) return { status: "unavailable", publicKey: null };
-  if (!(await hasServiceWorker())) return { status: "not-ready", publicKey: null };
+  if (!(await waitForServiceWorker())) return { status: "not-ready", publicKey: null };
   if (Notification.permission === "denied") return { status: "blocked", publicKey: data.public_key };
   return { status: (await getPushSubscription()) ? "on" : "off", publicKey: data.public_key };
 }

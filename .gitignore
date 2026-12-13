@@ -6,7 +6,6 @@ backup-*/
 out/
 build/
 dist/
-dev-dist/
 
 .env
 .env.*

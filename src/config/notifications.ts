@@ -76,7 +76,7 @@ export const PUSH_STATUS_HINT: Partial<Record<PushDeviceStatus, string>> = {
   "needs-install": "On iPhone and iPad, tap Share, then Add to Home Screen, and open the app from there first.",
   unsupported: "This browser doesn't support push notifications. Try Chrome, Edge, Firefox or Safari.",
   unavailable: "Push notifications aren't set up on this server yet.",
-  "not-ready": "Push notifications aren't ready in this browser yet. Reload the page and try again.",
+  "not-ready": "Push notifications couldn't start in this browser. Reload the page, or try a normal (not private) window.",
   blocked: "Notifications are blocked for this site. Allow them in your browser's site settings, then reload.",
 };
 

@@ -1,5 +1,7 @@
 import type { PushDevicePayload } from "@/types/push";
 
+const WORKER_READY_MS = 8_000;
+
 // iPadOS reports itself as a Mac, so touch points tell them apart.
 const isIos = () =>
   /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes("Mac") && navigator.maxTouchPoints > 1);
@@ -25,9 +27,13 @@ function usesKey(subscription: PushSubscription, key: Uint8Array) {
   return bytes.length === key.length && bytes.every((b, i) => b === key[i]);
 }
 
-// Not `ready`: that never settles where no service worker is registered.
-export async function hasServiceWorker() {
-  return Boolean(await navigator.serviceWorker.getRegistration());
+/** Waits for the service worker; false if none starts, e.g. it failed. */
+export async function waitForServiceWorker() {
+  // Dev has no generated worker, so run the push one alone: no caching.
+  if (import.meta.env.DEV) await navigator.serviceWorker.register("/push-sw.js");
+  // `ready` never settles without a worker, hence the time limit.
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), WORKER_READY_MS));
+  return Boolean(await Promise.race([navigator.serviceWorker.ready, timeout]));
 }
 
 export async function getPushSubscription() {
