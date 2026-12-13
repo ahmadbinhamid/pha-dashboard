@@ -12,6 +12,7 @@ import { cn } from "@/utils/cn";
 import { NEEDS_ADDRESS } from "@/config/deliveryMethods";
 import type { StepHandle } from "@/components/pos/steps/StepHandle";
 import type { Customer } from "@/types/customer";
+import { EMPTY_ADDRESS } from "@/lib/validation/address";
 import type { OrderAddress, OrderDeliveryMethod } from "@/types/orders";
 import { OptionTile } from "@/components/ui/OptionTile";
 
@@ -20,8 +21,6 @@ const FULFILMENT_OPTIONS: { value: OrderDeliveryMethod; icon: React.ElementType;
   { value: "delivery", icon: Truck, label: "Delivery", description: "Ship this order to the customer's address." },
   { value: "local_delivery", icon: Car, label: "Local delivery", description: "We deliver it ourselves, no delivery fee." },
 ];
-
-const EMPTY_ADDRESS: OrderAddress = { address: "", suburb: "", state: "", postcode: "" };
 
 export interface CustomerDeliveryState {
   customer: Customer | null;

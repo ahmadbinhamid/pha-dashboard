@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { cn } from "@/utils/cn";
 import type { PermissionGroup } from "@/types/access";
@@ -41,17 +42,16 @@ export function PermissionMatrix({
                 <h3 className="text-xs font-bold uppercase tracking-wide text-fg">{group.label}</h3>
                 <p className="mt-0.5 text-xs text-fg/55">{group.description}</p>
               </div>
-              <button
+              <Button
                 type="button"
+                variant="link"
+                size="inline"
                 disabled={readOnly}
                 onClick={() => toggleGroup(group)}
-                className={cn(
-                  "shrink-0 text-xs font-semibold text-accent transition-colors hover:text-accent/80",
-                  readOnly && "cursor-not-allowed opacity-40",
-                )}
+                className="shrink-0"
               >
                 {onCount === keys.length ? "Clear all" : "Select all"}
-              </button>
+              </Button>
             </div>
 
             <div className="grid grid-cols-1 gap-x-6 gap-y-3 p-4 sm:grid-cols-2">

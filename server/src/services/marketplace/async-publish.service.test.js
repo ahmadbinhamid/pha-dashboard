@@ -12,6 +12,7 @@ const { useMetaTestConfig, makeMetaTenant, makeMetaListing, stubGraph } = requir
 const MarketplaceListing = require("../../models/MarketplaceListing");
 const ChannelSyncLog = require("../../models/ChannelSyncLog");
 const Inventory = require("../../models/Inventory");
+const ProductVariant = require("../../models/ProductVariant");
 const channelQueue = require("../../queues/channel.queue");
 const registry = require("./registry");
 const metaAdapter = require("./adapters/meta.adapter");
@@ -117,6 +118,25 @@ test("partial failure in a batch: only the failed listing errors, with a log row
   assert.equal((await raw(viaIds.listing._id)).sync_status, "error");
   const rows = await ChannelSyncLog.find({ tenant_id: tenant.tenantId, status: "failure" }).lean();
   assert.deepEqual(rows.map((r) => String(r.entity_id)).sort(), [String(bad.listing._id), String(viaIds.listing._id)].sort());
+});
+
+test("a batch sends each listing's own variant, loaded in one query", async () => {
+  const tenant = await makeMetaTenant();
+  const plain = await makeMetaListing(tenant);
+  const left = await makeMetaListing(tenant, { variant: true });
+  const right = await makeMetaListing(tenant, { variant: true });
+  const calls = stubGraph();
+  captureEnqueues();
+  const find = mock.method(ProductVariant, "find");
+  const findById = mock.method(ProductVariant, "findById");
+
+  const summary = await syncBatch("meta", tenant.tenantId);
+
+  assert.equal(summary.pending, 3);
+  const sent = calls.itemsBatch.flatMap((c) => c.requests).map((r) => r.data.id).sort();
+  assert.deepEqual(sent, [plain.sku, left.sku, right.sku].sort());
+  assert.equal(find.mock.callCount(), 1);
+  assert.equal(findById.mock.callCount(), 0);
 });
 
 test("unattributed errors fail every unnamed item rather than marking it synced", async () => {

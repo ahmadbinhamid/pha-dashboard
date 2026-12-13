@@ -1,4 +1,5 @@
 import { cn } from "@/utils/cn";
+import { Button } from "@/components/ui/Button";
 import { ChannelAvatar } from "@/components/channels/ChannelAvatar";
 import { ViewOnChannelLink } from "@/components/channels/ViewOnChannelLink";
 import { LISTING_DOT_COLOR, LISTING_STATUS_TEXT_COLOR, LISTING_SYNC_STATUS_CONFIG } from "@/config/listingStatus";
@@ -49,16 +50,15 @@ export function ProductChannelDetail({
                   : "Ready to publish"}
             </span>
             <ViewOnChannelLink url={listing?.external_url} channelName={channel.name} compact />
-            <button
+            <Button
               type="button"
+              variant="link"
+              size="inline"
               onClick={() => (isListed ? onOpen(channel.key) : onList(channel.key))}
-              className={cn(
-                "shrink-0 text-xs font-medium transition-colors",
-                isListed ? "text-fg/60 hover:text-fg" : "text-accent hover:text-accent/80",
-              )}
+              className={cn("shrink-0", isListed && "text-fg/60 hover:text-fg")}
             >
               {isListed ? "Open →" : "List →"}
-            </button>
+            </Button>
           </div>
         );
       })}

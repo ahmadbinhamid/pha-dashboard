@@ -36,16 +36,14 @@ export function RefundFullOrderSection({
         )}
       </div>
 
-      <label className="flex items-start gap-2 text-sm text-fg/80">
-        <Checkbox checked={restockAll} onChange={(e) => onRestockAllChange(e.target.checked)} />
-        <span>Restock all returned items</span>
-      </label>
+      <Checkbox checked={restockAll} onChange={(e) => onRestockAllChange(e.target.checked)} label="Restock all returned items" />
 
       {summary.shipping.refundable > 0 && (
-        <label className="flex items-start gap-2 text-sm text-fg/80">
-          <Checkbox checked={refundShipping} onChange={(e) => onRefundShippingChange(e.target.checked)} />
-          <span>Also refund shipping ({formatCurrencyFromCents(summary.shipping.refundable)})</span>
-        </label>
+        <Checkbox
+          checked={refundShipping}
+          onChange={(e) => onRefundShippingChange(e.target.checked)}
+          label={`Also refund shipping (${formatCurrencyFromCents(summary.shipping.refundable)})`}
+        />
       )}
     </div>
   );

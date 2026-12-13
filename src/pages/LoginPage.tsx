@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import { Image } from "@/components/ui/Image";
 import { LoginCard } from "@/components/auth/LoginCard";
 
 const HIGHLIGHTS = ["Inventory", "Pricing", "Orders"];
@@ -30,7 +31,7 @@ export default function LoginPage() {
         />
 
         <div className="relative z-10 flex items-center gap-3">
-          <img src="/branding/logo-mark.png" alt="" className="h-16 w-auto shrink-0" />
+          <Image priority src="/branding/logo-mark.png" alt="" className="h-16 w-auto shrink-0" />
           <span className="text-4xl font-extrabold leading-none tracking-tight text-white">
             Parts<span className="text-accent">Manager</span>
           </span>
@@ -88,7 +89,7 @@ export default function LoginPage() {
         />
 
         <div className="relative z-10 mb-6 flex items-center gap-2.5">
-          <img src="/branding/logo-mark.png" alt="" className="h-10 w-auto shrink-0" />
+          <Image priority src="/branding/logo-mark.png" alt="" className="h-10 w-auto shrink-0" />
           <span className="text-2xl font-extrabold leading-none tracking-tight text-white">
             Parts<span className="text-accent">Manager</span>
           </span>

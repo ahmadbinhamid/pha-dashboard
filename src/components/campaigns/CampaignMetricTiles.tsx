@@ -1,4 +1,4 @@
-import { MailCheck, MailX, MousePointerClick, MailOpen, Send, UserMinus } from "lucide-react";
+import { AlertTriangle, MailCheck, MailX, MousePointerClick, MailOpen, Send, UserMinus } from "lucide-react";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { MetricGrid } from "@/components/dashboard/MetricGrid";
 import { formatRate, hasClickTracking, hasTracking } from "@/lib/campaigns/campaignStats";
@@ -10,30 +10,80 @@ interface CampaignMetricTilesProps {
 }
 
 const ICON = "h-4 w-4";
-const UNTRACKED = "Needs Mailjet";
 
 /** Sent, delivery, opens, clicks, bounces and unsubscribes, as tiles. */
 export function CampaignMetricTiles({ totals, loading }: CampaignMetricTilesProps) {
-  const tracked = hasTracking(totals);
-  const clicksKnown = hasClickTracking(totals);
   const t = totals;
-  const count = (n: number | undefined, label: string) => (tracked && n !== undefined ? `${n.toLocaleString()} ${label}` : UNTRACKED);
+  const tracked = hasTracking(t);
+  const clicksKnown = hasClickTracking(t);
+  const num = (n: number | undefined) => (n === undefined ? "—" : n.toLocaleString());
+
+  const sent = (
+    <MetricCard
+      size="sm"
+      label="Emails sent"
+      value={num(t?.sent)}
+      subLabel={tracked && t?.failed ? `${num(t.failed)} failed` : "Accepted for delivery"}
+      icon={<Send className={ICON} />}
+      loading={loading}
+    />
+  );
+  const clicks = (
+    <MetricCard
+      size="sm"
+      label="Click rate"
+      value={formatRate(t?.rates.click)}
+      subLabel={`${num(t?.clicked)} clicked`}
+      icon={<MousePointerClick className={ICON} />}
+      loading={loading}
+    />
+  );
+  const unsubscribes = (
+    <MetricCard
+      size="sm"
+      label="Unsubscribes"
+      value={num(t?.unsubscribed)}
+      subLabel={
+        t?.spam
+          ? `${t.spam} marked as spam`
+          : tracked
+            ? `${formatRate(t?.rates.unsubscribe)} of recipients`
+            : "From unsubscribe links"
+      }
+      icon={<UserMinus className={ICON} />}
+      tone="warn"
+      loading={loading}
+    />
+  );
+
+  // SMTP can't report delivery, opens or bounces, so only known stats show.
+  if (!tracked) {
+    return (
+      <MetricGrid columns={clicksKnown ? 4 : 3}>
+        {sent}
+        <MetricCard
+          size="sm"
+          label="Failed to send"
+          value={num(t?.failed)}
+          subLabel={t?.failed ? "Rejected by your mailbox" : "None rejected"}
+          icon={<AlertTriangle className={ICON} />}
+          tone={t?.failed ? "danger" : "ok"}
+          loading={loading}
+        />
+        {clicksKnown ? clicks : null}
+        {unsubscribes}
+      </MetricGrid>
+    );
+  }
 
   return (
     <MetricGrid columns={3}>
-      <MetricCard
-        size="sm"
-        label="Emails sent"
-        value={t ? t.sent.toLocaleString() : "—"}
-        subLabel={t?.failed ? `${t.failed.toLocaleString()} failed` : "Accepted for delivery"}
-        icon={<Send className={ICON} />}
-        loading={loading}
-      />
+      {sent}
       <MetricCard
         size="sm"
         label="Delivered"
-        value={tracked ? formatRate(t?.rates.delivery) : "—"}
-        subLabel={count(t?.delivered, "delivered")}
+        value={formatRate(t?.rates.delivery)}
+        subLabel={`${num(t?.delivered)} delivered`}
         icon={<MailCheck className={ICON} />}
         tone="ok"
         loading={loading}
@@ -41,37 +91,22 @@ export function CampaignMetricTiles({ totals, loading }: CampaignMetricTilesProp
       <MetricCard
         size="sm"
         label="Open rate"
-        value={tracked ? formatRate(t?.rates.open) : "—"}
-        subLabel={count(t?.opened, "opened")}
+        value={formatRate(t?.rates.open)}
+        subLabel={`${num(t?.opened)} opened`}
         icon={<MailOpen className={ICON} />}
         loading={loading}
       />
-      <MetricCard
-        size="sm"
-        label="Click rate"
-        value={clicksKnown ? formatRate(t?.rates.click) : "—"}
-        subLabel={clicksKnown && t ? `${t.clicked.toLocaleString()} clicked` : UNTRACKED}
-        icon={<MousePointerClick className={ICON} />}
-        loading={loading}
-      />
+      {clicks}
       <MetricCard
         size="sm"
         label="Bounce rate"
-        value={tracked ? formatRate(t?.rates.bounce) : "—"}
-        subLabel={count(t?.bounced, "bounced")}
+        value={formatRate(t?.rates.bounce)}
+        subLabel={`${num(t?.bounced)} bounced`}
         icon={<MailX className={ICON} />}
-        tone={tracked && (t?.rates.bounce ?? 0) >= 5 ? "danger" : "accent"}
+        tone={(t?.rates.bounce ?? 0) >= 5 ? "danger" : "accent"}
         loading={loading}
       />
-      <MetricCard
-        size="sm"
-        label="Unsubscribes"
-        value={t ? t.unsubscribed.toLocaleString() : "—"}
-        subLabel={t?.spam ? `${t.spam} marked as spam` : `${formatRate(t?.rates.unsubscribe)} of recipients`}
-        icon={<UserMinus className={ICON} />}
-        tone="warn"
-        loading={loading}
-      />
+      {unsubscribes}
     </MetricGrid>
   );
 }

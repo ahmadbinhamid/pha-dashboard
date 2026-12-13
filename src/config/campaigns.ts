@@ -20,6 +20,14 @@ type BadgeVariant = "default" | "ok" | "warn" | "danger" | "muted" | "outline";
 export const CAMPAIGNS_BASE_PATH = "/campaigns";
 export const CAMPAIGNS_TABS: readonly CampaignsTab[] = ["campaigns", "automations", "follow-ups", "feedback", "contacts"];
 
+export const CAMPAIGNS_TAB_LABEL: Record<CampaignsTab, string> = {
+  campaigns: "Campaigns",
+  automations: "Automations",
+  "follow-ups": "Follow-ups",
+  feedback: "Feedback",
+  contacts: "Contacts",
+};
+
 export const CAMPAIGN_STATUS_BADGE: Record<CampaignStatus, { label: string; variant: BadgeVariant }> = {
   draft: { label: "Draft", variant: "muted" },
   scheduled: { label: "Scheduled", variant: "warn" },

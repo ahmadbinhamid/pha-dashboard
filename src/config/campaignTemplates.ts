@@ -1,5 +1,6 @@
 // Built-in starter designs; ids are replaced when one is applied.
 
+import { DAY_MS } from "@/utils/dateTime";
 import { BRAND_ACCENT, DEFAULT_DESIGN_SETTINGS } from "@/config/emailBuilder";
 import type { DesignBlock, LeafBlock, StarterTemplate } from "@/types/campaign";
 
@@ -69,7 +70,7 @@ const discount = (id: string, code: string, title: string, subtitle: string): Le
 });
 
 // A week out, so a starter's timer isn't already over when picked.
-const inAWeek = () => new Date(Date.now() + 7 * 86400000).toISOString();
+const inAWeek = () => new Date(Date.now() + 7 * DAY_MS).toISOString();
 
 const products = (id: string, columns: 1 | 2 | 3, label = "View"): DesignBlock => ({
   id,

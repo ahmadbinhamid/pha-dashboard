@@ -1,3 +1,4 @@
+import { Image } from "@/components/ui/Image";
 import { Badge } from "@/components/ui/Badge";
 import { TableRow, TableCell } from "@/components/ui/Table";
 import { StickyTableCell } from "@/components/ui/StickyTableColumn";
@@ -68,7 +69,7 @@ export function ProductRow({
             <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xs border border-border bg-bg-2">
               {coverImage?.url ? (
                 <ProductImagePreview images={product.attachments} alt={product.title}>
-                  <img src={coverImage.url} alt={product.title} className="h-full w-full object-cover" />
+                  <Image src={coverImage.url} alt={product.title} className="h-full w-full object-cover" />
                 </ProductImagePreview>
               ) : (
                 <div className="flex h-full w-full items-center justify-center">

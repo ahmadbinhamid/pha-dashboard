@@ -1,7 +1,7 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { FormField } from "@/components/ui/FormField";
 import { MultiSelect } from "@/components/ui/MultiSelect";
-import { VEHICLE_YEAR_OPTIONS } from "@/config/vehicleYears";
+import { VEHICLE_YEAR_SELECT_OPTIONS } from "@/config/vehicleYears";
 import { getVehicleMakes, getVehicleModelCodes, getVehicleModels } from "@/lib/api/vehicleModels";
 import { withVehicleList } from "@/lib/products/vehicleSearch";
 import type { ProductVehicleSearch } from "@/types/product";
@@ -10,8 +10,6 @@ interface ProductVehicleSearchPanelProps {
   value: ProductVehicleSearch;
   onChange: (value: ProductVehicleSearch) => void;
 }
-
-const YEAR_OPTIONS = VEHICLE_YEAR_OPTIONS.map((year) => ({ value: year, label: year }));
 
 const toOptions = (lists: (string[] | undefined)[]) =>
   [...new Set(lists.flatMap((list) => list ?? []))].sort().map((v) => ({ value: v, label: v }));
@@ -69,7 +67,7 @@ export function ProductVehicleSearchPanel({ value, onChange }: ProductVehicleSea
         </FormField>
         <FormField label="Year">
           <MultiSelect
-            options={YEAR_OPTIONS}
+            options={VEHICLE_YEAR_SELECT_OPTIONS}
             value={value.years}
             onChange={set("years")}
             placeholder="Any year"

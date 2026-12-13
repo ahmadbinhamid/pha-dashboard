@@ -16,11 +16,11 @@ import { DISCOUNTS_QUERY_KEY, getDiscounts } from "@/lib/api/discounts";
 import { STOREFRONT_SETTINGS_QUERY_KEY, launchFlashSale, updateFlashSale } from "@/lib/api/storefront";
 import { toFeaturedDiscount, toPromotedSale } from "@/lib/storefront/salePricing";
 import { flashSaleFormSchema, type FlashSaleFormValues } from "@/lib/validation/storefront";
+import { DAY_MS } from "@/utils/dateTime";
 import type { Category } from "@/types/product";
 import type { FeaturedDiscount } from "@/types/discount";
 import type { FlashSale, FlashSalePreset, PromotedSale } from "@/types/storefront";
 
-const DAY_MS = 86_400_000;
 const FORM_ID = "promotion-form";
 
 function toFormValues(sale: FlashSale): FlashSaleFormValues {

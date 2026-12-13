@@ -1,5 +1,7 @@
 // Local-time helpers for date+time fields stored as ISO strings.
 
+export const DAY_MS = 24 * 60 * 60 * 1000;
+
 const labelFmt = new Intl.DateTimeFormat("en-AU", {
   day: "numeric",
   month: "short",

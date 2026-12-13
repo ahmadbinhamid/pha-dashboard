@@ -1,3 +1,4 @@
+import { Image } from "@/components/ui/Image";
 import { Badge } from "@/components/ui/Badge";
 import {
   DropdownMenu,
@@ -53,7 +54,7 @@ export function ProductCard({
       <div className="relative aspect-square shrink-0 overflow-hidden rounded-t-md border border-border bg-bg-2">
         {coverImage?.url ? (
           <ProductImagePreview images={product.attachments} alt={product.title} side="top">
-            <img
+            <Image
               src={coverImage.url}
               alt={product.title}
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"

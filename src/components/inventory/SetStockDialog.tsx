@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FormField } from "@/components/ui/FormField";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
@@ -106,11 +107,9 @@ export function SetStockDialogFull({ item, onOpenChange }: SetStockDialogFullPro
                 current={item.stock_count}
               />
 
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-fg">
-                  New Stock Count <span className="text-danger">*</span>
-                </label>
+              <FormField label="New Stock Count" htmlFor="set-stock-count" required>
                 <Input
+                  id="set-stock-count"
                   type="number"
                   min="0"
                   placeholder="Enter stock count"
@@ -129,12 +128,11 @@ export function SetStockDialogFull({ item, onOpenChange }: SetStockDialogFullPro
                     {statusConfig && <Badge variant={statusConfig.variant}>{statusConfig.label}</Badge>}
                   </div>
                 )}
-              </div>
+              </FormField>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-fg/60">Reason (optional)</label>
-                <Input {...register("reason")} placeholder="e.g. Physical count" size="sm" />
-              </div>
+              <FormField label="Reason (optional)" htmlFor="set-stock-reason">
+                <Input id="set-stock-reason" {...register("reason")} placeholder="e.g. Physical count" />
+              </FormField>
             </div>
 
             <ModalFooter>

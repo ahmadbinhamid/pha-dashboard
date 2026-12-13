@@ -157,8 +157,7 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
                 )}
               </FormField>
 
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-fg">Reason</label>
+              <FormField label="Reason">
                 <Controller
                   control={control}
                   name="type"
@@ -173,12 +172,11 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
                     />
                   )}
                 />
-              </div>
+              </FormField>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-fg/60">Note (optional)</label>
-                <Input {...register("note")} placeholder="e.g. Delivery from supplier" size="sm" />
-              </div>
+              <FormField label="Note (optional)" htmlFor="adjust-stock-note">
+                <Input id="adjust-stock-note" {...register("note")} placeholder="e.g. Delivery from supplier" />
+              </FormField>
             </div>
 
             <ModalFooter>

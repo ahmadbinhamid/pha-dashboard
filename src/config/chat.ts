@@ -1,5 +1,6 @@
 // Storefront live chat: socket events, labels, badges and option lists.
 
+import { Clock, Globe, Users, type LucideIcon } from "lucide-react";
 import type {
   ChatAvailabilityMode,
   ChatTopic,
@@ -59,10 +60,15 @@ export const CONVERSATION_STATUS_OPTIONS: { value: Exclude<ConversationStatus, "
   { value: "closed", label: "Closed" },
 ];
 
-export const CHAT_AVAILABILITY_OPTIONS: { value: ChatAvailabilityMode; label: string; description: string }[] = [
-  { value: "hours", label: "Business hours", description: "Online during the opening hours below." },
-  { value: "staff_online", label: "When someone's in", description: "Online while a teammate has Messages open." },
-  { value: "always", label: "Always", description: "Always shown as online." },
+export const CHAT_AVAILABILITY_OPTIONS: {
+  value: ChatAvailabilityMode;
+  label: string;
+  description: string;
+  icon: LucideIcon;
+}[] = [
+  { value: "hours", label: "Business hours", description: "Online during your opening hours.", icon: Clock },
+  { value: "staff_online", label: "When someone's in", description: "Online while a teammate has Messages open.", icon: Users },
+  { value: "always", label: "Always", description: "Always shown as online.", icon: Globe },
 ];
 
 // Monday first, as Australian stores list their hours; values match getDay().

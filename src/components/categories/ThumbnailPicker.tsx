@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { Image } from "@/components/ui/Image";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/context";
 import { uploadAttachments } from "@/lib/api/products";
@@ -41,7 +42,7 @@ export function ThumbnailPicker({
             <Loader2 className="h-5 w-5 animate-spin text-fg/40" />
           </div>
         ) : value?.url ? (
-          <img src={value.url} alt="Thumbnail" className="h-full w-full object-cover" />
+          <Image src={value.url} alt="Thumbnail" className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
             <ImageIcon className="h-6 w-6 text-fg/25" />

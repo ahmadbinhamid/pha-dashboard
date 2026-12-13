@@ -4,9 +4,9 @@ import { SingleSelect } from "@/components/ui/SingleSelect";
 import { CampaignMetricTiles } from "@/components/campaigns/CampaignMetricTiles";
 import { ANALYTICS_RANGE_OPTIONS, DEFAULT_ANALYTICS_RANGE } from "@/config/campaigns";
 import { CAMPAIGNS_QUERY_KEY, getCampaignAnalytics } from "@/lib/api/campaigns";
+import { DAY_MS } from "@/utils/dateTime";
 
 const ALL_TIME = "all";
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const rangeFrom = (range: string) =>
   range === ALL_TIME ? undefined : new Date(Date.now() - Number(range) * DAY_MS).toISOString();

@@ -1,5 +1,6 @@
 import { Store } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { Image } from "@/components/ui/Image";
 import { getChannelLogo } from "@/components/channels/channelLogos";
 import { CATEGORICAL_COLOR_VARS as AVATAR_COLOR_VARS } from "@/config/categoricalColors";
 
@@ -49,7 +50,7 @@ export function ChannelAvatar({
         {BrandLogo ? (
           <BrandLogo className={iconDimension} />
         ) : logoUrl ? (
-          <img src={logoUrl} alt="" className="h-full w-full object-cover" />
+          <Image src={logoUrl} alt="" className="h-full w-full object-cover" />
         ) : (
           <Store className={cn(size === "lg" ? "h-4.5 w-4.5" : iconDimension, "text-fg/50")} />
         )}

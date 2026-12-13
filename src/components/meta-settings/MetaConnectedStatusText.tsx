@@ -2,8 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getChannels } from "@/lib/api/channels";
 import { META_TOKEN_RENEW_WARNING_DAYS } from "@/config/metaConnect";
 import { InlineNotice } from "@/components/ui/InlineNotice";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { DAY_MS } from "@/utils/dateTime";
 
 // Connected Meta status; warns before a dated token lapses.
 export function MetaConnectedStatusText() {

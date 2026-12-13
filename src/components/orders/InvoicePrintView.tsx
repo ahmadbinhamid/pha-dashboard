@@ -88,8 +88,8 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
         <div className="flex min-w-0 items-start gap-3">
           <TenantLogo logoUrl={tenant?.logo_url} name={tenant?.company_name} sizeClass="h-[44px]" maxWidthClass="max-w-[44px]" />
           <div>
-            <h2 className="text-[16px] font-black uppercase leading-none tracking-tight">{tenant?.company_name || "—"}</h2>
-            <div className="mt-1 space-y-0.5 text-[10px]">
+            <h2 className="text-base font-black uppercase leading-none tracking-tight">{tenant?.company_name || "—"}</h2>
+            <div className="mt-1 space-y-0.5 text-3xs">
               {sellerLines.map((line) => (
                 <div key={line}>{line}</div>
               ))}
@@ -97,10 +97,10 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
           </div>
         </div>
         <div className="shrink-0 text-right">
-          <div className="text-[9px] font-bold uppercase tracking-[0.28em]">
+          <div className="text-4xs font-bold uppercase tracking-[0.28em]">
             Tax Invoice
           </div>
-          <div className="mt-1.5 text-[21px] font-black leading-none tracking-tight">{invoiceNumberValue}</div>
+          <div className="mt-1.5 text-print-number font-black leading-none tracking-tight">{invoiceNumberValue}</div>
         </div>
       </div>
 
@@ -120,8 +120,8 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
         {billingAddress && (
           <div className="max-w-[46%]">
             <InvoiceSectionLabel>Bill To</InvoiceSectionLabel>
-            <div className="mt-2 text-[12.5px] font-black uppercase leading-tight tracking-tight">{displayName}</div>
-            <div className="mt-2 space-y-0.5 text-[10px] leading-relaxed">
+            <div className="mt-2 text-print-name font-black uppercase leading-tight tracking-tight">{displayName}</div>
+            <div className="mt-2 space-y-0.5 text-3xs leading-relaxed">
               <div>{stripEbayAddressPrefix(billingAddress.address)}</div>
               <div>
                 {billingAddress.suburb} {billingAddress.state} {billingAddress.postcode}, Australia
@@ -135,8 +135,8 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
 
         <div className="ml-auto w-[46%]">
           <InvoiceSectionLabel>Ship To</InvoiceSectionLabel>
-          <div className="mt-2 text-[12.5px] font-black uppercase leading-tight tracking-tight">{displayName}</div>
-          <div className="mt-2 space-y-0.5 text-[10px] leading-relaxed">
+          <div className="mt-2 text-print-name font-black uppercase leading-tight tracking-tight">{displayName}</div>
+          <div className="mt-2 space-y-0.5 text-3xs leading-relaxed">
             {isPickup || !order.shipping_address ? (
               <div>Customer collection from the store address above.</div>
             ) : (
@@ -155,7 +155,7 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
       <table className="w-full border-collapse">
         {/* table-header-group repeats this row on every printed page. */}
         <thead style={{ display: "table-header-group" }}>
-          <tr className="text-[8.5px] font-bold uppercase tracking-[0.1em]">
+          <tr className="text-print-heading font-bold uppercase tracking-[0.1em]">
             <th className="w-9 border-t border-b-2 py-2.5 text-left whitespace-nowrap" style={{ borderTopColor: INVOICE_COLORS.border, borderBottomColor: INVOICE_COLORS.ink }}>
               #
             </th>
@@ -195,7 +195,7 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
                   <InvoiceFigure>{String(i + 1).padStart(2, "0")}</InvoiceFigure>
                 </td>
                 <td className="py-3 pr-4 align-top">
-                  <div className="text-[13px] font-normal leading-snug">
+                  <div className="text-compact font-normal leading-snug">
                     {item.name}
                     {item.sku && ` (SKU: ${item.sku})`}
                     <InvoiceItemChips item={item} />
@@ -244,10 +244,10 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
             className="mt-4 inline-flex items-baseline gap-2.5 rounded-sm border px-3.5 py-2"
             style={{ borderColor: amountPaid > 0 ? INVOICE_COLORS.green : INVOICE_COLORS.accent }}
           >
-            <span className="text-[15px] font-black uppercase tracking-tight">
+            <span className="text-print-section font-black uppercase tracking-tight">
               {amountPaid > 0 ? "Paid" : "Unpaid"}
             </span>
-            <span className="text-[10px] uppercase tracking-[0.1em]">
+            <span className="text-3xs uppercase tracking-[0.1em]">
               {channelLabel}
             </span>
           </div>
@@ -272,8 +272,8 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
           <InvoiceTotalRow label={GST_LABEL} value={formatCurrencyFromCents(totalGst)} />
 
           <div className="mt-3 flex items-center justify-between gap-4 px-4 py-3.5" style={{ background: INVOICE_COLORS.ink }}>
-            <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-white">Total inc GST</span>
-            <span className="whitespace-nowrap text-[13px] font-black" style={{ color: "#e0a83a" }}>
+            <span className="text-print-note font-bold uppercase tracking-[0.12em] text-white">Total inc GST</span>
+            <span className="whitespace-nowrap text-compact font-black" style={{ color: "#e0a83a" }}>
               {formatCurrencyFromCents(order.total)}
             </span>
           </div>
@@ -287,10 +287,10 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
           {/* Any channel can owe a balance, since prices can change post-payment. */}
           {amountDue > 0 && (
             <div className="mt-3 flex items-center justify-between gap-4 px-4 py-3" style={{ background: INVOICE_COLORS.accent }}>
-              <span className="whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.12em] text-white">
+              <span className="whitespace-nowrap text-4xs font-bold uppercase tracking-[0.12em] text-white">
                 Balance Outstanding
               </span>
-              <span className="whitespace-nowrap text-[13px] font-bold text-white">
+              <span className="whitespace-nowrap text-compact font-bold text-white">
                 {formatCurrencyFromCents(amountDue)}
               </span>
             </div>
@@ -315,7 +315,7 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
             <InvoiceSectionLabel>Warranty &amp; Returns</InvoiceSectionLabel>
             <InvoiceRichText
               value={tenant?.warranty_text}
-              className="mt-2 text-[9.5px] leading-relaxed"
+              className="mt-2 text-print-note leading-relaxed"
             />
           </div>
           <div
@@ -325,7 +325,7 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
             <InvoiceSectionLabel>Legal Disclaimer</InvoiceSectionLabel>
             <InvoiceRichText
               value={tenant?.legal_disclaimer_text}
-              className="mt-2 text-[9.5px] leading-relaxed"
+              className="mt-2 text-print-note leading-relaxed"
             />
           </div>
         </div>

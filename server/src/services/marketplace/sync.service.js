@@ -362,13 +362,22 @@ async function syncBatch(platform, tenantId, opts = {}) {
   }
 }
 
+/** Variants for a chunk of listings, by id, in one query. */
+async function loadVariantsById(listings) {
+  const ids = listings.map((l) => l.variant).filter(Boolean);
+  if (!ids.length) return new Map();
+  const variants = await ProductVariant.find({ _id: { $in: ids } }).populate("attachments");
+  return new Map(variants.map((v) => [String(v._id), v]));
+}
+
 // Fences, publishes and records one chunk; item failures never throw.
 async function processBatchChunk(adapter, settings, chunk, summary) {
   const candidates = [];
+  const variantsById = await loadVariantsById(chunk);
   for (const listing of chunk) {
     if (!listing.product) continue; // product deleted out from under a listing
     const seq = listing.push_seq ?? 0;
-    const variant = listing.variant ? await ProductVariant.findById(listing.variant).populate("attachments") : null;
+    const variant = variantsById.get(String(listing.variant)) ?? null;
     const resolved = resolveListing(listing, listing.product, variant);
     candidates.push({ listing, resolved, seq });
   }

@@ -25,6 +25,9 @@ const liveFilter = (tenantId, now = new Date()) => ({
   published_at: { $lte: now },
 });
 
-const withSeoUrls = (seo = {}) => ({ ...seo, og_image: toUploadUrl(seo.og_image) || "" });
+// Lean reads skip schema defaults, and older docs hold a partial seo object.
+const SEO_DEFAULTS = Object.freeze({ meta_title: "", meta_description: "", canonical_url: "", noindex: false });
+
+const withSeoUrls = (seo) => ({ ...SEO_DEFAULTS, ...seo, og_image: toUploadUrl(seo?.og_image) || "" });
 
 module.exports = { CONTENT_STATE, slugFrom, contentState, liveFilter, withSeoUrls };

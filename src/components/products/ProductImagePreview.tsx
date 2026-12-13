@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Expand } from "lucide-react";
+import { Image } from "@/components/ui/Image";
 import { ImageViewerModal } from "@/components/media/ImageViewerModal";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/Popover";
 import type { Attachment } from "@/types/product";
@@ -78,7 +79,7 @@ export function ProductImagePreview({ images, alt, children, side = "right" }: P
           onMouseLeave={() => schedule(false)}
         >
           <button type="button" onClick={openViewer} className="block w-full cursor-zoom-in text-left">
-            <img src={cover.url} alt={alt} className="aspect-square w-full rounded-lg bg-bg-2 object-contain" />
+            <Image priority src={cover.url} alt={alt} className="aspect-square w-full rounded-lg bg-bg-2 object-contain" />
             <span className="mt-2 flex items-center gap-1.5 px-1 text-xs text-fg/55">
               <Expand className="h-3.5 w-3.5" />
               {images.length > 1 ? `Click to view all ${images.length} photos` : "Click to view full size"}

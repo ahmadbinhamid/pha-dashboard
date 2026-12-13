@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { FileText, Package, Trash2 } from "lucide-react";
+import { Image } from "@/components/ui/Image";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -29,7 +30,7 @@ export function CartItemRow({ item, discountValue, onDiscountChange, lineTotal }
     <div className="flex gap-3 px-5 py-3.5">
       <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xs border border-border bg-bg-2">
         {item.image_url ? (
-          <img src={item.image_url} alt={item.name} className="h-full w-full object-cover" />
+          <Image src={item.image_url} alt={item.name} className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
             <Package className="h-4 w-4 text-fg/25" />

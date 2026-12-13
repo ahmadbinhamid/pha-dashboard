@@ -1,4 +1,5 @@
 import { cn } from "@/utils/cn";
+import { Image } from "@/components/ui/Image";
 
 export const APP_NAME = "Parts Manager";
 
@@ -6,7 +7,7 @@ export const APP_NAME = "Parts Manager";
 export function AppLogoMark({ className }: { className?: string }) {
   return (
     <div className={cn("flex h-10 items-center gap-2.5", className)}>
-      <img src="/branding/logo-mark.png" alt="" className="h-full w-auto shrink-0" />
+      <Image priority src="/branding/logo-mark.png" alt="" className="h-full w-auto shrink-0" />
       <span className="text-3xl font-extrabold leading-none tracking-tight text-fg">
         Parts<span className="text-accent">Manager</span>
       </span>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Package, Search } from "lucide-react";
+import { Image } from "@/components/ui/Image";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { SingleSelect } from "@/components/ui/SingleSelect";
@@ -88,7 +89,7 @@ export function AddProductsStep() {
             <div key={product._id} className="flex items-center gap-3 px-4 py-3 sm:px-5 transition-colors hover:bg-muted/40">
               <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
                 {product.attachments?.[0]?.url ? (
-                  <img src={product.attachments[0].url} alt={product.title} className="h-full w-full object-cover" />
+                  <Image src={product.attachments[0].url} alt={product.title} className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center">
                     <Package className="h-4 w-4 text-fg/25" />

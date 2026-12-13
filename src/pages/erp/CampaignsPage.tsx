@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router-dom";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
+import { PageTabBar } from "@/components/shared/PageTabBar";
+import { StickyHeaderPage } from "@/components/layouts/StickyHeaderPage";
+import { Tabs, TabsContent } from "@/components/ui/Tabs";
 import { AutomationsPanel } from "@/components/campaigns/AutomationsPanel";
 import { CampaignAnalyticsSection } from "@/components/campaigns/CampaignAnalyticsSection";
 import { CampaignDeliveryNotice } from "@/components/campaigns/CampaignDeliveryNotice";
@@ -8,13 +9,15 @@ import { CampaignsPanel } from "@/components/campaigns/CampaignsPanel";
 import { ContactsPanel } from "@/components/campaigns/ContactsPanel";
 import { FeedbackPanel } from "@/components/campaigns/FeedbackPanel";
 import { FollowUpsPanel } from "@/components/campaigns/FollowUpsPanel";
-import { CAMPAIGNS_TABS } from "@/config/campaigns";
+import { CAMPAIGNS_TABS, CAMPAIGNS_TAB_LABEL } from "@/config/campaigns";
 import type { CampaignsTab } from "@/types/campaign";
 
 export default function CampaignsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const param = searchParams.get("tab") as CampaignsTab | null;
   const tab: CampaignsTab = param && CAMPAIGNS_TABS.includes(param) ? param : "campaigns";
+
+  const tabs = CAMPAIGNS_TABS.map((id) => ({ id, label: CAMPAIGNS_TAB_LABEL[id] }));
 
   const setTab = (next: string) =>
     setSearchParams(
@@ -27,19 +30,12 @@ export default function CampaignsPage() {
     );
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Campaigns"
-        description="Email newsletters and promotions to your website subscribers, imported contacts and opted-in customers."
-      />
+    <StickyHeaderPage
+      title="Campaigns"
+      description="Email newsletters and promotions to your website subscribers, imported contacts and opted-in customers."
+      below={<PageTabBar tabs={tabs} activeId={tab} onSelect={setTab} ariaLabel="Campaign sections" />}
+    >
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
-          <TabsTrigger value="campaigns">Campaigns</TabsTrigger>
-          <TabsTrigger value="automations">Automations</TabsTrigger>
-          <TabsTrigger value="follow-ups">Follow-ups</TabsTrigger>
-          <TabsTrigger value="feedback">Feedback</TabsTrigger>
-          <TabsTrigger value="contacts">Contacts</TabsTrigger>
-        </TabsList>
         <TabsContent value="campaigns" className="space-y-4">
           <CampaignDeliveryNotice />
           <CampaignAnalyticsSection />
@@ -58,6 +54,6 @@ export default function CampaignsPage() {
           <ContactsPanel />
         </TabsContent>
       </Tabs>
-    </div>
+    </StickyHeaderPage>
   );
 }

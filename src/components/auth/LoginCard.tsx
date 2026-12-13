@@ -6,6 +6,7 @@ import { login, verifyOtp, resendOtp } from "@/lib/api/auth";
 import { useAuth } from "@/context/auth";
 
 import { ArrowRight } from "lucide-react";
+import { Label } from "@/components/ui/Label";
 import { Card, CardHeader, CardContent } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
@@ -137,12 +138,12 @@ export function LoginCard() {
             <CardContent className="px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-6 lg:pb-6">
               <form onSubmit={handleLogin} className="space-y-5">
                 <div className="space-y-2">
-                  <label
+                  <Label
                     className="text-xs font-semibold text-fg/75"
                     htmlFor="email"
                   >
                     Email
-                  </label>
+                  </Label>
                   <Input
                     id="email"
                     type="email"
@@ -156,7 +157,7 @@ export function LoginCard() {
                 </div>
 
                 <div className="space-y-2">
-                  <label
+                  <Label
                     className="flex items-center justify-between text-xs font-semibold text-fg/75"
                     htmlFor="password"
                   >
@@ -167,7 +168,7 @@ export function LoginCard() {
                     >
                       Forgot password?
                     </Link>
-                  </label>
+                  </Label>
                   <PasswordInput
                     id="password"
                     placeholder="Enter your password"
@@ -228,9 +229,9 @@ export function LoginCard() {
             <CardContent>
               <form onSubmit={handleVerifyOtp} className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-xs font-semibold text-fg/75" htmlFor="otp">
+                  <Label className="text-xs font-semibold text-fg/75" htmlFor="otp">
                     Verification code
-                  </label>
+                  </Label>
                   <OtpInput id="otp" value={otp} onChange={setOtp} disabled={isLoadingVerify} autoFocus />
                 </div>
                 {errorMsg && (

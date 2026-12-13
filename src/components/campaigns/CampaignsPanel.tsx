@@ -148,30 +148,31 @@ export function CampaignsPanel() {
         />
       ) : (
         <div className="overflow-x-auto">
-          <Table className="min-w-200">
+          <Table className="md:min-w-200">
             <TableHeader>
               <TableRow>
                 <TableHead>Campaign</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Schedule</TableHead>
-                <TableHead>Last send</TableHead>
+                <TableHead className="max-md:hidden">Schedule</TableHead>
+                <TableHead className="max-md:hidden">Last send</TableHead>
                 <TableHead className="w-10" />
               </TableRow>
             </TableHeader>
             <TableBody>
               {campaigns.map((c) => (
                 <TableRow key={c._id} className="cursor-pointer" onClick={() => open(c)}>
-                  <TableCell>
+                  <TableCell className="max-md:w-full max-md:max-w-0">
                     <div className="truncate font-medium text-fg">{c.name}</div>
                     <div className="truncate text-xs text-fg/50">
                       {c.kind === "recurring" ? "Newsletter" : "One-off"} · {c.subject || "No subject yet"}
                     </div>
+                    <div className="mt-0.5 truncate text-xs text-fg/45 md:hidden">{scheduleLabel(c)}</div>
                   </TableCell>
                   <TableCell>
                     <CampaignStatusBadge status={c.status} />
                   </TableCell>
-                  <TableCell className="text-fg/60">{scheduleLabel(c)}</TableCell>
-                  <TableCell className="text-fg/60">{c.last_run ? describeRun(c.last_run) : "—"}</TableCell>
+                  <TableCell className="text-fg/60 max-md:hidden">{scheduleLabel(c)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-fg/60 max-md:hidden">{c.last_run ? describeRun(c.last_run) : "—"}</TableCell>
                   <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                     <CampaignRowActionsMenu
                       status={c.status}

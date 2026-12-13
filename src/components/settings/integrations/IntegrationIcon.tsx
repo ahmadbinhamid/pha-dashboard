@@ -1,5 +1,6 @@
 import { cn } from "@/utils/cn";
 import type { IntegrationDefinition } from "@/config/integrations";
+import { Image } from "@/components/ui/Image";
 
 interface IntegrationIconProps {
   integration: IntegrationDefinition;
@@ -20,7 +21,7 @@ export function IntegrationIcon({ integration, logoUrl, size = "md" }: Integrati
       )}
     >
       {showLogo ? (
-        <img src={logoUrl} alt="" className="h-full w-full object-contain" />
+        <Image src={logoUrl} alt="" className="h-full w-full object-contain" />
       ) : (
         integration.icon({ className: size === "lg" ? "h-6 w-6" : "h-5 w-5" })
       )}

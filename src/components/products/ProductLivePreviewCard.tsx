@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Expand } from "lucide-react";
 import { formatCurrency } from "@/utils/format";
 import { cn } from "@/utils/cn";
+import { Image } from "@/components/ui/Image";
 import { Card } from "@/components/ui/Card";
 import { ImageViewerModal } from "@/components/media/ImageViewerModal";
 import type { Attachment } from "@/types/product";
@@ -50,7 +51,7 @@ export function ProductLivePreviewCard({
       >
         {cover ? (
           <>
-            <img src={cover.url} alt={title || "Product preview"} className="h-full w-full object-contain p-2" />
+            <Image src={cover.url} alt={title || "Product preview"} className="h-full w-full object-contain p-2" />
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover:bg-black/30">
               <Expand className="h-5 w-5 text-white opacity-0 transition-opacity group-hover:opacity-100" />
             </div>

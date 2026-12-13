@@ -1,6 +1,7 @@
 import { Upload, X, Loader2 } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { useImageUpload } from "@/hooks/useImageUpload";
+import { Image } from "@/components/ui/Image";
 import { Button } from "@/components/ui/Button";
 
 export function LogoUploadField({
@@ -37,7 +38,7 @@ export function LogoUploadField({
         {upload.isUploading ? (
           <Loader2 className="h-5 w-5 animate-spin" />
         ) : value ? (
-          <img src={value} alt={title} className="h-full w-full object-cover" />
+          <Image src={value} alt={title} className="h-full w-full object-cover" />
         ) : (
           <Upload className="h-5 w-5" />
         )}

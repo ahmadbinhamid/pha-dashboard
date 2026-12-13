@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Image } from "@/components/ui/Image";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Can } from "@/components/auth/Can";
@@ -261,7 +262,7 @@ export default function CategoriesPage() {
                       <div className="flex items-center gap-3">
                         <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xs border border-border bg-bg-2">
                           {category.thumbnail?.url ? (
-                            <img
+                            <Image
                               src={category.thumbnail.url}
                               alt={category.name}
                               className="h-full w-full object-cover"

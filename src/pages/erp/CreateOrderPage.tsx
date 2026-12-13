@@ -14,7 +14,8 @@ import { OrderConfirmationStep } from "@/components/pos/steps/OrderConfirmationS
 import type { StepHandle } from "@/components/pos/steps/StepHandle";
 import { useCart } from "@/context/cart";
 import { ORDER_DRAFT_STORAGE_KEY, clearOrderDraft } from "@/lib/orderDraftStorage";
-import type { Order, OrderAddress } from "@/types/orders";
+import { EMPTY_ADDRESS } from "@/lib/validation/address";
+import type { Order } from "@/types/orders";
 import type { OrderPaymentChoice } from "@/types/payment";
 import { StickyPageHeader } from "@/components/shared/StickyPageHeader";
 
@@ -35,8 +36,6 @@ const STEP_DESCRIPTION: Record<number, string> = {
 
 // Steps 1-2 sit beside the live summary; 3-4 (review, receipt) are full width.
 const SUMMARY_STEPS = new Set([1, 2]);
-
-const EMPTY_ADDRESS: OrderAddress = { address: "", suburb: "", state: "", postcode: "" };
 
 const EMPTY_CUSTOMER_DELIVERY: CustomerDeliveryState = {
   customer: null,

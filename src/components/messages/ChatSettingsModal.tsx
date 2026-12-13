@@ -5,14 +5,14 @@ import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
 import { Modal, ModalContent, ModalDescription, ModalFooter, ModalHeader, ModalTitle } from "@/components/ui/Modal";
-import { OptionTile } from "@/components/ui/OptionTile";
 import { SingleSelect } from "@/components/ui/SingleSelect";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Switch } from "@/components/ui/Switch";
 import { Textarea } from "@/components/ui/Textarea";
+import { ChatAvailabilityPicker } from "@/components/messages/ChatAvailabilityPicker";
 import { ChatHoursEditor } from "@/components/messages/ChatHoursEditor";
 import { useChatSettings, useChatSettingsSave } from "@/hooks/useChat";
-import { CHAT_AVAILABILITY_OPTIONS, CHAT_TIMEZONE_OPTIONS } from "@/config/chat";
+import { CHAT_TIMEZONE_OPTIONS } from "@/config/chat";
 import { chatSettingsFormSchema, type ChatSettingsFormValues } from "@/lib/validation/chat";
 import type { ChatSettings } from "@/types/chat";
 
@@ -101,16 +101,7 @@ export function ChatSettingsModal({ open, onOpenChange }: ChatSettingsModalProps
               <Controller
                 control={control}
                 name="availability_mode"
-                render={({ field }) => (
-                  <div className="grid gap-2 sm:grid-cols-3">
-                    {CHAT_AVAILABILITY_OPTIONS.map((o) => (
-                      <OptionTile key={o.value} selected={field.value === o.value} onSelect={() => field.onChange(o.value)}>
-                        <p className="text-sm font-medium text-fg">{o.label}</p>
-                        <p className="mt-0.5 text-xs text-fg/55">{o.description}</p>
-                      </OptionTile>
-                    ))}
-                  </div>
-                )}
+                render={({ field }) => <ChatAvailabilityPicker value={field.value} onChange={field.onChange} />}
               />
             </FormField>
 

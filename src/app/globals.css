@@ -19,6 +19,16 @@
   --text-3xs: 0.625rem; /* 10px */
   --text-4xs: 0.5625rem; /* 9px */
 
+  /* Printed invoice type steps; they keep the A4 layout on one page. */
+  --text-print-label: 0.5rem;
+  --text-print-heading: 0.53125rem;
+  --text-print-note: 0.59375rem;
+  --text-print-field: 0.65625rem;
+  --text-print-value: 0.75rem;
+  --text-print-name: 0.78125rem;
+  --text-print-section: 0.9375rem;
+  --text-print-number: 1.3125rem;
+
   /* Colors */
   --color-bg: hsl(var(--bg));
   --color-bg-2: hsl(var(--bg-2));

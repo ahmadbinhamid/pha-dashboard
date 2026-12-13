@@ -3,6 +3,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
 import { cn } from "@/utils/cn";
 import type { Attachment } from "@/types/product";
+import { Image } from "@/components/ui/Image";
 
 interface ImageViewerModalProps {
   images: Attachment[];
@@ -146,7 +147,7 @@ export function ImageViewerModal({ images, open, onOpenChange, initialIndex = 0 
                 onPointerLeave={handlePointerUp}
                 onDoubleClick={handleDoubleClick}
               >
-                <img
+                <Image priority
                   src={current.url}
                   alt={current.original_name || current.file_name}
                   draggable={false}
