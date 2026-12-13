@@ -4,7 +4,7 @@
 const { model, Schema } = require("mongoose");
 const { buildSchema } = require("./base.model");
 const { toUploadRef } = require("../utils/uploadUrl");
-const { PAGE_META_KEYS } = require("../constants/seo.constants");
+const { PAGE_META_KEYS, META_TEMPLATE_KEYS } = require("../constants/seo.constants");
 
 const pageMetaSchema = new Schema(
   {
@@ -13,6 +13,12 @@ const pageMetaSchema = new Schema(
   },
   { _id: false },
 );
+
+// One { meta_title, meta_description } sub-document per key.
+const metaGroup = (keys) => ({
+  type: new Schema(Object.fromEntries(keys.map((k) => [k, { type: pageMetaSchema, default: () => ({}) }])), { _id: false }),
+  default: () => ({}),
+});
 
 const seoSettingsSchema = buildSchema(
   {
@@ -28,12 +34,10 @@ const seoSettingsSchema = buildSchema(
     social_profiles: { type: [String], default: [] },
     // Extra "Disallow:" paths appended to robots.txt.
     robots_disallow: { type: [String], default: [] },
-    page_meta: {
-      type: new Schema(Object.fromEntries(PAGE_META_KEYS.map((k) => [k, { type: pageMetaSchema, default: () => ({}) }])), {
-        _id: false,
-      }),
-      default: () => ({}),
-    },
+    meta_keywords: { type: [String], default: [] },
+    page_meta: metaGroup(PAGE_META_KEYS),
+    // Patterns with {tokens} for pages generated per item.
+    meta_templates: metaGroup(META_TEMPLATE_KEYS),
   },
   { softDelete: false },
 );

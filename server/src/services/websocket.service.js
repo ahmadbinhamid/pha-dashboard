@@ -1,17 +1,35 @@
 // services/websocket.service.js
 
+const Redis = require("ioredis");
 const { Server } = require("socket.io");
+const { createAdapter } = require("@socket.io/redis-adapter");
+const { Emitter } = require("@socket.io/redis-emitter");
 const { logger } = require("../loaders/logging");
 const { verifyJwt } = require("../utils/auth/jwt");
+const { buildRedisOptions } = require("../utils/redisOptions");
 
 let io = null;
+// Workers have no socket server; they publish through Redis instead.
+let emitter = null;
+const redisClients = [];
+
+/** A Redis client whose errors are logged, never thrown as unhandled. */
+function redisClient(role) {
+  const client = new Redis(buildRedisOptions());
+  client.on("error", (err) => logger.warn({ message: `WebSocket Redis ${role} error`, err: err.message }));
+  redisClients.push(client);
+  return client;
+}
 
 function initialize(httpServer) {
+  const pubClient = redisClient("pub");
   io = new Server(httpServer, {
     cors: {
       origin: "*",
       methods: ["GET", "POST"],
     },
+    // Shares rooms across API instances and receives worker emits.
+    adapter: createAdapter(pubClient, redisClient("sub")),
   });
 
   io.use((socket, next) => {
@@ -59,18 +77,29 @@ function initialize(httpServer) {
   return io;
 }
 
-// No-ops when no socket server is up (e.g. tests).
+/** For worker processes: emits reach API sockets via the Redis adapter. */
+function initializeEmitter() {
+  if (!emitter) emitter = new Emitter(redisClient("emitter"));
+  return emitter;
+}
+
+// No-ops when neither a socket server nor an emitter is up (e.g. tests).
 function emitToUsers(userIds, event, payload) {
-  if (!io) return;
+  const target = io ?? emitter;
+  if (!target) return;
   for (const userId of userIds) {
-    io.to(`user:${userId}`).emit(event, payload);
+    target.to(`user:${userId}`).emit(event, payload);
   }
 }
 
-// io.close also closes the HTTP server it is attached to.
-function close() {
-  if (!io) return Promise.resolve();
-  return new Promise((resolve) => io.close(() => resolve()));
+function closeRedis() {
+  return Promise.all(redisClients.splice(0).map((c) => c.quit().catch(() => c.disconnect())));
 }
 
-module.exports = { initialize, emitToUsers, close };
+// io.close also closes the HTTP server it is attached to.
+async function close() {
+  if (io) await new Promise((resolve) => io.close(() => resolve()));
+  await closeRedis();
+}
+
+module.exports = { initialize, initializeEmitter, emitToUsers, close };

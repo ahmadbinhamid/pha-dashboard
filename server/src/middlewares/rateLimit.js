@@ -88,6 +88,15 @@ const publicFormLimiter = rateLimit({
   handler: tooManyRequests("Too many requests. Please try again later."),
 });
 
+// 1 hour / 10: each storefront enquiry emails the store; stops floods.
+const inquiryLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: tooManyRequests("Too many enquiries. Please try again later or call us."),
+});
+
 // 15 min / 20 orders: generous for payment retries and carrier-grade NAT.
 const guestOrderLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -117,6 +126,7 @@ module.exports = {
   inviteActivateLimiter,
   paymentLimiter,
   publicFormLimiter,
+  inquiryLimiter,
   guestOrderLimiter,
   discountQuoteLimiter,
   platformLoginLimiter,

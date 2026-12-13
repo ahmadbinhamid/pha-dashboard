@@ -1,5 +1,5 @@
 // src/queues/platform.queue.js
-// Tenant purges: run in the platform worker, never inside a request.
+// Tenant purges and image resizing: platform worker, never in a request.
 
 const Queue = require("bull");
 const { buildRedisOptions } = require("../utils/redisOptions");
@@ -40,9 +40,32 @@ async function enqueuePurgeTenant(data) {
   return withDeadline(ensurePlatformQueue().add(PLATFORM_JOB.PURGE_TENANT, data, opts));
 }
 
+/** jobId per attachment: a re-enqueue while still queued is a no-op. */
+async function enqueueImageVariants(attachmentId) {
+  const opts = {
+    jobId: `variants:${attachmentId}`,
+    attempts: 3,
+    backoff: { type: "exponential", delay: 5_000 },
+    removeOnComplete: true,
+    removeOnFail: false,
+    timeout: 120_000,
+  };
+  return withDeadline(ensurePlatformQueue().add(PLATFORM_JOB.IMAGE_VARIANTS, { attachmentId }, opts));
+}
+
+/** Closes the queue only if this process opened it (API shutdown, tests). */
+async function closePlatformQueue() {
+  if (!_platformQueue) return;
+  const queue = _platformQueue;
+  _platformQueue = null;
+  await queue.close();
+}
+
 module.exports = {
   get platformQueue() {
     return ensurePlatformQueue();
   },
   enqueuePurgeTenant,
+  enqueueImageVariants,
+  closePlatformQueue,
 };

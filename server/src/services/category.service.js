@@ -9,6 +9,8 @@ const {
   saveWithUniqueSlug,
 } = require("../utils/slug");
 const { PRODUCT_STATUS } = require("../constants/product.constants");
+const { STOREFRONT_PATH } = require("../constants/seo.constants");
+const redirectService = require("./seo/redirect.service");
 const { buildProductFilter } = require("../utils/productFilter");
 
 // Counts storefront-visible products only, scoped by the active shop filters.
@@ -138,12 +140,13 @@ async function updateCategory(id, { name, description, thumbnail, parent, sort_o
   await verifyReferenceOwnership({ parent, thumbnail }, tenantId);
 
   let pendingSlugBase = null;
-  if (name && name !== category.name) {
-    pendingSlugBase = slugOverride ? generateSlug(slugOverride) : generateSlug(name);
-    category.name = name;
-  } else if (slugOverride) {
+  if (slugOverride) {
     pendingSlugBase = generateSlug(slugOverride);
+    category.slug_locked = true;
+  } else if (name && name !== category.name && !category.slug_locked) {
+    pendingSlugBase = generateSlug(name);
   }
+  if (name) category.name = name;
 
   if (description !== undefined) category.description = description;
   if (thumbnail !== undefined) category.thumbnail = thumbnail || null;
@@ -152,7 +155,9 @@ async function updateCategory(id, { name, description, thumbnail, parent, sort_o
 
   // Race-safe: retries on slug conflict instead of check-then-save.
   if (pendingSlugBase) {
+    const oldSlug = category.slug;
     await saveWithUniqueSlug(category, Category, pendingSlugBase, category._id.toString(), { tenantId });
+    await redirectService.recordSlugChange(tenantId, STOREFRONT_PATH.CATEGORY, oldSlug, category.slug);
   } else {
     await category.save();
   }

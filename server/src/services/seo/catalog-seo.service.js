@@ -8,13 +8,19 @@ const { buildAllWordsSearchAnd } = require("../../utils/regex");
 const { withAttachmentUrls } = require("../../utils/attachment");
 const { withSeoUrls } = require("./content-shared");
 const { plainText } = require("../../utils/contentHtml");
-const { generateSlug } = require("../../utils/slug");
+const { generateSlug, saveWithUniqueSlug } = require("../../utils/slug");
+const redirectService = require("./redirect.service");
 const { PRODUCT_STATUS } = require("../../constants/product.constants");
-const { SITEMAP_PRODUCTS_PER_FILE, VEHICLE_PAGE_MIN_PRODUCTS } = require("../../constants/seo.constants");
+const { SITEMAP_PRODUCTS_PER_FILE, VEHICLE_PAGE_MIN_PRODUCTS, STOREFRONT_PATH } = require("../../constants/seo.constants");
 
 const SEO_FIELDS = ["meta_title", "meta_description", "og_image", "canonical_url", "noindex"];
-// No own meta description: the storefront falls back to the product text.
-const MISSING_DESCRIPTION = { $or: [{ "seo.meta_description": { $in: ["", null] } }, { seo: { $exists: false } }] };
+// No text of its own anywhere, so search shows only the automatic pattern.
+const MISSING_DESCRIPTION = {
+  $and: [
+    { $or: [{ "seo.meta_description": { $in: ["", null] } }, { seo: { $exists: false } }] },
+    { description: { $in: ["", null] } },
+  ],
+};
 
 const publicProductFilter = (tenantId) => ({ tenant_id: tenantId, is_published_online: true, status: PRODUCT_STATUS.ACTIVE });
 
@@ -33,7 +39,7 @@ async function listProductSeo(tenantId, { skip = 0, limit = 25, ...filters } = {
   const filter = { ...listFilter(tenantId, filters, ["title", "slug", "sku"]), is_published_online: true };
   const [items, total] = await Promise.all([
     Product.find(filter)
-      .select("title slug description seo attachments")
+      .select("title slug slug_locked description seo attachments")
       .populate("attachments", "file_name")
       .sort({ updated_at: -1 })
       .skip(skip)
@@ -46,6 +52,7 @@ async function listProductSeo(tenantId, { skip = 0, limit = 25, ...filters } = {
       _id: p._id,
       title: p.title,
       slug: p.slug,
+      slug_locked: Boolean(p.slug_locked),
       image: withAttachmentUrls(p.attachments)?.[0]?.url ?? null,
       // What the storefront falls back to when no search description is set.
       description_text: plainText(p.description).slice(0, 320),
@@ -55,29 +62,43 @@ async function listProductSeo(tenantId, { skip = 0, limit = 25, ...filters } = {
   };
 }
 
-async function updateProductSeo(id, tenantId, seo) {
-  const updated = await Product.findOneAndUpdate({ _id: id, tenant_id: tenantId }, { $set: seoSet(seo) }, { new: true, runValidators: true })
-    .select("title slug seo")
-    .lean();
-  if (!updated) throw httpError("Product not found", 404);
-  return { ...updated, seo: withSeoUrls(updated.seo) };
+/** Staff-chosen URL: locked against renames, old URL redirected. */
+async function applySlug(Model, doc, rawSlug, prefix, tenantId) {
+  const base = generateSlug(rawSlug);
+  if (!base) throw httpError("Use letters or numbers in the URL", 422);
+  const oldSlug = doc.slug;
+  doc.slug_locked = true;
+  if (base === oldSlug) return doc.save();
+  await saveWithUniqueSlug(doc, Model, base, doc._id, { tenantId });
+  await redirectService.recordSlugChange(tenantId, prefix, oldSlug, doc.slug);
+}
+
+/** Saves SEO fields, and the URL when given, for one product or category. */
+async function updateCatalogSeo(Model, { id, tenantId, label, prefix, nameField }, { slug, ...seo }) {
+  const doc = await Model.findOne({ _id: id, tenant_id: tenantId });
+  if (!doc) throw httpError(`${label} not found`, 404);
+  for (const [path, value] of Object.entries(seoSet(seo))) doc.set(path, value);
+  if (slug !== undefined) await applySlug(Model, doc, slug, prefix, tenantId);
+  else await doc.save();
+  const { _id, slug: savedSlug, slug_locked, seo: savedSeo } = doc.toObject();
+  return { _id, [nameField]: doc[nameField], slug: savedSlug, slug_locked, seo: withSeoUrls(savedSeo) };
+}
+
+async function updateProductSeo(id, tenantId, input) {
+  return updateCatalogSeo(Product, { id, tenantId, label: "Product", prefix: STOREFRONT_PATH.PRODUCT, nameField: "title" }, input);
 }
 
 async function listCategorySeo(tenantId, { skip = 0, limit = 25, ...filters } = {}) {
   const filter = listFilter(tenantId, filters, ["name", "slug"]);
   const [items, total] = await Promise.all([
-    Category.find(filter).select("name slug description seo").sort({ name: 1 }).skip(skip).limit(limit).lean(),
+    Category.find(filter).select("name slug slug_locked description seo").sort({ name: 1 }).skip(skip).limit(limit).lean(),
     Category.countDocuments(filter),
   ]);
   return { items: items.map((c) => ({ ...c, seo: withSeoUrls(c.seo) })), total };
 }
 
-async function updateCategorySeo(id, tenantId, seo) {
-  const updated = await Category.findOneAndUpdate({ _id: id, tenant_id: tenantId }, { $set: seoSet(seo) }, { new: true, runValidators: true })
-    .select("name slug seo")
-    .lean();
-  if (!updated) throw httpError("Category not found", 404);
-  return { ...updated, seo: withSeoUrls(updated.seo) };
+async function updateCategorySeo(id, tenantId, input) {
+  return updateCatalogSeo(Category, { id, tenantId, label: "Category", prefix: STOREFRONT_PATH.CATEGORY, nameField: "name" }, input);
 }
 
 async function countProductsMissingDescription(tenantId) {

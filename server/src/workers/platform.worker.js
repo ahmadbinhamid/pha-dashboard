@@ -1,11 +1,12 @@
 // src/workers/platform.worker.js
-// Email, search, order sweeps and tenant purges: all low-volume.
+// Email, search, order sweeps, tenant purges and image resizing.
 
 require("dotenv").config();
 const { connectMongo } = require("../loaders/mongoose");
 require("../models/index"); // register all schemas before any populate()/query
 const { logger } = require("../loaders/logging");
 const { installGracefulShutdown } = require("../utils/gracefulShutdown");
+const webSocketService = require("../services/websocket.service");
 const config = require("../config");
 
 const { emailQueue } = require("../queues/email.queue");
@@ -29,12 +30,16 @@ const { sweepOverdueInvoices } = require("../services/order-overdue.service");
 
 const { platformQueue } = require("../queues/platform.queue");
 const tenantPurge = require("../services/platform/tenant-purge.service");
+const { generateAttachmentVariants } = require("../services/image-variant.service");
 const { PLATFORM_JOB } = require("../constants/platform.constants");
 
 connectMongo().catch((err) => {
   logger.error(`[platformWorker] MongoDB connection failed: ${err.message}`);
   process.exit(1);
 });
+
+// Notifications raised here reach open dashboards through the API's sockets.
+webSocketService.initializeEmitter();
 
 ensureProductsCollection().catch((err) => {
   logger.error(`[platformWorker] failed to ensure Typesense collection: ${err.message}`);
@@ -167,6 +172,11 @@ platformQueue.process(PLATFORM_JOB.PURGE_SWEEP, 1, async () => {
   logger.info("[platformQueue] purge_sweep starting");
   return tenantPurge.sweepExpiredArchives();
 });
+
+// ── image variants ──
+
+// NOTE: concurrency 2: sharp is CPU-bound and already uses its own threads.
+platformQueue.process(PLATFORM_JOB.IMAGE_VARIANTS, 2, (job) => generateAttachmentVariants(job.data.attachmentId));
 
 platformQueue.isReady().then(() =>
   scheduleRepeatable(platformQueue, PLATFORM_JOB.PURGE_SWEEP, config.platform.purgeSweepIntervalHours * 60),

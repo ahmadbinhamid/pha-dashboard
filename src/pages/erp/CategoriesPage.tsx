@@ -29,6 +29,7 @@ import {
   deleteCategory,
 } from "@/lib/api/categories";
 import type { CategoryPayload } from "@/lib/api/categories";
+import { CategorySeoButton } from "@/components/categories/CategorySeoButton";
 import { ThumbnailPicker } from "@/components/categories/ThumbnailPicker";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DEFAULT_PAGE_SIZE } from "@/config/pagination";
@@ -280,6 +281,9 @@ export default function CategoriesPage() {
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
                       <div className="flex justify-end gap-1">
+                        <Can permission={PERMISSIONS.seo.view}>
+                          <CategorySeoButton category={category} />
+                        </Can>
                         <Can permission={PERMISSIONS.categories.update}>
                           <Button variant="ghost" size="icon" onClick={() => openEdit(category)}>
                             <Pencil className="h-3.5 w-3.5" />

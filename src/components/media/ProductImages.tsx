@@ -4,6 +4,8 @@ import { cn } from "@/utils/cn";
 import { useToast } from "@/context";
 import { uploadAttachments } from "@/lib/api/products";
 import type { Attachment } from "@/types/product";
+import { Button } from "@/components/ui/Button";
+import { ImageAltModal } from "@/components/media/ImageAltModal";
 import { Star, X, Plus, Loader2, Image as ImageIcon, Lightbulb } from "lucide-react";
 
 interface ProductImagesProps {
@@ -20,6 +22,7 @@ export function ProductImages({ images, onChange, onUploadingChange }: ProductIm
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [draggingIdx, setDraggingIdx] = useState<number | null>(null);
+  const [altImage, setAltImage] = useState<Attachment | null>(null);
 
   const queryClient = useQueryClient();
   const uploadMutation = useMutation({
@@ -27,7 +30,7 @@ export function ProductImages({ images, onChange, onUploadingChange }: ProductIm
     onSuccess: (res) => {
       const uploaded: Attachment[] = res.data ?? [];
       onChange([...images, ...uploaded]);
-      queryClient.invalidateQueries({ queryKey: ["attachments"] });
+      void queryClient.invalidateQueries({ queryKey: ["attachments"] });
     },
     onError: (err: Error) => {
       toast({ title: "Upload failed", description: err.message, tone: "danger" });
@@ -72,7 +75,10 @@ export function ProductImages({ images, onChange, onUploadingChange }: ProductIm
     setDraggingIdx(null);
   };
 
-  const imgAlt = (img: Attachment) => img.original_name || img.file_name;
+  const imgAlt = (img: Attachment) => img.alt || img.original_name || img.file_name;
+
+  const handleAltSaved = (updated: Attachment) =>
+    onChange(images.map((img) => (img._id === updated._id ? updated : img)));
 
   const AddTile = ({ className }: { className?: string }) => (
     <button
@@ -122,6 +128,22 @@ export function ProductImages({ images, onChange, onUploadingChange }: ProductIm
     >
       <X className="h-3 w-3 text-danger" />
     </button>
+  );
+
+  const AltControl = ({ img }: { img: Attachment }) => (
+    <Button
+      type="button"
+      variant="secondary"
+      size="inline"
+      onClick={() => setAltImage(img)}
+      title={img.alt ? `Alt: ${img.alt}` : "Add alt text"}
+      className={cn(
+        "absolute bottom-1.5 right-1.5 rounded-full px-1.5 py-0.5 text-3xs leading-none transition-opacity",
+        img.alt ? "text-accent" : "opacity-0 group-hover:opacity-100",
+      )}
+    >
+      ALT
+    </Button>
   );
 
   return (
@@ -180,6 +202,7 @@ export function ProductImages({ images, onChange, onUploadingChange }: ProductIm
             </span>
             <CoverPin />
             <RemoveControl idx={0} />
+            <AltControl img={images[0]} />
           </div>
           <AddTile className="h-full w-28" />
         </div>
@@ -198,6 +221,7 @@ export function ProductImages({ images, onChange, onUploadingChange }: ProductIm
             </span>
             <CoverPin />
             <RemoveControl idx={0} />
+            <AltControl img={images[0]} />
           </div>
 
           <div className="grid h-full w-1/2 auto-rows-[4.5rem] grid-cols-3 content-start gap-2 overflow-y-auto pr-0.5">
@@ -215,6 +239,7 @@ export function ProductImages({ images, onChange, onUploadingChange }: ProductIm
                   <img src={img.url} alt={imgAlt(img)} className="h-full w-full object-contain p-1" draggable={false} />
                   <StarControl idx={idx} />
                   <RemoveControl idx={idx} />
+                  <AltControl img={img} />
                 </div>
               );
             })}
@@ -224,8 +249,13 @@ export function ProductImages({ images, onChange, onUploadingChange }: ProductIm
       )}
 
       {images.length > 0 && (
-        <p className="text-xs text-fg/40">Drag to reorder, click ★ to set as cover.</p>
+        <p className="text-xs text-fg/40">
+          Drag to reorder, click ★ to set as cover, ALT to describe a photo
+          (empty alt falls back to the product title).
+        </p>
       )}
+
+      <ImageAltModal image={altImage} onOpenChange={() => setAltImage(null)} onSaved={handleAltSaved} />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Can } from "@/components/auth/Can";
 import { Badge } from "@/components/ui/Badge";
 import { CopyField } from "@/components/ui/CopyField";
 import { Input } from "@/components/ui/Input";
@@ -16,6 +17,7 @@ import { ProductEditHeader } from "@/components/products/ProductEditHeader";
 import { ProductLivePreviewCard } from "@/components/products/ProductLivePreviewCard";
 import { ProductNotesSection } from "@/components/products/ProductNotesSection";
 import { ProductSalesChannelsSection } from "@/components/products/ProductSalesChannelsSection";
+import { ProductSeoCard } from "@/components/products/ProductSeoCard";
 import { ProductStockCard } from "@/components/products/ProductStockCard";
 import { SendProductEmailModal } from "@/components/products/SendProductEmailModal";
 import { PrintProductTagModal } from "@/components/products/PrintProductTagModal";
@@ -252,6 +254,11 @@ export function ProductForm(props: ProductFormProps) {
           skuPending={!product}
           stockCount={product ? product.stock_count : openingStock}
         />
+        {product ? (
+          <Can permission={PERMISSIONS.seo.view}>
+            <ProductSeoCard product={product} />
+          </Can>
+        ) : null}
       </div>
     </div>
   );

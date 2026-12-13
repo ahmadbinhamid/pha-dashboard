@@ -46,6 +46,8 @@ const productSchema = buildSchema({
   tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", required: true },
   title: { type: String, required: true, trim: true },
   slug: { type: String },
+  // Set when staff choose the URL; a rename then keeps it.
+  slug_locked: { type: Boolean, default: false },
   description: { type: String, default: "" },
   type: {
     type: String,

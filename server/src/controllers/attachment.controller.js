@@ -4,6 +4,7 @@ const {
   listAttachments,
   createAttachment,
   findAttachment,
+  updateAttachmentAlt,
   remove,
 } = require("../services/attachment.service");
 const {
@@ -45,6 +46,16 @@ exports.list = async (req, res) => {
       pageSize: limit,
       totalPages: Math.ceil(total / limit),
     });
+  } catch (err) {
+    return systemfailure(res, err);
+  }
+};
+
+exports.updateAlt = async (req, res) => {
+  try {
+    const attachment = await updateAttachmentAlt(req.params.id, req.tenantId, req.body.alt);
+    if (!attachment) return notFound(res, "Attachment not found");
+    return success(res, attachment, "Alt text saved");
   } catch (err) {
     return systemfailure(res, err);
   }

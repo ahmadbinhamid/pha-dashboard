@@ -25,6 +25,29 @@ const EXCERPT_LENGTH = 200;
 // Storefront paths a redirect may never hijack.
 const PROTECTED_PATH_PREFIXES = Object.freeze(["/cart", "/checkout", "/api", "/sitemap.xml", "/sitemaps", "/robots.txt"]);
 
+const NOT_FOUND_RETENTION_DAYS = 90;
+// Bot probes for files and admin panels a storefront never has.
+const NOT_FOUND_IGNORED = /(\.(php|aspx?|jsp|cgi|env|ini|bak|sql|js|css|map|ico|png|jpe?g|gif|svg|webp|txt|xml)$)|^\/(wp-|\.well-known|admin|phpmyadmin)/i;
+
+// Health check thresholds: below these a page reads thin to Google.
+const SEO_HEALTH = Object.freeze({ THIN_PRODUCT_CHARS: 200, THIN_PAGE_CHARS: 1500, SAMPLE_SIZE: 5 });
+
+// Storefront URL prefix per kind, for redirects when a slug changes.
+const STOREFRONT_PATH = Object.freeze({ PRODUCT: "/product", CATEGORY: "/shop", ARTICLE: "/blog", PAGE: "/pages" });
+
+// Auto-meta patterns staff can reword; tokens are filled per item.
+const META_TEMPLATE_TOKENS = Object.freeze({
+  product: ["title", "brand", "part_number", "category", "vehicle", "site"],
+  category: ["name", "site"],
+  vehicle: ["vehicle", "count", "site"],
+  blog_tag: ["tag", "site"],
+});
+const META_TEMPLATE_KEYS = Object.freeze(Object.keys(META_TEMPLATE_TOKENS));
+
+// Bing still reads meta keywords; Google ignores them, so keep it short.
+const MAX_KEYWORDS = 20;
+const KEYWORD_MAX = 60;
+
 // Built-in storefront pages whose meta the SEO team can override.
 const PAGE_META_KEYS = Object.freeze([
   "home",
@@ -54,5 +77,13 @@ module.exports = {
   READING_WORDS_PER_MINUTE,
   EXCERPT_LENGTH,
   PROTECTED_PATH_PREFIXES,
+  STOREFRONT_PATH,
+  NOT_FOUND_RETENTION_DAYS,
+  NOT_FOUND_IGNORED,
+  SEO_HEALTH,
   PAGE_META_KEYS,
+  META_TEMPLATE_TOKENS,
+  META_TEMPLATE_KEYS,
+  MAX_KEYWORDS,
+  KEYWORD_MAX,
 };

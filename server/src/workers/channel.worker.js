@@ -6,6 +6,7 @@ const { createShutdown, onShutdownSignals } = require("../utils/gracefulShutdown
 const { connectMongo } = require("../loaders/mongoose");
 require("../models/index"); // register all schemas before any populate() calls
 const { logger } = require("../loaders/logging");
+const webSocketService = require("../services/websocket.service");
 const config = require("../config");
 const registry = require("../services/marketplace/registry");
 const { registerAdapters } = require("../services/marketplace/registerAdapters");
@@ -189,6 +190,8 @@ function attachEbayPolling(queue) {
 
 async function startChannelWorker({ platforms } = {}) {
   await connectMongo();
+  // Imported orders notify staff live through the API's sockets.
+  webSocketService.initializeEmitter();
   registerAdapters();
 
   const adapters = registry.getAll().filter((a) => !platforms || platforms.includes(a.key));

@@ -2,10 +2,11 @@
 // Storefront redirects: staff CRUD and the server-side path lookup.
 
 const Redirect = require("../../models/Redirect");
+const notFoundService = require("./not-found.service");
 const { httpError } = require("../../utils/http/httpError");
 const { duplicateKeyField } = require("../../utils/duplicateKey");
 const { buildAllWordsSearchAnd } = require("../../utils/regex");
-const { PROTECTED_PATH_PREFIXES } = require("../../constants/seo.constants");
+const { PROTECTED_PATH_PREFIXES, REDIRECT_TYPE } = require("../../constants/seo.constants");
 
 /** "/Old-Page/?utm=x" and "old-page" both become "/old-page". */
 function normalizePath(raw) {
@@ -58,7 +59,9 @@ async function createRedirect(tenantId, { from_path, to_path, type }) {
   assertRedirectable(from, to);
   await assertNoLoop(tenantId, from, to);
   try {
-    return (await Redirect.create({ tenant_id: tenantId, from_path: from, to_path: to, type })).toObject();
+    const created = (await Redirect.create({ tenant_id: tenantId, from_path: from, to_path: to, type })).toObject();
+    await notFoundService.clearMiss(tenantId, from);
+    return created;
   } catch (err) {
     throw duplicateError(err, from);
   }
@@ -89,14 +92,37 @@ async function countRedirects(tenantId) {
   return Redirect.countDocuments({ tenant_id: tenantId });
 }
 
-/** The redirect for a requested path, counting the hit; null if none. */
+/** The redirect for a 404'd path, counting the hit; else logs the miss. */
 async function resolveRedirect(tenantId, rawPath) {
+  const path = normalizePath(rawPath);
   const match = await Redirect.findOneAndUpdate(
-    { tenant_id: tenantId, from_path: normalizePath(rawPath) },
+    { tenant_id: tenantId, from_path: path },
     { $inc: { hits: 1 }, $set: { last_hit_at: new Date() } },
     { new: true },
   ).lean();
-  return match ? { to: match.to_path, status: match.type } : null;
+  if (match) return { to: match.to_path, status: match.type };
+  await notFoundService.recordMiss(tenantId, path);
+  return null;
+}
+
+/** Points every redirect aimed at `from` to `to`, dropping self-loops. */
+async function retargetRedirects(tenantId, from, to) {
+  await Redirect.updateMany({ tenant_id: tenantId, to_path: from }, { $set: { to_path: to } });
+  // `to` is live again, and A→A would bounce forever.
+  await Redirect.deleteMany({ tenant_id: tenantId, $or: [{ from_path: to }, { $expr: { $eq: ["$from_path", "$to_path"] } }] });
+}
+
+/** 301s the old URL of a renamed item to its new one, keeping chains flat. */
+async function recordSlugChange(tenantId, prefix, oldSlug, newSlug) {
+  if (!oldSlug || !newSlug || oldSlug === newSlug) return;
+  const from = normalizePath(`${prefix}/${oldSlug}`);
+  const to = normalizePath(`${prefix}/${newSlug}`);
+  await retargetRedirects(tenantId, from, to);
+  await Redirect.updateOne(
+    { tenant_id: tenantId, from_path: from },
+    { $set: { to_path: to, type: REDIRECT_TYPE.PERMANENT } },
+    { upsert: true },
+  );
 }
 
 module.exports = {
@@ -107,4 +133,5 @@ module.exports = {
   deleteRedirect,
   countRedirects,
   resolveRedirect,
+  recordSlugChange,
 };

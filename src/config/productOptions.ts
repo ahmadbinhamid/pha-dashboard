@@ -26,3 +26,6 @@ export const WARRANTY_OPTIONS = [
 
 // Same cap the server's create validator puts on brand.
 export const PRODUCT_BRAND_MAX_LENGTH = 100;
+
+// Server's attachment alt limit (image.constants.js).
+export const IMAGE_ALT_MAX_LENGTH = 250;
