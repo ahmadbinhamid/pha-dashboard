@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Pencil, Search, Tag } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
 import { Image } from "@/components/ui/Image";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -16,22 +15,23 @@ import { SeoMetaModal } from "@/components/seo/SeoMetaModal";
 import { SeoStatusBadge } from "@/components/seo/SeoStatusBadge";
 import { DEFAULT_PAGE_SIZE, SEARCH_DEBOUNCE_MS } from "@/config/pagination";
 import { PERMISSIONS } from "@/config/permissions";
-import { META_LIMITS } from "@/config/seo";
-import { useToast } from "@/context";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useMyAccess } from "@/hooks/useMyAccess";
-import { SEO_QUERY_KEY, getCategorySeo, getProductSeo, updateCategorySeo, updateProductSeo } from "@/lib/api/seo";
+import { CATALOG_SEO_PATH } from "@/config/seo";
+import { useCatalogSeoSave } from "@/hooks/useCatalogSeoSave";
+import { SEO_QUERY_KEY, getCategorySeo, getProductSeo } from "@/lib/api/seo";
 import { stripHtml } from "@/lib/seo/seoText";
-import type { SeoMeta, SeoMetaTarget } from "@/types/seo";
+import type { CatalogSeoKind, SeoMeta, SeoMetaTarget } from "@/types/seo";
 
 interface CatalogSeoPanelProps {
-  kind: "products" | "categories";
+  kind: CatalogSeoKind;
 }
 
 interface Row {
   id: string;
   name: string;
-  path: string;
+  slug: string;
+  slugLocked: boolean;
   image: string | null;
   description: string;
   seo: SeoMeta;
@@ -46,7 +46,8 @@ async function fetchRows(kind: CatalogSeoPanelProps["kind"], params: CatalogPara
     const rows: Row[] = data.items.map((p) => ({
       id: p._id,
       name: p.title,
-      path: `/product/${p.slug}`,
+      slug: p.slug,
+      slugLocked: p.slug_locked,
       image: p.image,
       description: p.description_text,
       seo: p.seo,
@@ -57,7 +58,8 @@ async function fetchRows(kind: CatalogSeoPanelProps["kind"], params: CatalogPara
   const rows: Row[] = data.items.map((c) => ({
     id: c._id,
     name: c.name,
-    path: `/shop/${c._id}`,
+    slug: c.slug,
+    slugLocked: c.slug_locked,
     image: null,
     description: stripHtml(c.description || ""),
     seo: c.seo,
@@ -66,8 +68,6 @@ async function fetchRows(kind: CatalogSeoPanelProps["kind"], params: CatalogPara
 }
 
 export function CatalogSeoPanel({ kind }: CatalogSeoPanelProps) {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
   const { can } = useMyAccess();
   const canEdit = can(PERMISSIONS.seo.update);
   const [page, setPage] = useState(1);
@@ -86,18 +86,7 @@ export function CatalogSeoPanel({ kind }: CatalogSeoPanelProps) {
   });
   const rows = data?.rows ?? [];
 
-  const mutation = useMutation({
-    mutationFn: async ({ id, seo }: { id: string; seo: SeoMeta }) => {
-      if (isProducts) await updateProductSeo(id, seo);
-      else await updateCategorySeo(id, seo);
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: SEO_QUERY_KEY });
-      toast({ title: "SEO saved", tone: "success" });
-      setEditing(null);
-    },
-    onError: (err: Error) => toast({ title: "Couldn't save", description: err.message, tone: "danger" }),
-  });
+  const mutation = useCatalogSeoSave(() => setEditing(null));
 
   return (
     <Card>
@@ -115,7 +104,7 @@ export function CatalogSeoPanel({ kind }: CatalogSeoPanelProps) {
           <Switch
             checked={missing}
             onCheckedChange={(on) => { setMissing(on); setPage(1); }}
-            label="Only missing a description"
+            label="Only automatic text"
             className="sm:w-72"
           />
         </FieldDensityProvider>
@@ -129,7 +118,7 @@ export function CatalogSeoPanel({ kind }: CatalogSeoPanelProps) {
           <SkeletonText lines={6} />
         </div>
       ) : rows.length === 0 ? (
-        <EmptyState icon={Tag} title={missing ? "Everything has a description" : "Nothing here yet"} />
+        <EmptyState icon={Tag} title={missing ? "Everything has text of its own" : "Nothing here yet"} />
       ) : (
         <div className="overflow-x-auto">
           <Table className="min-w-200">
@@ -143,19 +132,19 @@ export function CatalogSeoPanel({ kind }: CatalogSeoPanelProps) {
             </TableHeader>
             <TableBody>
               {rows.map((r) => (
-                <TableRow key={r.id} className="cursor-pointer" onClick={() => setEditing({ ...r, fallbackDescription: r.description })}>
+                <TableRow key={r.id} className="cursor-pointer" onClick={() => setEditing({ ...r, kind, fallbackDescription: r.description })}>
                   <TableCell>
                     <div className="flex items-center gap-3">
                       {r.image ? <Image src={r.image} alt="" className="h-9 w-9 shrink-0 rounded object-cover" /> : null}
                       <div className="min-w-0">
                         <div className="truncate font-medium text-fg">{r.name}</div>
-                        <div className="truncate text-xs text-fg/50">{r.path}</div>
+                        <div className="truncate text-xs text-fg/50">{`${CATALOG_SEO_PATH[kind]}/${r.slug}`}</div>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell className="max-w-xs truncate text-fg/60">{r.seo.meta_title || <span className="text-fg/40">Uses the name</span>}</TableCell>
                   <TableCell>
-                    <SeoStatusBadge seo={r.seo} />
+                    <SeoStatusBadge seo={r.seo} ownText={r.description} />
                   </TableCell>
                   <TableCell className="text-right">
                     <Button variant="ghost" size="icon" aria-label={`Edit SEO for ${r.name}`}>
@@ -182,7 +171,7 @@ export function CatalogSeoPanel({ kind }: CatalogSeoPanelProps) {
         onOpenChange={(o) => !o && setEditing(null)}
         saving={mutation.isPending}
         canEdit={canEdit}
-        onSave={(seo) => editing && mutation.mutate({ id: editing.id, seo })}
+        onSave={(payload) => editing && mutation.mutate({ kind, id: editing.id, payload })}
       />
     </Card>
   );

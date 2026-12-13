@@ -11,8 +11,8 @@ interface SeoTabBarProps {
 
 // Catalogue tabs count only what needs fixing, so a zero means all done.
 function missingDescription(missing: number, plural: string): Partial<PageTabItem<SeoTab>> {
-  if (!missing) return { status: "ok", hint: `All ${plural} have a description` };
-  return { count: missing, status: "warn", hint: `${missing} ${plural} without a description` };
+  if (!missing) return { status: "ok", hint: `All ${plural} have text of their own` };
+  return { count: missing, status: "warn", hint: `${missing} ${plural} rely on automatic text only` };
 }
 
 function details(tab: SeoTab, o: SeoOverview): Partial<PageTabItem<SeoTab>> {
@@ -29,6 +29,7 @@ function details(tab: SeoTab, o: SeoOverview): Partial<PageTabItem<SeoTab>> {
       return missingDescription(o.categories_missing_description, "categories");
     case "redirects":
       return { count: o.redirects };
+    case "health":
     case "settings":
       return {};
   }

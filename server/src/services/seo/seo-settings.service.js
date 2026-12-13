@@ -10,7 +10,13 @@ const articleService = require("./article.service");
 const pageService = require("./page.service");
 const redirectService = require("./redirect.service");
 const catalogSeo = require("./catalog-seo.service");
-const { SITEMAP_MAX_URLS, SITEMAP_PRODUCTS_PER_FILE, PAGE_META_KEYS } = require("../../constants/seo.constants");
+const { buildSeoSuggestions } = require("./seo-suggestions");
+const {
+  SITEMAP_MAX_URLS,
+  SITEMAP_PRODUCTS_PER_FILE,
+  PAGE_META_KEYS,
+  META_TEMPLATE_KEYS,
+} = require("../../constants/seo.constants");
 
 const EDITABLE_FIELDS = [
   "site_name",
@@ -21,15 +27,28 @@ const EDITABLE_FIELDS = [
   "bing_verification",
   "social_profiles",
   "robots_disallow",
+  "meta_keywords",
   "page_meta",
+  "meta_templates",
 ];
 
 // Schema defaults, built once; unsaved tenants read as these.
 const BLANK = new SeoSettings().toObject();
 
+/** Stored values per key, every key present even when never saved. */
+const metaGroup = (keys, stored, blank) => Object.fromEntries(keys.map((k) => [k, { ...blank[k], ...stored?.[k] }]));
+
+/** Blank fields take the suggestion, so the store never renders empty. */
+const fillBlanks = (group, suggested) =>
+  Object.fromEntries(
+    Object.entries(group).map(([k, meta]) => [
+      k,
+      { meta_title: meta.meta_title || suggested[k].meta_title, meta_description: meta.meta_description || suggested[k].meta_description },
+    ]),
+  );
+
 async function presentSettings(tenantId, doc) {
   const merged = { ...BLANK, ...doc };
-  const pageMeta = Object.fromEntries(PAGE_META_KEYS.map((k) => [k, { ...BLANK.page_meta[k], ...merged.page_meta?.[k] }]));
   const [profile, host] = await Promise.all([getCompanyProfile(tenantId), getDefaultStorefrontHost(tenantId)]);
   // A blank site name borrows the trading name, so new stores read right.
   const siteName = merged.site_name || profile.company_name || "";
@@ -37,7 +56,14 @@ async function presentSettings(tenantId, doc) {
     ...Object.fromEntries(EDITABLE_FIELDS.map((f) => [f, merged[f]])),
     site_name: siteName,
     default_og_image: toUploadUrl(merged.default_og_image) || "",
-    page_meta: pageMeta,
+    page_meta: metaGroup(PAGE_META_KEYS, merged.page_meta, BLANK.page_meta),
+    meta_templates: metaGroup(META_TEMPLATE_KEYS, merged.meta_templates, BLANK.meta_templates),
+    // What a blank field shows on the store; the dashboard's placeholders.
+    suggestions: buildSeoSuggestions({
+      siteName,
+      titleTemplate: merged.title_template,
+      address: profile.pickup_location?.address,
+    }),
     // Read-only: where "View on site" links and search previews point.
     storefront_url: host ? `https://${host}` : config.emailBrand.storefrontUrl,
     updated_at: doc?.updated_at ?? null,
@@ -58,10 +84,18 @@ async function updateSeoSettings(tenantId, patch) {
   return presentSettings(tenantId, doc);
 }
 
-/** The storefront's view: settings plus the footer's page links. */
+/** The storefront's view: blanks filled, plus the footer's page links. */
 async function getPublicSeo(tenantId) {
   const [settings, footerPages] = await Promise.all([getSeoSettings(tenantId), pageService.listFooterPages(tenantId)]);
-  return { ...settings, footer_pages: footerPages };
+  const { suggestions, storefront_url: _url, updated_at: _at, ...rest } = settings;
+  return {
+    ...rest,
+    default_description: rest.default_description || suggestions.default_description,
+    page_meta: fillBlanks(rest.page_meta, suggestions.page_meta),
+    // NOTE: kept apart: a product's own text outranks only the built-in one.
+    template_defaults: suggestions.meta_templates,
+    footer_pages: footerPages,
+  };
 }
 
 async function getSeoOverview(tenantId) {

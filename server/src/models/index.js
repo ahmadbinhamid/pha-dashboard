@@ -36,6 +36,7 @@ module.exports = {
   Article: require("./Article"),
   ContentPage: require("./ContentPage"),
   Redirect: require("./Redirect"),
+  NotFoundHit: require("./NotFoundHit"),
   SeoSettings: require("./SeoSettings"),
   FollowUp: require("./FollowUp"),
   FollowUpSend: require("./FollowUpSend"),

@@ -6,6 +6,7 @@ const { before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const mongoose = require("mongoose");
+const { closePlatformQueue } = require("../queues/platform.queue");
 const { fixtureId } = require("../testUtils/fixtureTenants");
 const config = require("../config");
 const app = require("../app");
@@ -27,6 +28,8 @@ before(async () => {
 });
 after(async () => {
   server.close();
+  // Uploads queue image resizing; its Redis socket would keep the run alive.
+  await closePlatformQueue();
   await mongoose.disconnect();
 });
 

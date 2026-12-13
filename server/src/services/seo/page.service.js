@@ -8,7 +8,8 @@ const { buildAllWordsSearchAnd } = require("../../utils/regex");
 const { httpError } = require("../../utils/http/httpError");
 const { sanitizeContentHtml, autoExcerpt } = require("../../utils/contentHtml");
 const { slugFrom, withSeoUrls } = require("./content-shared");
-const { CONTENT_STATUS } = require("../../constants/seo.constants");
+const { CONTENT_STATUS, STOREFRONT_PATH } = require("../../constants/seo.constants");
+const redirectService = require("./redirect.service");
 
 const EDITABLE_FIELDS = ["title", "body_html", "status", "show_in_footer", "footer_order", "seo"];
 
@@ -51,10 +52,15 @@ async function createPage(tenantId, input) {
 
 async function updatePage(id, tenantId, patch) {
   const page = await findPage(id, tenantId);
+  const { slug: oldSlug, status: oldStatus } = page;
   page.set(pickEditable(patch));
   const nextSlug = patch.slug !== undefined ? slugFrom(patch.slug, page.title) : page.slug;
   if (nextSlug !== page.slug) await saveWithUniqueSlug(page, ContentPage, nextSlug, page._id, { tenantId });
   else await page.save();
+  // A draft's old URL was never public, so it needs no redirect.
+  if (oldStatus === CONTENT_STATUS.PUBLISHED) {
+    await redirectService.recordSlugChange(tenantId, STOREFRONT_PATH.PAGE, oldSlug, page.slug);
+  }
   return getPage(id, tenantId);
 }
 

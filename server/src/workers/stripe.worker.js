@@ -8,11 +8,15 @@ const { cleanupAbandonedOrders } = require("../services/stripe/stripe.cleanup.se
 const { reconcileStuckRefunds } = require("../services/refund.reconciliation.service");
 const { logger } = require("../loaders/logging");
 const { installGracefulShutdown } = require("../utils/gracefulShutdown");
+const webSocketService = require("../services/websocket.service");
 
 connectMongo().catch((err) => {
   logger.error(`[stripeWorker] MongoDB connection failed: ${err.message}`);
   process.exit(1);
 });
+
+// Notifications raised here reach open dashboards through the API's sockets.
+webSocketService.initializeEmitter();
 
 stripeQueue.process("cleanup_abandoned_orders", 1, async () => {
   logger.info("[stripeQueue] cleanup_abandoned_orders starting");

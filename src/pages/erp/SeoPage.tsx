@@ -5,6 +5,7 @@ import { ArticlesPanel } from "@/components/seo/ArticlesPanel";
 import { CatalogSeoPanel } from "@/components/seo/CatalogSeoPanel";
 import { PagesPanel } from "@/components/seo/PagesPanel";
 import { RedirectsPanel } from "@/components/seo/RedirectsPanel";
+import { SeoHealthPanel } from "@/components/seo/SeoHealthPanel";
 import { SeoTabBar } from "@/components/seo/SeoTabBar";
 import { SeoSettingsPanel } from "@/components/seo/SeoSettingsPanel";
 import { SEO_TABS } from "@/config/seo";
@@ -13,7 +14,7 @@ import type { SeoTab } from "@/types/seo";
 export default function SeoPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const param = searchParams.get("tab") as SeoTab | null;
-  const tab: SeoTab = param && SEO_TABS.includes(param) ? param : "articles";
+  const tab: SeoTab = param && SEO_TABS.includes(param) ? param : "health";
 
   const setTab = (next: string) =>
     setSearchParams(
@@ -32,6 +33,9 @@ export default function SeoPage() {
       below={<SeoTabBar active={tab} onSelect={setTab} />}
     >
       <Tabs value={tab} onValueChange={setTab}>
+        <TabsContent value="health">
+          <SeoHealthPanel />
+        </TabsContent>
         <TabsContent value="articles">
           <ArticlesPanel />
         </TabsContent>

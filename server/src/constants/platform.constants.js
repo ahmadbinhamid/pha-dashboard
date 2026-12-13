@@ -31,6 +31,7 @@ const PLATFORM_TENANT_DATA = Object.freeze({
 const PLATFORM_JOB = Object.freeze({
   PURGE_TENANT: "purge_tenant",
   PURGE_SWEEP: "purge_sweep",
+  IMAGE_VARIANTS: "image_variants",
 });
 
 const PLATFORM_PAGE_SIZE = 25;

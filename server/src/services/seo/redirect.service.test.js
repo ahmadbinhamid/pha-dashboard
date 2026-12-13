@@ -42,3 +42,25 @@ test("self-redirects, loops and duplicates are refused", async () => {
   await assert.rejects(redirectService.createRedirect(TENANT, { from_path: "/b", to_path: "/a" }), /redirects back/);
   await assert.rejects(redirectService.createRedirect(TENANT, { from_path: "/A/", to_path: "/c" }), /already has a redirect/);
 });
+
+test("a renamed item 301s its old URL, and chains stay one hop", async () => {
+  const t = fixtureId();
+  await redirectService.recordSlugChange(t, "/product", "brake-pad", "brake-pad-front");
+  assert.deepEqual(await redirectService.resolveRedirect(t, "/product/brake-pad"), { to: "/product/brake-pad-front", status: 301 });
+
+  await redirectService.recordSlugChange(t, "/product", "brake-pad-front", "brake-pad-front-ceramic");
+  const first = await redirectService.resolveRedirect(t, "/product/brake-pad");
+  assert.equal(first.to, "/product/brake-pad-front-ceramic");
+
+  // Renaming back makes the old URL live again, so its redirect goes.
+  await redirectService.recordSlugChange(t, "/product", "brake-pad-front-ceramic", "brake-pad");
+  assert.equal(await redirectService.resolveRedirect(t, "/product/brake-pad"), null);
+  const middle = await redirectService.resolveRedirect(t, "/product/brake-pad-front");
+  assert.equal(middle.to, "/product/brake-pad");
+});
+
+test("an unchanged slug records nothing", async () => {
+  const t = fixtureId();
+  await redirectService.recordSlugChange(t, "/shop", "wheels", "wheels");
+  assert.equal(await redirectService.countRedirects(t), 0);
+});

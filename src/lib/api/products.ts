@@ -147,6 +147,11 @@ export const uploadAttachments = async (files: File[]) => {
   return data;
 };
 
+export const updateAttachmentAlt = async (id: string, alt: string) => {
+  const { data } = await apiClient.patch<BeResponse<Attachment>>(`/attachment/${id}/alt`, { alt });
+  return data;
+};
+
 export const deleteAttachment = async (id: string) => {
   const { data } = await apiClient.delete<BeResponse>(`/attachment/${id}`);
   return data;

@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { META_LIMITS, PAGE_META_LABEL } from "@/config/seo";
-import type { PageMetaKey } from "@/types/seo";
+import { KEYWORD_MAX, MAX_KEYWORDS, META_LIMITS, META_TEMPLATE_LABEL, PAGE_META_LABEL } from "@/config/seo";
+import type { MetaTemplateKey, PageMetaKey } from "@/types/seo";
 
 const seoMeta = z.object({
   meta_title: z.string().trim().max(META_LIMITS.titleMax),
@@ -64,8 +64,12 @@ export const seoSettingsFormSchema = z.object({
   bing_verification: z.string().trim().max(120),
   social_profiles: z.array(z.string()),
   robots_disallow: z.array(z.string()),
+  meta_keywords: z.array(z.string().trim().max(KEYWORD_MAX)).max(MAX_KEYWORDS, `Up to ${MAX_KEYWORDS} keywords`),
   page_meta: z.object(
     Object.fromEntries(Object.keys(PAGE_META_LABEL).map((k) => [k, pageMeta])) as Record<PageMetaKey, typeof pageMeta>,
+  ),
+  meta_templates: z.object(
+    Object.fromEntries(Object.keys(META_TEMPLATE_LABEL).map((k) => [k, pageMeta])) as Record<MetaTemplateKey, typeof pageMeta>,
   ),
 });
 

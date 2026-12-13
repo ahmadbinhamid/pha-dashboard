@@ -28,6 +28,9 @@ const canUpdate = requirePermission("seo.update");
 const canDelete = requirePermission("seo.delete");
 
 router.get("/overview", auth(), canView, asyncHandler(ctrl.getOverview));
+router.get("/health", auth(), canView, asyncHandler(ctrl.getHealth));
+router.get("/not-found", auth(), canView, validate(v.listNotFound), pagination({ defaultLimit: 25 }), asyncHandler(ctrl.listNotFound));
+router.delete("/not-found/:id", auth(), canUpdate, validate(v.byIdParam), asyncHandler(ctrl.dismissNotFound));
 router.get("/settings", auth(), canView, asyncHandler(ctrl.getSettings));
 router.put("/settings", auth(), canUpdate, validate(v.updateSettings), asyncHandler(ctrl.updateSettings));
 

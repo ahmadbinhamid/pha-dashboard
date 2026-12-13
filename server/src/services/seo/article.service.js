@@ -10,7 +10,15 @@ const { toUploadUrl } = require("../../utils/uploadUrl");
 const { httpError } = require("../../utils/http/httpError");
 const { sanitizeContentHtml, readingMinutes, autoExcerpt } = require("../../utils/contentHtml");
 const { slugFrom, contentState, liveFilter, withSeoUrls } = require("./content-shared");
-const { CONTENT_STATUS, MAX_TAGS, TAG_MAX, ARTICLE_PAGE_SIZE, RELATED_ARTICLES } = require("../../constants/seo.constants");
+const {
+  CONTENT_STATUS,
+  MAX_TAGS,
+  TAG_MAX,
+  ARTICLE_PAGE_SIZE,
+  RELATED_ARTICLES,
+  STOREFRONT_PATH,
+} = require("../../constants/seo.constants");
+const redirectService = require("./redirect.service");
 
 const EDITABLE_FIELDS = ["title", "excerpt", "body_html", "cover_image", "cover_alt", "tags", "author_name", "status", "published_at", "seo"];
 const LIST_FIELDS = "-body_html";
@@ -83,10 +91,15 @@ async function createArticle(tenantId, input) {
 
 async function updateArticle(id, tenantId, patch) {
   const article = await findArticle(id, tenantId);
+  const { slug: oldSlug, status: oldStatus } = article;
   article.set(deriveFields(pickEditable(patch), article.toObject()));
   const wantsSlug = patch.slug !== undefined && slugFrom(patch.slug, article.title) !== article.slug;
   if (wantsSlug) await saveWithUniqueSlug(article, Article, slugFrom(patch.slug, article.title), article._id, { tenantId });
   else await article.save();
+  // A draft's old URL was never public, so it needs no redirect.
+  if (oldStatus === CONTENT_STATUS.PUBLISHED) {
+    await redirectService.recordSlugChange(tenantId, STOREFRONT_PATH.ARTICLE, oldSlug, article.slug);
+  }
   return getArticle(id, tenantId);
 }
 

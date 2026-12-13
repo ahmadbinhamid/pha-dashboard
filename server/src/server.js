@@ -7,6 +7,7 @@ const config = require("./config");
 const { connectMongo } = require("./loaders/mongoose");
 const { logger } = require("./loaders/logging");
 const webSocketService = require("./services/websocket.service");
+const { closePlatformQueue } = require("./queues/platform.queue");
 const { installGracefulShutdown } = require("./utils/gracefulShutdown");
 
 // Stops new requests, lets in-flight ones finish, then closes Mongo.
@@ -14,6 +15,8 @@ async function closeServer(server) {
   const closed = webSocketService.close();
   server.closeIdleConnections();
   await closed;
+  // Uploads queue image resizing, so the API holds this Redis connection.
+  await closePlatformQueue();
   await mongoose.connection.close();
 }
 

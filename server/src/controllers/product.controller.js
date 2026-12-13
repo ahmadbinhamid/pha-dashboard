@@ -31,12 +31,14 @@ const {
 const searchService = require("../services/search/product.search.service");
 const vehicleModelService = require("../services/vehicle-model.service");
 const tagService = require("../services/tag.service");
+const redirectService = require("../services/seo/redirect.service");
 const { fanOutMarketplaceInventory } = require("../services/inventory.service");
 const { enqueueSearchJob } = require("../queues/search.queue");
 const { logger } = require("../loaders/logging");
 const { generateSlug } = require("../utils/slug");
 const { toPackage } = require("../utils/packageDimensions");
 const { SHIPPING_METHOD } = require("../constants/shipping.constants");
+const { STOREFRONT_PATH } = require("../constants/seo.constants");
 const { duplicateKeyMessage } = require("../utils/duplicateKey");
 const { buildProductFilter, buildFitmentFilter } = require("../utils/productFilter");
 const { namedFitmentRows, toFitmentRow } = require("../services/marketplace/productFallbacks");
@@ -445,7 +447,7 @@ exports.updateProduct = async (req, res) => {
 
     let pendingSlugBase = null;
     if (title !== undefined && title !== product.title) {
-      pendingSlugBase = generateSlug(title);
+      if (!product.slug_locked) pendingSlugBase = generateSlug(title);
       product.title = title;
     }
 
@@ -503,7 +505,9 @@ exports.updateProduct = async (req, res) => {
     if (bodyKeys.includes("choices")) product.choices = choices;
 
     if (pendingSlugBase) {
+      const oldSlug = product.slug;
       await saveProductWithUniqueSlug(product, pendingSlugBase);
+      await redirectService.recordSlugChange(req.tenantId, STOREFRONT_PATH.PRODUCT, oldSlug, product.slug);
     } else {
       await saveProduct(product);
     }

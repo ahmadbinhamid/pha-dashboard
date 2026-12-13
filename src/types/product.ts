@@ -1,3 +1,4 @@
+import type { SeoMeta } from "@/types/seo";
 import type { FitmentRowFormState } from "./marketplace";
 import type { StockStatus } from "./inventory";
 import type { ShippingMethod } from "./shipping";
@@ -17,6 +18,17 @@ export interface Attachment {
   size: number;
   url: string;
   type: "image" | "video" | "file";
+  alt?: string;
+  width?: number | null;
+  height?: number | null;
+  srcset?: string | null;
+  variants?: AttachmentVariant[];
+}
+
+export interface AttachmentVariant {
+  width: number;
+  file_name: string;
+  url: string;
 }
 
 export interface Category {
@@ -24,6 +36,8 @@ export interface Category {
   id: string;
   name: string;
   slug: string;
+  slug_locked?: boolean;
+  seo?: SeoMeta;
   description: string;
   thumbnail: Attachment | null;
   parent: string | null;
@@ -119,6 +133,8 @@ export interface Product {
   id: string;
   title: string;
   slug: string;
+  slug_locked?: boolean;
+  seo?: SeoMeta;
   description: string;
   type: ProductType;
   status: ProductStatus;

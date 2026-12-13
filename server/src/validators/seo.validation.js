@@ -10,6 +10,9 @@ const {
   TAG_MAX,
   MAX_TAGS,
   PAGE_META_KEYS,
+  META_TEMPLATE_KEYS,
+  MAX_KEYWORDS,
+  KEYWORD_MAX,
 } = require("../constants/seo.constants");
 
 const objectId = Joi.string().hex().length(24);
@@ -67,17 +70,11 @@ const redirectFields = {
   type: Joi.number().valid(...Object.values(REDIRECT_TYPE)),
 };
 
-const pageMeta = Joi.object(
-  Object.fromEntries(
-    PAGE_META_KEYS.map((k) => [
-      k,
-      Joi.object({
-        meta_title: Joi.string().trim().allow("").max(META_LIMITS.TITLE_MAX),
-        meta_description: Joi.string().trim().allow("").max(META_LIMITS.DESCRIPTION_MAX),
-      }),
-    ]),
-  ),
-);
+const metaPair = Joi.object({
+  meta_title: Joi.string().trim().allow("").max(META_LIMITS.TITLE_MAX),
+  meta_description: Joi.string().trim().allow("").max(META_LIMITS.DESCRIPTION_MAX),
+});
+const metaGroup = (keys) => Joi.object(Object.fromEntries(keys.map((k) => [k, metaPair])));
 
 module.exports = {
   byIdParam,
@@ -88,12 +85,13 @@ module.exports = {
   createPage: { body: Joi.object({ ...pageFields, title: pageFields.title.required() }) },
   updatePage: { ...byIdParam, body: Joi.object(pageFields).min(1) },
   listRedirects: { query: Joi.object({ ...paging, search }) },
+  listNotFound: { query: Joi.object(paging) },
   createRedirect: {
     body: Joi.object({ ...redirectFields, from_path: redirectFields.from_path.required(), to_path: redirectTarget.required() }),
   },
   updateRedirect: { ...byIdParam, body: Joi.object(redirectFields).min(1) },
   listCatalogSeo: { query: Joi.object({ ...paging, search, missing: Joi.boolean() }) },
-  updateCatalogSeo: { ...byIdParam, body: seoMeta.min(1) },
+  updateCatalogSeo: { ...byIdParam, body: seoMeta.keys({ slug: Joi.string().trim().min(1).max(SLUG_MAX) }).min(1) },
   updateSettings: {
     body: Joi.object({
       site_name: Joi.string().trim().allow("").max(80),
@@ -104,7 +102,9 @@ module.exports = {
       bing_verification: Joi.string().trim().allow("").max(120),
       social_profiles: Joi.array().items(httpsUrl).max(10),
       robots_disallow: Joi.array().items(Joi.string().trim().pattern(/^\/\S*$/).max(200)).max(50),
-      page_meta: pageMeta,
+      meta_keywords: Joi.array().items(Joi.string().trim().min(1).max(KEYWORD_MAX)).max(MAX_KEYWORDS),
+      page_meta: metaGroup(PAGE_META_KEYS),
+      meta_templates: metaGroup(META_TEMPLATE_KEYS),
     }).min(1),
   },
   publicArticles: { query: Joi.object({ page: Joi.number().integer().min(1).max(500), tag: Joi.string().trim().max(TAG_MAX) }) },

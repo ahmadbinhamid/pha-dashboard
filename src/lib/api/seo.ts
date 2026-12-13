@@ -4,14 +4,16 @@ import type {
   Article,
   ArticlePayload,
   ArticleTag,
+  CatalogSeoPayload,
   CategorySeoRow,
   ContentPage,
   ContentPagePayload,
   ContentStatus,
+  NotFoundHit,
   ProductSeoRow,
   Redirect,
   RedirectPayload,
-  SeoMeta,
+  SeoHealth,
   SeoOverview,
   SeoSettings,
   SeoSettingsPayload,
@@ -85,11 +87,18 @@ type CatalogParams = { page: number; limit: number; search?: string; missing?: b
 export const getProductSeo = async (params: CatalogParams) =>
   (await apiClient.get<BeResponse<PaginatedData<ProductSeoRow>>>("/seo/catalog/products", { params })).data;
 
-export const updateProductSeo = async (id: string, seo: Partial<SeoMeta>) =>
+export const getSeoHealth = async () => (await apiClient.get<BeResponse<SeoHealth>>("/seo/health")).data;
+
+export const getNotFoundHits = async (params: { page: number; limit: number }) =>
+  (await apiClient.get<BeResponse<PaginatedData<NotFoundHit>>>("/seo/not-found", { params })).data;
+
+export const dismissNotFoundHit = async (id: string) => (await apiClient.delete<BeResponse<{ _id: string }>>(`/seo/not-found/${id}`)).data;
+
+export const updateProductSeo = async (id: string, seo: CatalogSeoPayload) =>
   (await apiClient.patch<BeResponse<ProductSeoRow>>(`/seo/catalog/products/${id}`, seo)).data;
 
 export const getCategorySeo = async (params: CatalogParams) =>
   (await apiClient.get<BeResponse<PaginatedData<CategorySeoRow>>>("/seo/catalog/categories", { params })).data;
 
-export const updateCategorySeo = async (id: string, seo: Partial<SeoMeta>) =>
+export const updateCategorySeo = async (id: string, seo: CatalogSeoPayload) =>
   (await apiClient.patch<BeResponse<CategorySeoRow>>(`/seo/catalog/categories/${id}`, seo)).data;

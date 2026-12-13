@@ -196,7 +196,7 @@ const HYDRATION_STAGES = [
       as: "attachments",
       // `url` is a virtual, projecting it is a no-op, see withAttachmentUrls.
       pipeline: [
-        { $project: { original_name: 1, mime_type: 1, type: 1, uid: 1, file_name: 1 } },
+        { $project: { original_name: 1, mime_type: 1, type: 1, uid: 1, file_name: 1, alt: 1, width: 1, height: 1, variants: 1 } },
       ],
     },
   },
@@ -538,7 +538,7 @@ async function getProductSuggestions(ids) {
 
   const products = await Product.find({ _id: { $in: ids } })
     .select("title slug sku mpn price attachments")
-    .populate("attachments", "original_name mime_type type uid file_name")
+    .populate("attachments", "original_name mime_type type uid file_name alt width height variants")
     .lean();
 
   const byId = new Map(products.map((p) => [p._id.toString(), p]));

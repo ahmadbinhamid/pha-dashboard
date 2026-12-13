@@ -18,15 +18,17 @@ interface RedirectFormModalProps {
   onOpenChange: (open: boolean) => void;
   // Null adds a new redirect.
   redirect: Redirect | null;
+  // Prefills "from" for a new redirect, e.g. a logged 404.
+  initialFromPath?: string;
 }
 
-const toFormValues = (r: Redirect | null): RedirectFormValues => ({
-  from_path: r?.from_path ?? "",
+const toFormValues = (r: Redirect | null, fromPath = ""): RedirectFormValues => ({
+  from_path: r?.from_path ?? fromPath,
   to_path: r?.to_path ?? "",
   type: r ? (String(r.type) as RedirectFormValues["type"]) : "301",
 });
 
-export function RedirectFormModal({ open, onOpenChange, redirect }: RedirectFormModalProps) {
+export function RedirectFormModal({ open, onOpenChange, redirect, initialFromPath }: RedirectFormModalProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { register, control, handleSubmit, reset, formState: { errors } } = useForm<RedirectFormValues>({
@@ -35,8 +37,8 @@ export function RedirectFormModal({ open, onOpenChange, redirect }: RedirectForm
   });
 
   useEffect(() => {
-    if (open) reset(toFormValues(redirect));
-  }, [open, redirect, reset]);
+    if (open) reset(toFormValues(redirect, initialFromPath));
+  }, [open, redirect, initialFromPath, reset]);
 
   const mutation = useMutation({
     mutationFn: (v: RedirectFormValues) => {

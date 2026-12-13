@@ -15,7 +15,8 @@ export type PageMetaKey =
   | "contact"
   | "returns_policy"
   | "shipping_policy";
-export type SeoTab = "articles" | "pages" | "products" | "categories" | "redirects" | "settings";
+export type MetaTemplateKey = "product" | "category" | "vehicle" | "blog_tag";
+export type SeoTab = "health" | "articles" | "pages" | "products" | "categories" | "redirects" | "settings";
 
 export interface SeoMeta {
   meta_title: string;
@@ -101,10 +102,16 @@ export interface RedirectPayload {
   type?: RedirectType;
 }
 
+export type CatalogSeoKind = "products" | "categories";
+
+// The URL travels with the SEO fields; changing it adds a redirect.
+export type CatalogSeoPayload = Partial<SeoMeta> & { slug?: string };
+
 export interface ProductSeoRow {
   _id: string;
   title: string;
   slug: string;
+  slug_locked: boolean;
   image: string | null;
   description_text: string;
   seo: SeoMeta;
@@ -114,6 +121,7 @@ export interface CategorySeoRow {
   _id: string;
   name: string;
   slug: string;
+  slug_locked: boolean;
   description: string;
   seo: SeoMeta;
 }
@@ -132,12 +140,60 @@ export interface SeoSettings {
   bing_verification: string;
   social_profiles: string[];
   robots_disallow: string[];
+  meta_keywords: string[];
   page_meta: Record<PageMetaKey, PageMeta>;
+  meta_templates: Record<MetaTemplateKey, PageMeta>;
+  // What the store shows for any field left blank.
+  suggestions: SeoSuggestions;
   storefront_url: string;
   updated_at: string | null;
 }
 
-export type SeoSettingsPayload = Partial<Omit<SeoSettings, "storefront_url" | "updated_at">>;
+export interface SeoSuggestions {
+  default_description: string;
+  page_meta: Record<PageMetaKey, PageMeta>;
+  meta_templates: Record<MetaTemplateKey, PageMeta>;
+}
+
+export type SeoSettingsPayload = Partial<Omit<SeoSettings, "storefront_url" | "updated_at" | "suggestions">>;
+
+export type SeoHealthKey =
+  | "duplicate_titles"
+  | "duplicate_descriptions"
+  | "automatic_text_only"
+  | "thin_products"
+  | "no_images"
+  | "images_without_alt"
+  | "categories_without_text"
+  | "thin_articles"
+  | "thin_pages"
+  | "hidden_products"
+  | "not_found";
+
+export interface SeoHealthSample {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface SeoHealthIssue {
+  key: SeoHealthKey;
+  count: number;
+  samples: SeoHealthSample[];
+}
+
+export interface SeoHealth {
+  products: number;
+  issues: SeoHealthIssue[];
+  checked_at: string;
+}
+
+export interface NotFoundHit {
+  _id: string;
+  path: string;
+  hits: number;
+  last_hit_at: string;
+}
 
 export interface SeoOverview {
   articles: Record<ContentState, number>;
@@ -150,8 +206,10 @@ export interface SeoOverview {
 // A product or category being edited in the SEO modal.
 export interface SeoMetaTarget {
   id: string;
+  kind: CatalogSeoKind;
   name: string;
-  path: string;
+  slug: string;
+  slugLocked: boolean;
   fallbackDescription: string;
   seo: SeoMeta;
 }

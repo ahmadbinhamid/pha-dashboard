@@ -9,6 +9,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const mongoose = require("mongoose");
+const { closePlatformQueue } = require("../queues/platform.queue");
 const { fixtureId } = require("../testUtils/fixtureTenants");
 const config = require("../config");
 const app = require("../app");
@@ -53,6 +54,8 @@ before(async () => {
 after(async () => {
   for (const file of createdFiles) fs.rmSync(path.join(config.uploads.dir, file), { force: true });
   server.close();
+  // Uploads queue image resizing; its Redis socket would keep the run alive.
+  await closePlatformQueue();
   await mongoose.disconnect();
 });
 

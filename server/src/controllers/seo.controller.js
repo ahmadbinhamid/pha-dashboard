@@ -5,6 +5,8 @@ const pageService = require("../services/seo/page.service");
 const redirectService = require("../services/seo/redirect.service");
 const catalogSeo = require("../services/seo/catalog-seo.service");
 const seoSettings = require("../services/seo/seo-settings.service");
+const seoHealth = require("../services/seo/seo-health.service");
+const notFoundService = require("../services/seo/not-found.service");
 const membershipService = require("../services/membership.service");
 const { handle, toPage } = require("../utils/http/handle");
 const { httpError } = require("../utils/http/httpError");
@@ -109,6 +111,10 @@ exports.publicArticles = handle((req) =>
 exports.publicArticleTags = handle((req) => articleService.listTags(req.tenantId, { publishedOnly: true }));
 exports.publicArticle = handle((req) => articleService.getPublishedArticle(req.tenantId, req.params.slug));
 exports.publicPage = handle((req) => pageService.getPublishedPage(req.tenantId, req.params.slug));
+exports.getHealth = handle((req) => seoHealth.getSeoHealth(req.tenantId));
+exports.listNotFound = handle(async (req) => toPage(req.pagination, await notFoundService.listMisses(req.tenantId, paged(req))));
+exports.dismissNotFound = handle((req) => notFoundService.dismissMiss(req.params.id, req.tenantId));
+
 exports.publicRedirect = handle((req) => redirectService.resolveRedirect(req.tenantId, req.query.path));
 exports.publicSitemap = handle((req) => seoSettings.getSitemapEntries(req.tenantId));
 exports.publicSitemapProducts = handle((req) => catalogSeo.listSitemapProducts(req.tenantId, req.query.page ?? 1));
