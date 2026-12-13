@@ -16,6 +16,8 @@ const campaignRunSchema = buildSchema(
     body_html: { type: String, required: true },
     // The design's page colours and width, so the wrapper matches the body.
     layout: { type: Schema.Types.Mixed, default: null },
+    // Web links in body_html, in order; clicks refer to them by index.
+    links: { type: [String], default: [] },
     // Known only once fan-out has walked the audience.
     total: { type: Number, default: 0 },
     fanout_done: { type: Boolean, default: false },

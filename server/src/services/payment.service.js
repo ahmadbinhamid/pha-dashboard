@@ -5,6 +5,7 @@ const Refund = require("../models/Refund");
 const { PAYMENT_STATUS, PAYMENT_PROVIDER } = require("../constants/payment.constants");
 const { REFUND_STATUS } = require("../constants/refund.constants");
 const { dayRangeFilter } = require("../utils/date");
+const { deriveLedgerPaymentStatus, getAmountOwed } = require("../utils/paymentStatus");
 const { findOrderIdsMatchingSearch } = require("./order-search.service");
 
 // Collected so far: succeeded payments, each net of its own refunds.
@@ -15,9 +16,34 @@ async function getTotalPaidForOrder(orderId) {
   return payments.reduce((sum, p) => sum + Math.max(0, p.amount - (p.amount_refunded || 0)), 0);
 }
 
+/** Net paid (succeeded only) and refunded (any status) from loaded payments. */
+function sumPaymentTotals(payments) {
+  return payments.reduce(
+    (acc, p) => {
+      const refunded = p.amount_refunded || 0;
+      if (p.status === PAYMENT_STATUS.SUCCEEDED) acc.netPaid += Math.max(0, p.amount - refunded);
+      acc.refunded += refunded;
+      return acc;
+    },
+    { netPaid: 0, refunded: 0 },
+  );
+}
+
+async function getPaymentTotalsForOrder(orderId) {
+  const payments = await Payment.find({ order: orderId }).select("amount amount_refunded status").lean();
+  return sumPaymentTotals(payments);
+}
+
+/** payment_status from the order's current payments and credit notes. */
+async function getOrderPaymentStatus(order) {
+  const totals = await getPaymentTotalsForOrder(order._id);
+  return deriveLedgerPaymentStatus({ total: order.total, ...totals });
+}
+
 // What a new intent bills; pending or cancelled attempts don't count as paid.
 async function getAmountDueForOrder(order) {
-  return Math.max(0, order.total - (await getTotalPaidForOrder(order._id)));
+  const totals = await getPaymentTotalsForOrder(order._id);
+  return getAmountOwed({ total: order.total, ...totals });
 }
 
 // Refunded so far, any status; tells "still owed" from "refunded".
@@ -170,6 +196,9 @@ module.exports = {
   getPaymentWithRefunds,
   getTotalPaidForOrder,
   getAmountDueForOrder,
+  sumPaymentTotals,
+  getPaymentTotalsForOrder,
+  getOrderPaymentStatus,
   getTotalRefundedForOrder,
   getPaymentsForOrder,
   paymentHasLiveRefunds,

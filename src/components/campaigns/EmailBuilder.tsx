@@ -5,14 +5,16 @@ import {
   KeyboardSensor,
   PointerSensor,
   closestCenter,
+  pointerWithin,
   useDroppable,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { Eye, LayoutTemplate, Paintbrush, Save } from "lucide-react";
+import { Eye, LayoutTemplate, Paintbrush, Redo2, Save, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CampaignTemplatePickerModal } from "@/components/campaigns/CampaignTemplatePickerModal";
@@ -23,10 +25,26 @@ import { EmailDesignSettingsPanel } from "@/components/campaigns/EmailDesignSett
 import { EmailPreviewModal } from "@/components/campaigns/EmailPreviewModal";
 import { EmailSortableBlock } from "@/components/campaigns/EmailSortableBlock";
 import { SaveTemplateModal } from "@/components/campaigns/SaveTemplateModal";
-import { BLOCK_LABEL, DESIGN_FONT_OPTIONS, DESIGN_LIMITS } from "@/config/emailBuilder";
+import {
+  BLOCK_LABEL,
+  BUILDER_COLUMN_DROP_PREFIX,
+  DESIGN_FONT_OPTIONS,
+  DESIGN_LIMITS,
+  isLeafType,
+} from "@/config/emailBuilder";
+import { useUndoHistory } from "@/hooks/useUndoHistory";
 import { PERMISSIONS } from "@/config/permissions";
 import { useMyAccess } from "@/hooks/useMyAccess";
-import { cloneBlock, createBlock, findBlock, removeBlock, replaceBlock } from "@/lib/campaigns/emailDesign";
+import {
+  addToColumn,
+  cloneBlock,
+  createBlock,
+  createLeafBlock,
+  findBlock,
+  moveIntoColumn,
+  removeBlock,
+  replaceBlock,
+} from "@/lib/campaigns/emailDesign";
 import { cn } from "@/utils/cn";
 import type { BlockType, DesignBlock, EmailDesign, LeafBlock, PreviewFn } from "@/types/campaign";
 
@@ -38,9 +56,17 @@ interface EmailBuilderProps {
   preheader: string;
   templateName: string;
   preview?: PreviewFn;
+  // Set when product blocks fill themselves, e.g. from a shopper's cart.
+  productsSource?: string;
 }
 
 const CANVAS_ID = "email-canvas";
+
+// A column under the pointer beats the row around it; else nearest row.
+const collision: CollisionDetection = (args) => {
+  const column = pointerWithin(args).find((c) => String(c.id).startsWith(BUILDER_COLUMN_DROP_PREFIX));
+  return column ? [column] : closestCenter(args);
+};
 
 /** Id of the columns block holding `id`, or null when it is top level. */
 function parentOf(design: EmailDesign, id: string) {
@@ -48,8 +74,10 @@ function parentOf(design: EmailDesign, id: string) {
   return parent?.id ?? null;
 }
 
-export function EmailBuilder({ value: design, onChange, disabled, subject, preheader, templateName, preview }: EmailBuilderProps) {
+export function EmailBuilder({ value: design, onChange: setDesign, disabled, subject, preheader, templateName, preview, productsSource }: EmailBuilderProps) {
   const { can } = useMyAccess();
+  const history = useUndoHistory({ value: design, onChange: setDesign, enabled: !disabled });
+  const onChange = history.change;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dragLabel, setDragLabel] = useState<string | null>(null);
   const [templatesOpen, setTemplatesOpen] = useState(false);
@@ -81,9 +109,30 @@ export function EmailBuilder({ value: design, onChange, disabled, subject, prehe
     setDragLabel(paletteType ? BLOCK_LABEL[paletteType] : block ? BLOCK_LABEL[block.type] : null);
   }
 
+  /** A drop on a column: palette leaves are created there, leaves move in. */
+  function dropIntoColumn(active: DragEndEvent["active"], columnsId: string, index: number) {
+    const paletteType = active.data.current?.paletteType as BlockType | undefined;
+    const column = design.blocks.find((b) => b.id === columnsId);
+    if (column?.type !== "columns" || column.props.columns[index].blocks.length >= DESIGN_LIMITS.maxColumnBlocks) return;
+    if (paletteType) {
+      if (!isLeafType(paletteType)) return;
+      const leaf = createLeafBlock(paletteType);
+      onChange(addToColumn(design, columnsId, index, leaf));
+      setSelectedId(leaf.id);
+      return;
+    }
+    const moving = design.blocks.find((b) => b.id === active.id);
+    if (moving && isLeafType(moving.type)) onChange(moveIntoColumn(design, moving.id, columnsId, index));
+  }
+
   function onDragEnd({ active, over }: DragEndEvent) {
     setDragLabel(null);
     if (!over) return;
+    const target = over.data.current as { columnsId?: string; index?: number } | undefined;
+    if (target?.columnsId !== undefined && target.index !== undefined) {
+      dropIntoColumn(active, target.columnsId, target.index);
+      return;
+    }
     const paletteType = active.data.current?.paletteType as BlockType | undefined;
     const overIndex = design.blocks.findIndex((b) => b.id === over.id);
     if (paletteType) {
@@ -106,18 +155,18 @@ export function EmailBuilder({ value: design, onChange, disabled, subject, prehe
         setSelectedId(child.id);
       }}
     >
-      <EmailBlockPreview block={child} />
+      <EmailBlockPreview block={child} productsSource={productsSource} />
     </div>
   );
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragLabel(null)}>
+    <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragLabel(null)}>
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
-        <Card className="p-3 xl:sticky xl:top-4 xl:col-span-2">
+        <Card className="p-3 xl:col-span-12 2xl:sticky 2xl:top-4 2xl:col-span-2">
           <EmailBuilderPalette disabled={disabled || full} onAdd={(type) => insertBlock(type)} />
         </Card>
 
-        <div className="min-w-0 space-y-3 xl:col-span-7">
+        <div className="min-w-0 space-y-3 xl:col-span-8 2xl:col-span-7">
           <div className="flex flex-wrap items-center gap-2">
             {!disabled ? (
               <Button type="button" variant="secondary" size="sm" onClick={() => setTemplatesOpen(true)}>
@@ -129,6 +178,16 @@ export function EmailBuilder({ value: design, onChange, disabled, subject, prehe
               <Paintbrush className="h-4 w-4" />
               Email style
             </Button>
+            {!disabled ? (
+              <>
+                <Button type="button" variant="ghost" size="icon" className="h-9 w-9" onClick={history.undo} disabled={!history.canUndo} aria-label="Undo" title="Undo (⌘Z)">
+                  <Undo2 className="h-4 w-4" />
+                </Button>
+                <Button type="button" variant="ghost" size="icon" className="h-9 w-9" onClick={history.redo} disabled={!history.canRedo} aria-label="Redo" title="Redo (⇧⌘Z)">
+                  <Redo2 className="h-4 w-4" />
+                </Button>
+              </>
+            ) : null}
             <Button type="button" variant="secondary" size="sm" onClick={() => setPreviewOpen(true)} disabled={!design.blocks.length}>
               <Eye className="h-4 w-4" />
               Preview
@@ -148,7 +207,7 @@ export function EmailBuilder({ value: design, onChange, disabled, subject, prehe
           >
             <div
               ref={setCanvasRef}
-              className={cn("mx-auto min-h-72 rounded-lg shadow-sm transition", isOver && "outline-2 outline-offset-4 outline-dashed outline-accent")}
+              className={cn("email-canvas mx-auto min-h-72 rounded-lg shadow-sm transition", isOver && "outline-2 outline-offset-4 outline-dashed outline-accent")}
               style={{
                 maxWidth: design.settings.content_width,
                 background: design.settings.content_background,
@@ -179,7 +238,7 @@ export function EmailBuilder({ value: design, onChange, disabled, subject, prehe
                           setSelectedId(null);
                         }}
                       >
-                        <EmailBlockPreview block={block} renderChild={renderChild} />
+                        <EmailBlockPreview block={block} renderChild={renderChild} productsSource={productsSource} />
                       </EmailSortableBlock>
                     ))}
                   </div>
@@ -202,13 +261,14 @@ export function EmailBuilder({ value: design, onChange, disabled, subject, prehe
           </div>
         </div>
 
-        <Card className="p-4 xl:sticky xl:top-4 xl:col-span-3">
+        <Card className="p-4 xl:sticky xl:top-4 xl:col-span-4 2xl:col-span-3">
           <fieldset disabled={disabled} className="min-w-0">
             {selected ? (
               <EmailBlockInspector
                 key={selected.id}
                 block={selected}
                 parentId={parentOf(design, selected.id)}
+                productsSource={productsSource}
                 onSelect={setSelectedId}
                 onChange={(next) => onChange(replaceBlock(design, next.id, next))}
               />

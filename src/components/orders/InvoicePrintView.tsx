@@ -41,8 +41,7 @@ export function InvoicePrintView({ order }: { order: OrderDetail }) {
   const { totalGst, freightGst, itemsGst } = splitOrderGst(order);
   const exGstSubtotal = order.subtotal - itemsGst;
   const shippingLabel = CHARGES_SHIPPING[order.delivery_method] ? "Freight" : DELIVERY_METHOD_LABEL[order.delivery_method];
-  // Paid-then-refunded is $0 due, not a shortfall (getBalanceDue).
-  const amountDue = getBalanceDue(order.total, order.payments, order.payment_status);
+  const amountDue = getBalanceDue(order.total, order.payments);
   const formatInvoiceDate = (date: string) =>
     new Date(date).toLocaleDateString("en-AU", { year: "numeric", month: "short", day: "numeric" });
   const orderDate = formatInvoiceDate(order.created_at);

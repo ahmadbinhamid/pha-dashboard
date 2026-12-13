@@ -20,6 +20,7 @@ const {
   getTotalRefundedForOrder,
   getPaymentsForOrder,
   getAmountDueForOrder,
+  getPaymentTotalsForOrder,
 } = require("./payment.service");
 const {
   UNPAID_ORDER_PAYMENT_STATUSES,
@@ -32,7 +33,12 @@ const {
 const { PAYMENT_PROVIDER, PAYMENT_STATUS, ORDER_PAYMENT_CHOICE } = require("../constants/payment.constants");
 const { ADJUSTMENT_TYPE } = require("../constants/inventory.constants");
 const { currencyForMarketplace } = require("../constants/ebay.constants");
-const { derivePaymentStatus, deriveLegacyOrderStatus } = require("../utils/paymentStatus");
+const {
+  derivePaymentStatus,
+  deriveLedgerPaymentStatus,
+  getAmountOwed,
+  deriveLegacyOrderStatus,
+} = require("../utils/paymentStatus");
 const { mapEbayOrder } = require("./ebay/ebay.order.mapper");
 const { createPaymentLinkForOrder } = require("./stripe/stripe.payment.service");
 const { logger } = require("../loaders/logging");
@@ -389,8 +395,8 @@ async function recordOrderPayment(orderId, { payment_method, amount }, tenantId)
     throw httpError("This order has no outstanding balance to collect", 409);
   }
 
-  const totalPaidCents = await getTotalPaidForOrder(order._id);
-  const remainingCents = order.total - totalPaidCents;
+  const { netPaid, refunded } = await getPaymentTotalsForOrder(order._id);
+  const remainingCents = getAmountOwed({ total: order.total, netPaid, refunded });
   const amountCents = Math.round(amount * 100);
   if (amountCents <= 0 || amountCents > remainingCents) {
     throw httpError(`Amount must be between $0.01 and ${formatCentsAsDollars(remainingCents)}`, 400);
@@ -407,7 +413,7 @@ async function recordOrderPayment(orderId, { payment_method, amount }, tenantId)
     paid_at: new Date(),
   });
 
-  const paymentStatus = derivePaymentStatus(totalPaidCents + amountCents, order.total);
+  const paymentStatus = deriveLedgerPaymentStatus({ total: order.total, netPaid: netPaid + amountCents, refunded });
   // Legacy status keeps "fulfilled" when a completed order is paid later.
   const status = deriveLegacyOrderStatus(order.fulfillment_status, paymentStatus);
   // One write that bumps __v, so an in-flight line edit fails its version check.
@@ -999,11 +1005,10 @@ async function sendPaymentLinkEmail(orderId, tenant) {
 
   const { url } = createPaymentLinkForOrder(order, tenant);
 
-  const [totalPaidCents, companyProfile] = await Promise.all([
-    getTotalPaidForOrder(order._id),
+  const [amountDueCents, companyProfile] = await Promise.all([
+    getAmountDueForOrder(order),
     getCompanyProfile(order.tenant_id),
   ]);
-  const amountDueCents = order.total - totalPaidCents;
 
   await emailService.sendPaymentLink({
     to: order.customer.email,

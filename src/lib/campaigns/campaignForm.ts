@@ -92,9 +92,11 @@ export const isRunLive = (run: CampaignRun | null | undefined) => run?.status ==
 /** DOM id of an editor section, so the checklist can scroll to it. */
 export const campaignStepId = (step: CampaignEditorStep) => `campaign-step-${step}`;
 
+const SAMPLES = Object.fromEntries(MERGE_TAGS.map((t) => [t.name, t.sample]));
+
 /** Swaps merge tags for sample values, for the inbox preview. */
 export function fillMergeTags(text: string) {
-  return MERGE_TAGS.reduce((out, { tag, sample }) => out.replaceAll(tag, sample), text);
+  return text.replace(/{{\s*(\w+)\s*(?:\|([^}]*))?}}/g, (whole, name: string) => SAMPLES[name] ?? whole);
 }
 
 function hasAudience(v: CampaignFormValues) {

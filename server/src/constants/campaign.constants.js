@@ -97,6 +97,8 @@ const CAMPAIGN_JOB = Object.freeze({
   SWEEP: "campaign_schedule_sweep",
   FOLLOW_UP_SWEEP: "follow_up_sweep",
   FOLLOW_UP_SEND: "follow_up_send",
+  AUTOMATION_SWEEP: "automation_sweep",
+  AUTOMATION_SEND: "automation_send",
 });
 
 // Day 29-31 doesn't exist every month, so monthly sends cap at the 28th.
@@ -147,8 +149,14 @@ const DESIGN_BLOCK = Object.freeze({
   PRODUCTS: "products",
   SOCIAL: "social",
   COLUMNS: "columns",
+  DISCOUNT: "discount",
+  VIDEO: "video",
+  COUNTDOWN: "countdown",
+  HEADER: "header",
+  FOOTER: "footer",
 });
 
+// Header and footer span the email, so they never go inside a column.
 const DESIGN_LEAF_BLOCKS = Object.freeze([
   DESIGN_BLOCK.HEADING,
   DESIGN_BLOCK.TEXT,
@@ -156,6 +164,9 @@ const DESIGN_LEAF_BLOCKS = Object.freeze([
   DESIGN_BLOCK.IMAGE,
   DESIGN_BLOCK.DIVIDER,
   DESIGN_BLOCK.SPACER,
+  DESIGN_BLOCK.DISCOUNT,
+  DESIGN_BLOCK.VIDEO,
+  DESIGN_BLOCK.COUNTDOWN,
 ]);
 
 // Web-safe stacks only: email clients ignore web fonts almost everywhere.
@@ -175,15 +186,31 @@ const DESIGN_LIMITS = Object.freeze({
   MAX_COLUMN_BLOCKS: 8,
   MAX_PRODUCTS: 6,
   MAX_SOCIAL_LINKS: 7,
+  MIN_COLUMNS: 1,
+  MAX_COLUMNS: 4,
+  MAX_NAV_LINKS: 6,
   MIN_WIDTH: 480,
   MAX_WIDTH: 720,
 });
 
+// Rendered size of the countdown image; emails show it at this width.
+const COUNTDOWN_IMAGE = Object.freeze({ WIDTH: 360, HEIGHT: 96 });
+
 const MAX_SELECTED_CONTACTS = 500;
 const MAX_TEMPLATES = 100;
+const TEMPLATE_NAME_MAX = 80;
 
 // Merge tags staff can drop into a campaign body or subject.
-const MERGE_TAGS = Object.freeze(["first_name", "last_name", "email"]);
+// Contact tags plus store tags; "{{first_name|mate}}" sets a fallback.
+const MERGE_TAGS = Object.freeze([
+  "first_name",
+  "last_name",
+  "full_name",
+  "email",
+  "store_name",
+  "store_phone",
+  "store_email",
+]);
 
 module.exports = {
   CONTACT_STATUS,
@@ -218,6 +245,8 @@ module.exports = {
   DESIGN_FONTS,
   SOCIAL_NETWORKS,
   DESIGN_LIMITS,
+  COUNTDOWN_IMAGE,
   MAX_SELECTED_CONTACTS,
   MAX_TEMPLATES,
+  TEMPLATE_NAME_MAX,
 };

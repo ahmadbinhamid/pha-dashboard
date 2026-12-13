@@ -9,6 +9,7 @@ const { formatInvoiceNumber } = require("../orderNumberFormat");
 const { richTextToBlocks } = require("../richText");
 const { stripEbayAddressPrefix } = require("../addressFormat");
 const { gstFromInclusive, splitOrderGst, GST_RATE_PERCENT, GST_LABEL } = require("../orderTotals");
+const { getAmountOwed } = require("../paymentStatus");
 
 const PAGE_WIDTH = 595.28; // A4 points
 const PAGE_HEIGHT = 841.89; // A4 points
@@ -522,11 +523,11 @@ function drawTotals(doc, order, totalPaidCents, totalRefundedCents, x, y, width)
   drawRightAligned(doc, formatMoney(order.total), x + width - 12, barY + 10);
   cursor = barY + barHeight + 10;
 
-  // Paid-then-refunded is $0 due, partial-then-refunded still owes.
-  const grossPaidCents = (totalPaidCents || 0) + (totalRefundedCents || 0);
-  const wasEverPaidInFull = grossPaidCents >= order.total;
-  const isFullyRefunded = order.status === "refunded";
-  const amountDue = wasEverPaidInFull || isFullyRefunded ? 0 : Math.max(0, order.total - (totalPaidCents || 0));
+  const amountDue = getAmountOwed({
+    total: order.total,
+    netPaid: totalPaidCents || 0,
+    refunded: totalRefundedCents || 0,
+  });
 
   // Paid / due rows always shown, even at $0.
   cursor = drawTotalRow(doc, "Total paid", formatMoney(totalPaidCents || 0), x, cursor, width);

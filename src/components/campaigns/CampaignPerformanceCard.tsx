@@ -28,7 +28,7 @@ export function CampaignPerformanceCard({ campaign }: { campaign: CampaignDetail
         description={
           tracked
             ? "Opens, clicks and bounces arrive from Mailjet as they happen. Apple Mail can count opens it prefetches."
-            : "Sent through your SMTP mailbox, so only sends and failures are known."
+            : "Sent through your SMTP mailbox, so sends, failures and link clicks are known, but not opens."
         }
         right={
           tracked ? (

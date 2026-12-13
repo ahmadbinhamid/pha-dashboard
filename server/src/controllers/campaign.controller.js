@@ -1,6 +1,10 @@
 // controllers/campaign.controller.js
 
+const config = require("../config");
 const campaignService = require("../services/campaign/campaign.service");
+const { renderCountdownPng } = require("../services/campaign/countdown-image.service");
+const linkService = require("../services/campaign/campaign-link.service");
+const { verifyClick } = require("../utils/trackedLinks");
 const contactService = require("../services/campaign/contact.service");
 const templateService = require("../services/campaign/campaign-template.service");
 const statsService = require("../services/campaign/campaign-stats.service");
@@ -150,6 +154,14 @@ exports.updateTemplate = async (req, res) => {
   }
 };
 
+exports.duplicateTemplate = async (req, res) => {
+  try {
+    return created(res, await templateService.duplicateTemplate(req.params.id, req.tenantId), "Template copied");
+  } catch (err) {
+    return systemfailure(res, err);
+  }
+};
+
 exports.deleteTemplate = async (req, res) => {
   try {
     return success(res, await templateService.deleteTemplate(req.params.id, req.tenantId), "Template deleted");
@@ -167,6 +179,37 @@ const NOT_FOUND_PAGE = {
 async function storeNameFor(tenantId) {
   return (await getCompanyProfile(tenantId)).company_name || "this store";
 }
+
+// A bad or stale link still lands somewhere useful: the store's home page.
+exports.trackedClick = async (req, res) => {
+  const { runId, index, contactId, sig } = req.params;
+  try {
+    const target = verifyClick(runId, index, contactId, sig) ? await linkService.recordClick(runId, index, contactId) : null;
+    return res.redirect(302, target || config.emailBrand.storefrontUrl);
+  } catch (err) {
+    return systemfailure(res, err);
+  }
+};
+
+exports.getLinkStats = async (req, res) => {
+  try {
+    return success(res, await linkService.linkStats(req.tenantId, req.params.id));
+  } catch (err) {
+    return systemfailure(res, err);
+  }
+};
+
+exports.countdownImage = async (req, res) => {
+  try {
+    const { end, bg, fg, x } = req.query;
+    const png = await renderCountdownPng({ end, bg, fg, expired: x });
+    // Short-lived so each open shows the current time left.
+    res.set("Cache-Control", "public, max-age=30");
+    return res.type("png").send(png);
+  } catch (err) {
+    return systemfailure(res, err);
+  }
+};
 
 // GET never unsubscribes: mail scanners prefetch links in every email.
 exports.unsubscribePage = async (req, res) => {

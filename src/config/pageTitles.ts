@@ -38,6 +38,7 @@ const PAGE_TITLES: ReadonlyArray<{ path: string; title: string }> = [
   { path: "/seo", title: "SEO" },
   { path: "/campaigns/follow-ups/new", title: "New follow-up" },
   { path: "/campaigns/follow-ups/:id", title: "Follow-up" },
+  { path: "/campaigns/automations/:kind", title: "Automation" },
   { path: "/campaigns/new", title: "New campaign" },
   { path: "/campaigns/:id", title: "Campaign" },
   { path: "/campaigns", title: "Campaigns" },

@@ -48,7 +48,7 @@ export function OrderPaymentSummaryCard({
   }
 
   const totalPaid = getTotalPaid(payments);
-  const balanceDue = getBalanceDue(total, payments, paymentStatus);
+  const balanceDue = getBalanceDue(total, payments);
 
   return (
     <div className="space-y-4">
@@ -57,7 +57,6 @@ export function OrderPaymentSummaryCard({
         <span className="text-xs text-fg/50">of {formatCurrencyFromCents(total)}</span>
       </div>
 
-      {/* A refund also leaves a remainder; only an unpaid status means owed. */}
       {isManual && hasOutstandingBalance && balanceDue > 0 && <BalanceDueBanner amount={balanceDue} />}
 
       {canCollectMore && (

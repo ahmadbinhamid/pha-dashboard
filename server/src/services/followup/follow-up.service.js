@@ -14,6 +14,7 @@ const { enqueueFollowUpSends } = require("../../queues/campaign.queue");
 const { httpError } = require("../../utils/http/httpError");
 const { isBlankHtml } = require("../../utils/emailHtml");
 const { logger } = require("../../loaders/logging");
+const { inBatches, insertNewDocs } = require("../../utils/mongoBatch");
 const { ORDER_STATUS } = require("../../constants/order.constants");
 const { CUSTOM_ID_PREFIX } = require("../../constants/mailjet.constants");
 const { inactiveTenantIds } = require("../tenant.service");
@@ -144,32 +145,19 @@ async function recordBatch(followUp, orders) {
     email: o.customer.email,
     status: suppressed.has(o.customer.email) ? FOLLOW_UP_SEND_STATUS.SKIPPED : FOLLOW_UP_SEND_STATUS.QUEUED,
   }));
-  try {
-    const inserted = await FollowUpSend.insertMany(docs, { ordered: false });
-    return inserted.filter((d) => d.status === FOLLOW_UP_SEND_STATUS.QUEUED).map((d) => d._id);
-  } catch (err) {
-    // A racing sweep inserted some first; email only what this one created.
-    const created = err.insertedDocs ?? [];
-    if (err.code !== 11000 && !err.writeErrors) throw err;
-    return created.filter((d) => d.status === FOLLOW_UP_SEND_STATUS.QUEUED).map((d) => d._id);
-  }
+  const inserted = await insertNewDocs(FollowUpSend, docs);
+  return inserted.filter((d) => d.status === FOLLOW_UP_SEND_STATUS.QUEUED).map((d) => d._id);
 }
 
 /** Queues due emails for one follow-up; returns how many were queued. */
 async function sweepFollowUp(followUp, now = new Date()) {
   const cursor = cursorOrdersDueForFollowUp({ tenantId: followUp.tenant_id, channels: followUp.channels, ...dueWindow(followUp, now) });
   let queued = 0;
-  const batch = [];
-  const flush = async () => {
-    const ids = await recordBatch(followUp, batch.splice(0));
+  for await (const orders of inBatches(cursor, FOLLOW_UP_SWEEP_BATCH)) {
+    const ids = await recordBatch(followUp, orders);
     if (ids.length) await enqueueFollowUpSends(ids);
     queued += ids.length;
-  };
-  for await (const order of cursor) {
-    batch.push(order);
-    if (batch.length >= FOLLOW_UP_SWEEP_BATCH) await flush();
   }
-  if (batch.length) await flush();
   return queued;
 }
 

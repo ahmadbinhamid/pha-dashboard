@@ -318,6 +318,39 @@ async function markContactsEmailed(contactIds) {
   if (contactIds.length) await Contact.updateMany({ _id: { $in: contactIds } }, { $set: { last_emailed_at: new Date() } });
 }
 
+/** Checkout opt-in adds a contact; never resubscribes one who left. */
+async function ensureCheckoutContact(tenantId, { email, first_name }) {
+  const now = new Date();
+  await Contact.updateOne(
+    { tenant_id: tenantId, email },
+    {
+      $setOnInsert: {
+        source: CONTACT_SOURCE.CUSTOMER,
+        status: CONTACT_STATUS.SUBSCRIBED,
+        first_name: first_name || null,
+        subscribed_at: now,
+        unsubscribe_token: Contact.newUnsubscribeToken(),
+      },
+    },
+    { upsert: true },
+  );
+}
+
+/** Subscribed contacts from `source` who joined inside the window. */
+function cursorNewSubscribers(tenantId, { source, since, before }) {
+  return Contact.find({ tenant_id: tenantId, source, status: CONTACT_STATUS.SUBSCRIBED, subscribed_at: { $gte: since, $lte: before } })
+    .select("_id email")
+    .lean()
+    .cursor();
+}
+
+/** Email to contact id for the subscribed ones among `emails`. */
+async function findSubscribedIdsByEmail(tenantId, emails) {
+  if (!emails.length) return new Map();
+  const rows = await Contact.find(subscribedByEmail(tenantId, emails)).select("_id email").lean();
+  return new Map(rows.map((r) => [r.email, r._id]));
+}
+
 /** Of `emails`, those that unsubscribed or bounced, in one query. */
 async function findSuppressedEmails(tenantId, emails) {
   if (!emails.length) return new Set();
@@ -381,6 +414,9 @@ async function unsubscribeByToken(token, messageId) {
 }
 
 module.exports = {
+  ensureCheckoutContact,
+  cursorNewSubscribers,
+  findSubscribedIdsByEmail,
   splitName,
   normalizeLists,
   listContacts,

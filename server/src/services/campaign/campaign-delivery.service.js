@@ -5,7 +5,8 @@ const config = require("../../config");
 const { sendEmail } = require("../email/mailer");
 const { renderDocument } = require("../email/templateLoader");
 const { getCompanyProfile } = require("../tenant-settings.service");
-const { fillMergeTags } = require("../../utils/emailHtml");
+const { fillMergeTags, withStoreMergeValues } = require("../../utils/emailHtml");
+const { rewriteTrackedLinks, clickUrl } = require("../../utils/trackedLinks");
 const { isHardBounce } = require("../../utils/smtpBounce");
 const contactService = require("./contact.service");
 const messageService = require("./campaign-message.service");
@@ -47,8 +48,15 @@ function senderDetails(profile) {
   return [profile.company_name, address, profile.phone].filter(Boolean).join(" · ");
 }
 
+/** Body with web links routed through click tracking, for real sends only. */
+function trackedBody(content, recipient) {
+  if (!content.run_id || !recipient?._id) return content.body_html;
+  return rewriteTrackedLinks(content.body_html, content.links, (i) => clickUrl(content.run_id, i, recipient._id));
+}
+
 /** Subject and full HTML document for one recipient. */
-function renderCampaignEmail({ content, contact, profile, unsubscribe }) {
+function renderCampaignEmail({ content, contact: recipient, profile, unsubscribe }) {
+  const contact = withStoreMergeValues(recipient, profile, config.emailBrand.appName);
   const subject = fillMergeTags(content.subject, contact, { escape: false });
   const html = renderDocument(
     "campaign",
@@ -56,7 +64,7 @@ function renderCampaignEmail({ content, contact, profile, unsubscribe }) {
       app_name: profile.company_name || config.emailBrand.appName,
       support_email: profile.email || null,
       preheader: fillMergeTags(content.preheader, contact, { escape: false }),
-      body_html: fillMergeTags(content.body_html, contact),
+      body_html: fillMergeTags(trackedBody(content, recipient), contact),
       layout: content.layout || DEFAULT_LAYOUT,
       sender_details: senderDetails(profile),
       unsubscribe_url: unsubscribe,
@@ -67,7 +75,7 @@ function renderCampaignEmail({ content, contact, profile, unsubscribe }) {
 }
 
 /** Sends `content` to one contact; returns a DELIVERY_RESULT and permanence. */
-async function deliverToContact(content, contactId) {
+async function deliverToContact(content, contactId, { marketing, customId } = {}) {
   const contact = await contactService.findContactForDelivery(contactId);
   // Unsubscribed between fan-out and send: honour it, don't count a failure.
   if (!contact || contact.status !== CONTACT_STATUS.SUBSCRIBED) return { result: DELIVERY_RESULT.SKIPPED };
@@ -85,6 +93,8 @@ async function deliverToContact(content, contactId) {
     html,
     template: "campaign",
     headers: unsubscribeHeaders(unsubscribe),
+    marketing,
+    customId,
   });
   if (sent.ok) await contactService.markContactEmailed(contact._id);
   else if (isHardBounce(sent)) await contactService.markContactBounced(contact._id, sent.response);

@@ -93,6 +93,57 @@ const PROPS = {
   }),
 };
 
+const navLinks = Joi.array()
+  .items(Joi.object({ label: Joi.string().trim().max(40).required(), url: link.allow("") }))
+  .max(DESIGN_LIMITS.MAX_NAV_LINKS);
+
+PROPS[DESIGN_BLOCK.DISCOUNT] = Joi.object({
+  ...common,
+  title: Joi.string().trim().allow("").max(120),
+  code: Joi.string().trim().allow("").max(40),
+  subtitle: Joi.string().trim().allow("").max(200),
+  align,
+  bg_color: hex,
+  text_color: hex,
+  border_color: hex,
+});
+PROPS[DESIGN_BLOCK.VIDEO] = Joi.object({
+  ...common,
+  url: Joi.string().trim().allow("").uri({ scheme: ["http", "https"] }),
+  // Blank means derive it from a YouTube link.
+  thumbnail: imageSrc.allow(""),
+  alt: Joi.string().trim().allow("").max(200),
+  caption: Joi.string().trim().allow("").max(120),
+  width: Joi.number().integer().min(10).max(100),
+  align,
+  radius: Joi.number().integer().min(0).max(40),
+});
+PROPS[DESIGN_BLOCK.COUNTDOWN] = Joi.object({
+  ...common,
+  end_at: Joi.date().iso().allow(null, ""),
+  label: Joi.string().trim().allow("").max(80),
+  expired_text: Joi.string().trim().allow("").max(60),
+  align,
+  bg_color: hex,
+  text_color: hex,
+});
+PROPS[DESIGN_BLOCK.HEADER] = Joi.object({
+  ...common,
+  show_logo: Joi.boolean(),
+  logo_width: Joi.number().integer().min(40).max(400),
+  links: navLinks,
+  align,
+  link_color: hex.allow(""),
+});
+PROPS[DESIGN_BLOCK.FOOTER] = Joi.object({
+  ...common,
+  text: Joi.string().trim().allow("").max(1000),
+  links: navLinks,
+  align,
+  color: hex.allow(""),
+  font_size: Joi.number().integer().min(10).max(16),
+});
+
 const blockId = Joi.string().trim().max(40).required();
 
 const blockOf = (types) =>
@@ -109,7 +160,8 @@ PROPS[DESIGN_BLOCK.COLUMNS] = Joi.object({
   gap: Joi.number().integer().min(0).max(48),
   columns: Joi.array()
     .items(Joi.object({ blocks: Joi.array().items(leafBlock).max(DESIGN_LIMITS.MAX_COLUMN_BLOCKS).default([]) }))
-    .length(2),
+    .min(DESIGN_LIMITS.MIN_COLUMNS)
+    .max(DESIGN_LIMITS.MAX_COLUMNS),
 });
 
 const design = Joi.object({

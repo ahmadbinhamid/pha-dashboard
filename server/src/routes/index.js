@@ -27,6 +27,7 @@ router.use("/channels", require("./channel.routes"));
 router.use("/category-mappings", require("./category-mapping.routes"));
 router.use("/inquiry", require("./inquiry.routes"));
 router.use("/newsletter", require("./newsletter.routes"));
+router.use("/checkout-recovery", require("./checkout-recovery.routes"));
 router.use("/demo-request", require("./demo-request.routes"));
 router.use("/vehicle-model", require("./vehicle-model.routes"));
 router.use("/dashboard", require("./dashboard.routes"));

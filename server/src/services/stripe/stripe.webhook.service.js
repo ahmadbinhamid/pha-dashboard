@@ -7,7 +7,7 @@ const Refund = require("../../models/Refund");
 const StripeProcessedEvent = require("../../models/StripeProcessedEvent");
 const stripeKeysService = require("./stripe.keys.service");
 const { syncOrderStock, DIRECTION } = require("../order-stock-sync.service");
-const { getTotalPaidForOrder } = require("../payment.service");
+const { getOrderPaymentStatus } = require("../payment.service");
 const refundService = require("../refund.service");
 const emailService = require("../email/email.service");
 const { getCompanyProfile } = require("../tenant-settings.service");
@@ -15,7 +15,7 @@ const notificationService = require("../notification.service");
 const { PAYMENT_STATUS, PAYMENT_PROVIDER } = require("../../constants/payment.constants");
 const { ORDER_CHANNEL, ORDER_DELIVERY_METHOD, ORDER_DELIVERY_METHOD_LABEL } = require("../../constants/order.constants");
 const { REFUND_REASON, REFUND_STATUS } = require("../../constants/refund.constants");
-const { derivePaymentStatus, deriveLegacyOrderStatus } = require("../../utils/paymentStatus");
+const { deriveLegacyOrderStatus } = require("../../utils/paymentStatus");
 const { formatOrderNumber } = require("../../utils/orderNumberFormat");
 const { formatCentsAsDollars } = require("../../utils/currency");
 const config = require("../../config");
@@ -202,10 +202,8 @@ async function handlePaymentSucceeded(intent, tenantId) {
     if (mismatched) return;
   }
 
-  // Recomputed from all payments: an earlier deposit may leave money owing.
-  const totalPaidCents = await getTotalPaidForOrder(order._id);
-  // createRefund gates on payment_status, so set it, not just legacy status.
-  order.payment_status = derivePaymentStatus(totalPaidCents, order.total);
+  // From all payments and credit notes: a deposit may leave money owing.
+  order.payment_status = await getOrderPaymentStatus(order);
   // Keeps "fulfilled" when a completed order is paid later by link.
   order.status = deriveLegacyOrderStatus(order.fulfillment_status, order.payment_status);
 

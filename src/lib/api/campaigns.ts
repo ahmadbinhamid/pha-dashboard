@@ -10,6 +10,7 @@ import type {
   CampaignPayload,
   CampaignPreview,
   CampaignStatus,
+  CampaignLinkStat,
   CampaignTemplate,
   CampaignTotals,
   Contact,
@@ -191,6 +192,21 @@ export const getTemplates = async () => {
 
 export const createTemplate = async (payload: { name: string; design: EmailDesign }) => {
   const { data } = await apiClient.post<BeResponse<CampaignTemplate>>("/campaigns/templates", payload);
+  return data;
+};
+
+export const renameTemplate = async (id: string, name: string) => {
+  const { data } = await apiClient.patch<BeResponse<CampaignTemplate>>(`/campaigns/templates/${id}`, { name });
+  return data;
+};
+
+export const duplicateTemplate = async (id: string) => {
+  const { data } = await apiClient.post<BeResponse<CampaignTemplate>>(`/campaigns/templates/${id}/duplicate`);
+  return data;
+};
+
+export const getCampaignLinkStats = async (id: string) => {
+  const { data } = await apiClient.get<BeResponse<CampaignLinkStat[]>>(`/campaigns/${id}/links`);
   return data;
 };
 

@@ -8,6 +8,7 @@ import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { CampaignAudienceFields } from "@/components/campaigns/CampaignAudienceFields";
+import { MergeTagMenu } from "@/components/campaigns/MergeTagMenu";
 import { CampaignEditorSection } from "@/components/campaigns/CampaignEditorSection";
 import { CampaignKindPicker } from "@/components/campaigns/CampaignKindPicker";
 import { CampaignRecurrenceFields } from "@/components/campaigns/CampaignRecurrenceFields";
@@ -38,11 +39,11 @@ type FormTab = "details" | "design";
 
 const FORM_ID = "campaign-form";
 const BLOCK_NAMES_SHOWN = 4;
-const MERGE_TAG_HINT = `Add ${MERGE_TAGS[0].tag} to greet each person by name.`;
+const MERGE_TAG_HINT = `Add ${MERGE_TAGS[0].insert} to greet each person by name.`;
 
 export function CampaignForm({ campaign, canEdit, saving, onSubmit, onCancel, onDirtyChange, aside, footer }: CampaignFormProps) {
   const [tab, setTab] = useState<FormTab>("details");
-  const { register, control, handleSubmit, reset, setValue, formState: { errors, isDirty } } = useForm<CampaignFormValues>({
+  const { register, control, handleSubmit, reset, setValue, getValues, formState: { errors, isDirty } } = useForm<CampaignFormValues>({
     resolver: zodResolver(campaignFormSchema),
     defaultValues: campaignToFormValues(campaign),
   });
@@ -127,10 +128,20 @@ export function CampaignForm({ campaign, canEdit, saving, onSubmit, onCancel, on
                 description="What people see in their inbox before they open it."
                 done={done.inbox}
               >
-                <FormField label="Subject" hint={MERGE_TAG_HINT} error={errors.subject?.message}>
+                <FormField
+                  label="Subject"
+                  hint={MERGE_TAG_HINT}
+                  error={errors.subject?.message}
+                  aside={<MergeTagMenu onInsert={(tag) => setValue("subject", `${getValues("subject")} ${tag}`.trim(), dirty)} />}
+                >
                   <Input {...register("subject")} placeholder="e.g. Hi {{first_name}}, 20% off brakes this week" />
                 </FormField>
-                <FormField label="Preview text" hint="Optional. Shown after the subject in most inboxes." error={errors.preheader?.message}>
+                <FormField
+                  label="Preview text"
+                  hint="Optional. Shown after the subject in most inboxes."
+                  error={errors.preheader?.message}
+                  aside={<MergeTagMenu onInsert={(tag) => setValue("preheader", `${getValues("preheader")} ${tag}`.trim(), dirty)} />}
+                >
                   <Input {...register("preheader")} placeholder="e.g. Ends Sunday. Free shipping over $99." />
                 </FormField>
               </CampaignEditorSection>

@@ -35,6 +35,8 @@ contactSchema.index({ unsubscribe_token: 1 }, { unique: true });
 // Fan-out walks subscribed contacts in _id order, optionally by list.
 contactSchema.index({ tenant_id: 1, status: 1, _id: 1 });
 contactSchema.index({ tenant_id: 1, lists: 1, status: 1 });
+// The welcome automation finds new signups by source and join time.
+contactSchema.index({ tenant_id: 1, source: 1, subscribed_at: 1 });
 
 contactSchema.statics.newUnsubscribeToken = newUnsubscribeToken;
 
