@@ -105,8 +105,7 @@ export default function OrderDetailPage() {
   const lineEditable = canUpdate && order.edit_block_reason === null;
   const totalPaid = getTotalPaid(order.payments);
   const totalRefunded = getTotalRefunded(order.payments);
-  // Paid-then-refunded owes $0; never-fully-paid still shows the shortfall.
-  const totalDue = getBalanceDue(order.total, order.payments, order.payment_status);
+  const totalDue = getBalanceDue(order.total, order.payments);
 
   return (
     <div className="space-y-5 pb-24 print:pb-0">

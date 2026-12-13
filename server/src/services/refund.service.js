@@ -9,11 +9,11 @@ const Counter = require("../models/Counter");
 const Inventory = require("../models/Inventory");
 const calc = require("./refund-calculator.service");
 const { syncOrderStock, retryEbayPushForSku, DIRECTION } = require("./order-stock-sync.service");
-const { getTotalPaidForOrder, getTotalRefundedForOrder } = require("./payment.service");
+const { getTotalPaidForOrder, getTotalRefundedForOrder, sumPaymentTotals } = require("./payment.service");
 const { REFUND_STATUS, REFUND_REASON } = require("../constants/refund.constants");
 const { PAYMENT_STATUS, PAYMENT_PROVIDER } = require("../constants/payment.constants");
 const { ORDER_PAYMENT_STATUS, ORDER_STATUS } = require("../constants/order.constants");
-const { derivePaymentStatus, deriveLegacyOrderStatus } = require("../utils/paymentStatus");
+const { deriveLedgerPaymentStatus, deriveLegacyOrderStatus } = require("../utils/paymentStatus");
 const { tenantCounterKey } = require("../utils/tenantCounterKey");
 const { formatCentsAsDollars } = require("../utils/currency");
 const { formatOrderNumber } = require("../utils/orderNumberFormat");
@@ -847,15 +847,8 @@ async function recomputeLedger(order) {
     }),
   );
 
-  const totalRefunded = [...amountByPayment.values()].reduce((sum, v) => sum + v, 0);
-  if (totalRefunded === 0) {
-    const totalPaid = await getTotalPaidForOrder(order._id);
-    order.payment_status = derivePaymentStatus(totalPaid, order.total);
-  } else if (totalRefunded >= order.total) {
-    order.payment_status = ORDER_PAYMENT_STATUS.REFUNDED;
-  } else {
-    order.payment_status = ORDER_PAYMENT_STATUS.PARTIALLY_REFUNDED;
-  }
+  // Payments carry the amount_refunded just set, so no re-query is needed.
+  order.payment_status = deriveLedgerPaymentStatus({ total: order.total, ...sumPaymentTotals(payments) });
   // fulfillment_status is never touched here (§3.7 guardrail).
 
   // Legacy status stays derived until every consumer uses payment_status.

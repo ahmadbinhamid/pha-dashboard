@@ -1,4 +1,4 @@
-import type { OrderPaymentSummary, OrderPaymentStatus } from "@/types/orders";
+import type { OrderPaymentSummary } from "@/types/orders";
 
 // Mirrors payment.service.js#getTotalPaidForOrder; orders can have many.
 export function getTotalPaid(payments: OrderPaymentSummary[]): number {
@@ -12,12 +12,7 @@ export function getTotalRefunded(payments: OrderPaymentSummary[]): number {
   return payments.reduce((sum, p) => sum + p.amount_refunded, 0);
 }
 
-// Due is 0 if paid in full before refunding or fully refunded; else remainder.
-export function getBalanceDue(orderTotal: number, payments: OrderPaymentSummary[], paymentStatus?: OrderPaymentStatus): number {
-  const netPaid = getTotalPaid(payments);
-  const grossPaid = netPaid + getTotalRefunded(payments);
-  const wasEverPaidInFull = grossPaid >= orderTotal;
-  const isFullyRefunded = paymentStatus === "refunded";
-  if (wasEverPaidInFull || isFullyRefunded) return 0;
-  return Math.max(0, orderTotal - netPaid);
+// Mirrors paymentStatus.js#getAmountOwed: credit notes are never re-billed.
+export function getBalanceDue(orderTotal: number, payments: OrderPaymentSummary[]): number {
+  return Math.max(0, orderTotal - getTotalRefunded(payments) - getTotalPaid(payments));
 }
