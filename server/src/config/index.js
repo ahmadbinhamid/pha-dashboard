@@ -4,6 +4,7 @@ require("dotenv").config();
 
 const dns = require("dns");
 const path = require("path");
+const { assertSecureConfig } = require("./assertSecureConfig");
 
 // Some hosts publish unroutable AAAA records; undici falls back to IPv4 slowly.
 dns.setDefaultResultOrder("ipv4first");
@@ -239,5 +240,7 @@ const config = {
     connectionTimeoutSeconds: getNum("TYPESENSE_TIMEOUT_SECONDS", 5),
   },
 };
+
+assertSecureConfig(config);
 
 module.exports = config;

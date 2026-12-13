@@ -25,6 +25,14 @@ async function resolveTenantFromOrderId(orderId) {
   return tenantId ? findActiveTenantById(tenantId) : null;
 }
 
+// NOTE: a session that isn't a member here is a guest, never staff.
+function setGuestTenant(req, tenant) {
+  req.user = undefined;
+  req.membership = undefined;
+  req.tenant = tenant;
+  req.tenantId = tenant._id;
+}
+
 // After auth() on staff+guest routes; a no-op once auth() set a tenant.
 const resolveGuestTenant = () => async (req, res, next) => {
   try {
@@ -34,8 +42,7 @@ const resolveGuestTenant = () => async (req, res, next) => {
     if (slug) {
       const tenant = await findActiveTenantBySlug(slug);
       if (!tenant) return notFound(res, "Tenant not found");
-      req.tenant = tenant;
-      req.tenantId = tenant._id;
+      setGuestTenant(req, tenant);
       return next();
     }
 
@@ -43,8 +50,7 @@ const resolveGuestTenant = () => async (req, res, next) => {
     if (orderId) {
       const tenant = await resolveTenantFromOrderId(orderId);
       if (!tenant) return notFound(res, "Order not found");
-      req.tenant = tenant;
-      req.tenantId = tenant._id;
+      setGuestTenant(req, tenant);
       return next();
     }
 

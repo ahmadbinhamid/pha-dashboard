@@ -4,6 +4,8 @@
 const membershipService = require("../services/membership.service");
 const { success, notFound, systemfailure } = require("../utils/http/response");
 
+const actorOf = (req) => ({ userId: req.user._id, permissions: membershipService.requestPermissions(req) });
+
 exports.listMembers = async (req, res) => {
   try {
     const members = await membershipService.listMembers(req.tenantId);
@@ -15,10 +17,12 @@ exports.listMembers = async (req, res) => {
 
 exports.updateMember = async (req, res) => {
   try {
-    const membership = await membershipService.updateMember(req.params.userId, req.tenantId, {
-      roleId: req.body.role_id,
-      status: req.body.status,
-    });
+    const membership = await membershipService.updateMember(
+      req.params.userId,
+      req.tenantId,
+      { roleId: req.body.role_id, status: req.body.status },
+      actorOf(req),
+    );
     if (!membership) return notFound(res, "That person isn't a member of this organisation");
     return success(res, membership);
   } catch (err) {
@@ -28,7 +32,7 @@ exports.updateMember = async (req, res) => {
 
 exports.removeMember = async (req, res) => {
   try {
-    const membership = await membershipService.removeMember(req.params.userId, req.tenantId);
+    const membership = await membershipService.removeMember(req.params.userId, req.tenantId, actorOf(req));
     if (!membership) return notFound(res, "That person isn't a member of this organisation");
     return success(res, null, "Member removed from this organisation");
   } catch (err) {

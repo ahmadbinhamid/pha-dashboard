@@ -1,43 +1,30 @@
 // validators/auth.validation.js
 
 const Joi = require("joi");
-const { USER_STATUS } = require("../constants/user.constants");
+const { USER_STATUS, PASSWORD_LENGTH } = require("../constants/user.constants");
+
+const newPassword = Joi.string().min(PASSWORD_LENGTH.MIN).max(PASSWORD_LENGTH.MAX);
+const pendingToken = Joi.string().max(2000).required();
 
 const login = {
   body: Joi.object({
     email: Joi.string().trim().lowercase().email().required(),
-    password: Joi.string().min(6).max(128).required(),
+    password: Joi.string().min(1).max(PASSWORD_LENGTH.MAX).required(),
   }),
 };
 
 // Completes login for a multi-organization account.
 const selectOrganization = {
   body: Joi.object({
-    pending_token: Joi.string().required(),
+    pending_token: pendingToken,
     tenant_id: Joi.string().hex().length(24).required(),
   }),
 };
 
 const changePassword = {
   body: Joi.object({
-    current_password: Joi.string().min(6).max(128).required(),
-    new_password: Joi.string()
-      .min(6)
-      .max(128)
-      .disallow(Joi.ref("current_password"))
-      .required(),
-  }),
-};
-
-const register = {
-  body: Joi.object({
-    first_name: Joi.string().trim().min(1).max(50).required(),
-    last_name: Joi.string().trim().min(1).max(50).required(),
-    email: Joi.string().trim().lowercase().email().required(),
-    password: Joi.string().min(6).max(128).required(),
-    role: Joi.string().valid("user", "admin").default("user"),
-    // Required: every User is tenant-scoped.
-    tenant_slug: Joi.string().trim().lowercase().required(),
+    current_password: Joi.string().min(1).max(PASSWORD_LENGTH.MAX).required(),
+    new_password: newPassword.disallow(Joi.ref("current_password")).required(),
   }),
 };
 
@@ -48,13 +35,13 @@ const registerTenant = {
     first_name: Joi.string().trim().min(1).max(50).required(),
     last_name: Joi.string().trim().min(1).max(50).required(),
     email: Joi.string().trim().lowercase().email().required(),
-    password: Joi.string().min(6).max(128).required(),
+    password: newPassword.required(),
   }),
 };
 
 const verifyOTP = {
   body: Joi.object({
-    email: Joi.string().trim().lowercase().email().required(),
+    pending_token: pendingToken,
     otp: Joi.string()
       .length(6)
       .pattern(/^\d{6}$/)
@@ -62,11 +49,7 @@ const verifyOTP = {
   }),
 };
 
-const resendOTP = {
-  body: Joi.object({
-    email: Joi.string().trim().lowercase().email().required(),
-  }),
-};
+const resendOTP = { body: Joi.object({ pending_token: pendingToken }) };
 
 const verifyAccount = {
   body: Joi.object({
@@ -87,7 +70,7 @@ const resetPassword = {
       .length(64)
       .pattern(/^[a-f0-9]{64}$/)
       .required(),
-    new_password: Joi.string().min(6).max(128).required(),
+    new_password: newPassword.required(),
   }),
 };
 
@@ -95,7 +78,6 @@ module.exports = {
   login,
   selectOrganization,
   changePassword,
-  register,
   registerTenant,
   verifyOTP,
   verifyAccount,

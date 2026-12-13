@@ -1,24 +1,21 @@
+// controllers/auth.controller.js
+// Dashboard sign-up, sign-in (with optional emailed code) and passwords.
+
 const {
   findUserByEmail,
-  createUser,
-  findUserByEmailWithPassword,
+  findUserForAuth,
   findAllUsersByEmailWithPassword,
   findAllUsersByEmail,
   findUserAmongIdsForTenant,
-  findUserByEmailWithOtp,
   findUserByIdWithPassword,
   findUserByResetToken,
   saveUser,
+  setPassword,
   touchLastLogin,
 } = require("../services/user.service");
-const { comparePassword } = require("../utils/auth/crypto");
+const loginCode = require("../services/login-code.service");
+const { comparePassword, burnCompare } = require("../utils/auth/crypto");
 const { signJwt, verifyJwt } = require("../utils/auth/jwt");
-const {
-  generateOTP,
-  generateOTPExpiry,
-  isOTPExpired,
-  hashOTP,
-} = require("../utils/auth/otp");
 const {
   isResetTokenExpired,
   isValidResetTokenFormat,
@@ -33,44 +30,14 @@ const {
   systemfailure,
   requestConflict,
 } = require("../utils/http/response");
-const { sendOTP, accountVerified } = require("../services/email/email.service");
+const { accountVerified } = require("../services/email/email.service");
+const { httpError } = require("../utils/http/httpError");
 const { toPublicUser, fullName } = require("../utils/user");
-const { USER_ROLE, USER_STATUS } = require("../constants/user.constants");
+const { USER_STATUS, LOGIN_PURPOSE } = require("../constants/user.constants");
+const { logger } = require("../loaders/logging");
 const tenantService = require("../services/tenant.service");
 
-exports.register = async (req, res) => {
-  try {
-    const { first_name, last_name, email, password, role, tenant_slug } = req.body || {};
-
-    const tenant = await tenantService.findTenantBySlug(tenant_slug);
-    if (!tenant) return badRequest(res, "Unknown tenant");
-
-    const existing = await findUserByEmail(email, tenant._id);
-    if (existing)
-      return requestConflict(res, "User with this email already exists");
-
-    const user = await createUser({
-      tenant_id: tenant._id,
-      first_name,
-      last_name,
-      email,
-      password,
-      role: role || USER_ROLE.USER,
-      status: USER_STATUS.INACTIVE,
-      verified_at: null,
-    });
-
-    return success(
-      res,
-      toPublicUser(user),
-      "Registration successful. Your account requires admin verification before you can log in.",
-    );
-  } catch (err) {
-    return systemfailure(res, err);
-  }
-};
-
-// Signup: a new tenant plus its active admin; register() joins an existing one.
+// Signup: a new tenant plus its active admin; teammates join by invite only.
 exports.registerTenant = async (req, res) => {
   try {
     const { company_name, first_name, last_name, email, password } = req.body || {};
@@ -115,17 +82,24 @@ function issueLoginToken(user) {
 // 2FA defers the token to verifyOTP; everyone else logs straight in.
 async function maybeIssueOtpOrToken(res, user) {
   if (user.two_factor_enabled) {
-    const otp = generateOTP();
-    user.otp = hashOTP(otp);
-    user.otp_expiry = generateOTPExpiry();
-    await saveUser(user);
-
-    await sendOTP({ to: user.email, name: fullName(user), otp });
-
-    return success(res, { email: user.email }, "OTP sent to your email. Please verify to complete login.");
+    await loginCode.sendLoginCode(user);
+    return success(
+      res,
+      { email: user.email, pending_token: loginCode.pendingTokenFor(user, LOGIN_PURPOSE.DASHBOARD) },
+      "OTP sent to your email. Please verify to complete login.",
+    );
   }
 
   return success(res, toPublicUser(user), "Login successful", issueLoginToken(user));
+}
+
+/** The account a pending token names, unless locked or disabled since. */
+async function pendingUser(pendingToken) {
+  const user = await findUserForAuth(loginCode.readPendingToken(pendingToken, LOGIN_PURPOSE.DASHBOARD));
+  if (!user || user.locked_at || user.status !== USER_STATUS.ACTIVE) {
+    throw httpError("Your sign-in expired. Please start again.", 401);
+  }
+  return user;
 }
 
 // Emails repeat across tenants: check every match, then let them pick one.
@@ -134,7 +108,10 @@ exports.login = async (req, res) => {
     const { email, password } = req.body || {};
 
     const candidates = await findAllUsersByEmailWithPassword(email);
-    if (!candidates.length) return unauthorized(res, "Invalid email or password");
+    if (!candidates.length) {
+      await burnCompare(password);
+      return unauthorized(res, "Invalid email or password");
+    }
 
     const checks = await Promise.all(
       candidates.map(async (user) => ({ user, ok: await comparePassword(password, user.password) })),
@@ -162,7 +139,7 @@ exports.login = async (req, res) => {
 
     // Grants nothing: proof the credentials matched exactly these accounts.
     const pendingToken = signJwt(
-      { purpose: "org_selection", email, user_ids: active.map((u) => u._id.toString()) },
+      { purpose: LOGIN_PURPOSE.ORG_SELECTION, email, user_ids: active.map((u) => u._id.toString()) },
       { expiresIn: "10m" },
     );
 
@@ -195,7 +172,7 @@ exports.selectOrganization = async (req, res) => {
     } catch {
       return unauthorized(res, "Selection expired — please log in again.");
     }
-    if (decoded.purpose !== "org_selection") {
+    if (decoded.purpose !== LOGIN_PURPOSE.ORG_SELECTION) {
       return unauthorized(res, "Invalid selection token.");
     }
 
@@ -218,31 +195,9 @@ exports.selectOrganization = async (req, res) => {
 
 exports.verifyOTP = async (req, res) => {
   try {
-    const { email, otp } = req.body || {};
-
-    const user = await findUserByEmailWithOtp(email);
-    if (!user) return unauthorized(res, "Invalid email");
-
-    if (!user.otp) {
-      return unauthorized(res, "No OTP found. Please request a new OTP.");
-    }
-
-    if (isOTPExpired(user.otp_expiry)) {
-      user.otp = null;
-      user.otp_expiry = null;
-      await saveUser(user);
-      return unauthorized(res, "OTP has expired. Please request a new OTP.");
-    }
-
-    if (hashOTP(otp) !== user.otp) {
-      return unauthorized(res, "Invalid OTP");
-    }
-
-    user.otp = null;
-    user.otp_expiry = null;
-    await saveUser(user);
-    if (user.locked_at) return unauthorized(res, LOCKED_MESSAGE);
-
+    const { pending_token, otp } = req.body;
+    const user = await pendingUser(pending_token);
+    await loginCode.consumeLoginCode(user._id, otp);
     return success(res, toPublicUser(user), "Login successful", issueLoginToken(user));
   } catch (err) {
     return systemfailure(res, err);
@@ -293,11 +248,10 @@ exports.forgotPassword = async (req, res) => {
 
     const users = await findAllUsersByEmail(email);
     const active = users.filter((user) => user.status === USER_STATUS.ACTIVE);
-    if (!active.length) {
-      return success(res, null, genericMessage);
-    }
-
-    await Promise.all(active.map(issuePasswordReset));
+    // Not awaited: a slow reply would reveal that the account exists.
+    void Promise.all(active.map(issuePasswordReset)).catch((err) =>
+      logger.error({ message: err.message, type: "passwordReset" }),
+    );
 
     return success(res, null, genericMessage);
   } catch (err) {
@@ -333,10 +287,7 @@ exports.resetPassword = async (req, res) => {
       return badRequest(res, "Invalid or expired reset token.");
     }
 
-    user.password = new_password;
-    user.password_reset_token = null;
-    user.password_reset_expiry = null;
-    await saveUser(user);
+    await setPassword(user, new_password);
 
     return success(
       res,
@@ -362,10 +313,10 @@ exports.changePassword = async (req, res) => {
     const ok = await comparePassword(current_password, user.password);
     if (!ok) return badRequest(res, "Current password is incorrect");
 
-    user.password = new_password;
-    await saveUser(user);
+    await setPassword(user, new_password, { keepNewSession: true });
 
-    return success(res, null, "Password changed");
+    // Other devices are signed out; this one continues on a fresh token.
+    return success(res, null, "Password changed", issueLoginToken(user));
   } catch (err) {
     return systemfailure(res, err);
   }
@@ -373,29 +324,8 @@ exports.changePassword = async (req, res) => {
 
 exports.resendOTP = async (req, res) => {
   try {
-    const { email } = req.body || {};
-
-    const user = await findUserByEmail(email);
-    if (!user) return unauthorized(res, "Invalid email");
-
-    if (user.status !== USER_STATUS.ACTIVE) {
-      return unauthorized(
-        res,
-        "Account not verified. Please contact your administrator.",
-      );
-    }
-
-    const otp = generateOTP();
-    user.otp = hashOTP(otp);
-    user.otp_expiry = generateOTPExpiry();
-    await saveUser(user);
-
-    await sendOTP({
-      to: user.email,
-      name: fullName(user),
-      otp,
-    });
-
+    const user = await pendingUser(req.body.pending_token);
+    await loginCode.sendLoginCode(user);
     return success(res, { email: user.email }, "OTP resent to your email.");
   } catch (err) {
     return systemfailure(res, err);

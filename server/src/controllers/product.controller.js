@@ -28,6 +28,8 @@ const {
   applyStockEntries,
   toPublicProduct,
 } = require("../services/product.service");
+const { requestPermissions } = require("../services/membership.service");
+const { ownedRefs } = require("../services/tenant-refs.service");
 const searchService = require("../services/search/product.search.service");
 const vehicleModelService = require("../services/vehicle-model.service");
 const tagService = require("../services/tag.service");
@@ -52,6 +54,7 @@ const {
   PRODUCT_STATUS,
   PRODUCT_CONDITION,
   PRODUCT_SORT_OPTIONS,
+  PRODUCT_STAFF_PERMISSIONS,
 } = require("../constants/product.constants");
 const {
   success,
@@ -193,6 +196,13 @@ async function queueNewProductTags(productId, req) {
   }
 }
 
+// Signed-in staff without catalogue access get the same view as a shopper.
+function isCatalogueStaff(req) {
+  if (!req.user) return false;
+  const held = requestPermissions(req);
+  return PRODUCT_STAFF_PERMISSIONS.some((p) => held.includes(p));
+}
+
 // Typesense-ranked page for a search query (throws if Typesense is down).
 async function typesenseProductPage(req, { page, limit, skip, stockFilter, channelFilter }) {
   const categories = req.query.categories
@@ -204,7 +214,7 @@ async function typesenseProductPage(req, { page, limit, skip, stockFilter, chann
   const { ids } = await searchService.searchProducts({
     q: req.query.search,
     tenantId: req.tenantId,
-    publishedOnly: !req.user,
+    publishedOnly: !isCatalogueStaff(req),
     categories,
     condition: req.query.condition || undefined,
     authenticity: req.query.authenticity || undefined,
@@ -214,8 +224,9 @@ async function typesenseProductPage(req, { page, limit, skip, stockFilter, chann
     perPage: SEARCH_CANDIDATE_LIMIT,
   });
 
-  // NOTE: vehicle filter applied in Mongo; Typesense only indexes vehicle 1.
-  const match = buildFitmentFilter(req.query);
+  // NOTE: the index can be stale and holds one vehicle, so Mongo re-checks.
+  const visibility = buildProductFilter({}, { authenticated: isCatalogueStaff(req), tenantId: req.tenantId });
+  const match = { ...visibility, ...buildFitmentFilter(req.query) };
   const { items } = await getProductsByIds(ids, { stockFilter, channelFilter, match });
   // Only override Typesense's relevance order if the caller asked for a sort.
   const sortSpec = req.query.sort ? PRODUCT_SORT_OPTIONS[req.query.sort] : null;
@@ -224,8 +235,21 @@ async function typesenseProductPage(req, { page, limit, skip, stockFilter, chann
   return { items: ordered.slice(skip, skip + limit), total, page, pageSize: limit, totalPages: Math.ceil(total / limit) };
 }
 
+/** Linked files, categories and products, minus any from another tenant. */
+async function productRefs(body, tenantId) {
+  const { attachments, categories, related_products } = parseFormDataArrays(body);
+  const [files, cats, related, digital] = await Promise.all([
+    ownedRefs("Attachment", attachments, tenantId),
+    ownedRefs("Category", categories, tenantId),
+    ownedRefs("Product", related_products, tenantId),
+    ownedRefs("Attachment", [body.digital_file], tenantId),
+  ]);
+  return { attachments: files, categories: cats, related_products: related, digital_file: digital[0] ?? null };
+}
+
 exports.getProducts = async (req, res) => {
   try {
+    const staff = isCatalogueStaff(req);
     const { page, limit, skip } = req.pagination;
     const stockFilter = req.query.stock || undefined;
     const channelFilter = req.query.channel || undefined;
@@ -236,16 +260,16 @@ exports.getProducts = async (req, res) => {
         logger.warn(`[product.controller] Typesense search failed, using Mongo fallback: ${err.message}`);
         return null;
       });
-      if (result) return success(res, req.user ? result : { ...result, items: result.items.map(toPublicProduct) });
+      if (result) return success(res, staff ? result : { ...result, items: result.items.map(toPublicProduct) });
     }
 
-    const filter = buildProductFilter(req.query, { authenticated: !!req.user, tenantId: req.tenantId });
+    const filter = buildProductFilter(req.query, { authenticated: staff, tenantId: req.tenantId });
     const sort = PRODUCT_SORT_OPTIONS[req.query.sort] || PRODUCT_SORT_OPTIONS.newest;
 
     const { items, total } = await getProducts(filter, { skip, limit, sort, stockFilter, channelFilter });
 
     return success(res, {
-      items: req.user ? items : items.map(toPublicProduct),
+      items: staff ? items : items.map(toPublicProduct),
       total,
       page,
       pageSize: limit,
@@ -272,7 +296,7 @@ exports.suggestProducts = async (req, res) => {
       q: req.query.q,
       limit: req.query.limit,
     });
-    const items = await getProductSuggestions(ids);
+    const items = await getProductSuggestions(ids, req.tenantId);
     return success(res, { items, total });
   } catch (err) {
     return systemfailure(res, err);
@@ -281,16 +305,17 @@ exports.suggestProducts = async (req, res) => {
 
 exports.getProduct = async (req, res) => {
   try {
-    const product = await getProductBySlugOrId(req.params.slug, req.tenantId);
+    const staff = isCatalogueStaff(req);
+    const product = await getProductBySlugOrId(req.params.slug, req.tenantId, { publicOnly: !staff });
     if (!product) return notFound(res, "Product not found");
     // Unauthenticated callers can't see unpublished/draft products by slug either
     if (
-      !req.user &&
+      !staff &&
       (!product.is_published_online || product.status !== PRODUCT_STATUS.ACTIVE)
     ) {
       return notFound(res, "Product not found");
     }
-    return success(res, req.user ? product : toPublicProduct(product));
+    return success(res, staff ? product : toPublicProduct(product));
   } catch (err) {
     return systemfailure(res, err);
   }
@@ -318,7 +343,6 @@ exports.createProduct = async (req, res) => {
       mpn,
       condition,
       authenticity,
-      digital_file,
       stock_entries,
       vehicle,
       additional_fitments,
@@ -332,8 +356,8 @@ exports.createProduct = async (req, res) => {
 
     if (!title) return badRequest(res, "Title is required");
 
-    const { attachments, categories, tags, related_products, choices } =
-      parseFormDataArrays(body);
+    const { tags, choices } = parseFormDataArrays(body);
+    const refs = await productRefs(body, req.tenantId);
     const parsedVehicle = parseField(vehicle, null);
     const parsedFitments = parseFitments(additional_fitments);
 
@@ -365,12 +389,12 @@ exports.createProduct = async (req, res) => {
       authenticity: authenticity || null,
       vehicle: parsedVehicle,
       additional_fitments: parsedFitments,
-      attachments,
-      categories,
+      attachments: refs.attachments,
+      categories: refs.categories,
       tags,
-      related_products,
+      related_products: refs.related_products,
       choices,
-      digital_file: digital_file || null,
+      digital_file: refs.digital_file,
     }, generateSlug(title), req.tenantId);
 
     await syncVehicleModelCatalog([parsedVehicle, ...parsedFitments], req.tenantId);
@@ -478,7 +502,8 @@ exports.updateProduct = async (req, res) => {
     if (mpn !== undefined) product.mpn = mpn || null;
     if (condition !== undefined) product.condition = condition || PRODUCT_CONDITION.NEW;
     if (authenticity !== undefined) product.authenticity = authenticity || null;
-    if (digital_file !== undefined) product.digital_file = digital_file || null;
+    const refs = await productRefs(body, req.tenantId);
+    if (digital_file !== undefined) product.digital_file = refs.digital_file;
     if (vehicle !== undefined) product.vehicle = parseField(vehicle, null);
     if (additional_fitments !== undefined) product.additional_fitments = parseFitments(additional_fitments);
     if (pkg !== undefined) product.package = toPackage(pkg);
@@ -487,15 +512,13 @@ exports.updateProduct = async (req, res) => {
     if (tailgate_pickup !== undefined) product.tailgate_pickup = toBool(tailgate_pickup);
     if (tailgate_delivery !== undefined) product.tailgate_delivery = toBool(tailgate_delivery);
 
-    const { attachments, categories, tags, related_products, choices } =
-      parseFormDataArrays(body);
+    const { tags, choices } = parseFormDataArrays(body);
 
     const bodyKeys = Object.keys(body);
-    if (bodyKeys.includes("attachments")) product.attachments = attachments;
-    if (bodyKeys.includes("categories")) product.categories = categories;
+    if (bodyKeys.includes("attachments")) product.attachments = refs.attachments;
+    if (bodyKeys.includes("categories")) product.categories = refs.categories;
     if (bodyKeys.includes("tags")) product.tags = tags;
-    if (bodyKeys.includes("related_products"))
-      product.related_products = related_products;
+    if (bodyKeys.includes("related_products")) product.related_products = refs.related_products;
 
     const choicesChanged =
       bodyKeys.includes("choices") &&
@@ -648,11 +671,9 @@ exports.updateVariant = async (req, res) => {
     if (sku !== undefined) variant.sku = sku || null;
     if (barcode !== undefined) variant.barcode = barcode || null;
     if (is_active !== undefined) variant.is_active = toBool(is_active);
-    if (digital_file !== undefined) variant.digital_file = digital_file || null;
-
-    if (body.attachments !== undefined) {
-      variant.attachments = parseField(body.attachments);
-    }
+    const refs = await productRefs(body, req.tenantId);
+    if (digital_file !== undefined) variant.digital_file = refs.digital_file;
+    if (body.attachments !== undefined) variant.attachments = refs.attachments;
 
     await saveVariant(variant);
 

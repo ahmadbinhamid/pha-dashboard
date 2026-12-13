@@ -1,6 +1,6 @@
 import { apiClient } from "./client";
 import type { BeResponse } from "./base";
-import type { AuthUser } from "@/types/auth";
+import type { AuthUser, LoginChallenge } from "@/types/auth";
 
 export interface LoginPayload {
   email: string;
@@ -8,7 +8,8 @@ export interface LoginPayload {
 }
 
 export interface VerifyOtpPayload {
-  email: string;
+  // From login(): proves the password step, so a code alone opens nothing.
+  pending_token: string;
   otp: string;
 }
 
@@ -21,8 +22,8 @@ export interface RegisterTenantPayload {
   password: string;
 }
 
-// 2FA accounts get just { email }, verified via verifyOtp; others get a token.
-export type LoginResponseData = AuthUser | { email: string };
+// 2FA accounts get a challenge for verifyOtp; others get a token.
+export type LoginResponseData = AuthUser | LoginChallenge;
 
 export async function login(payload: LoginPayload) {
   const { data } = await apiClient.post<BeResponse<LoginResponseData>>(
@@ -49,8 +50,8 @@ export async function verifyOtp(payload: VerifyOtpPayload) {
   return data;
 }
 
-export async function resendOtp(email: string) {
-  const { data } = await apiClient.post<BeResponse>("/auth/resend-otp", { email });
+export async function resendOtp(pendingToken: string) {
+  const { data } = await apiClient.post<BeResponse>("/auth/resend-otp", { pending_token: pendingToken });
   return data;
 }
 
@@ -64,7 +65,7 @@ export async function updateProfile(payload: { first_name: string; last_name: st
   return data;
 }
 
-export async function setTwoFactor(payload: { enabled: boolean }) {
+export async function setTwoFactor(payload: { enabled: boolean; current_password?: string }) {
   const { data } = await apiClient.patch<BeResponse<AuthUser>>("/user/two-factor", payload);
   return data;
 }

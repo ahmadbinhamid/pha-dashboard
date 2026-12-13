@@ -27,7 +27,6 @@ const META_MIN_IMAGE_PX = 500;
 const META_MAX_ADDITIONAL_IMAGES = 20;
 
 const META_OAUTH_STATE_PURPOSE = "meta_oauth";
-const META_OAUTH_STATE_TTL = "10m";
 // Days before a dated token's expiry that the UI starts asking to reconnect.
 const META_TOKEN_RENEW_WARNING_DAYS = 7;
 
@@ -36,7 +35,6 @@ const META_CONNECT_ERROR_REASON = Object.freeze({
   CATALOG_NOT_ACCESSIBLE: "catalog_not_accessible",
   NO_PENDING_CONNECTION: "no_pending_connection",
   NO_CATALOG_GRANTED: "no_catalog_granted",
-  STATE_EXPIRED: "state_expired",
 });
 
 // external_listing_id prefix; the base unique index spans every platform.
@@ -57,7 +55,6 @@ module.exports = {
   META_MIN_IMAGE_PX,
   META_MAX_ADDITIONAL_IMAGES,
   META_OAUTH_STATE_PURPOSE,
-  META_OAUTH_STATE_TTL,
   META_TOKEN_RENEW_WARNING_DAYS,
   META_EXTERNAL_ID_PREFIX,
   META_CONNECT_ERROR_REASON,

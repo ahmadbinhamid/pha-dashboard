@@ -62,7 +62,11 @@ const PAGE_META_KEYS = Object.freeze([
   "shipping_policy",
 ]);
 
+// Dead paths remembered per store; the retention TTL frees room again.
+const MAX_NOT_FOUND_PATHS = 2000;
+
 module.exports = {
+  MAX_NOT_FOUND_PATHS,
   CONTENT_STATUS,
   REDIRECT_TYPE,
   META_LIMITS,

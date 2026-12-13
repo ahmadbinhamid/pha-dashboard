@@ -63,15 +63,21 @@ async function deleteTenantFromIndex(tenantId) {
     .delete({ filter_by: `tenant_id:=${String(tenantId)}` });
 }
 
+const OBJECT_ID = /^[a-f0-9]{24}$/i;
+
+// Backticks quote a value, so it can never add its own filter clause.
+const quoted = (value) => `\`${String(value).replace(/`/g, "")}\``;
+
 // Typesense half of buildProductFilter; vehicle fit is matched in Mongo.
 function buildFilterBy({ tenantId, categories, condition, authenticity, priceMin, priceMax, publishedOnly }) {
   const clauses = [`tenant_id:=${tenantId}`];
   if (publishedOnly) clauses.push("is_published_online:=true", "status:=active");
-  if (condition) clauses.push(`condition:=${condition}`);
-  if (authenticity) clauses.push(`authenticity:=${authenticity}`);
-  if (categories?.length) clauses.push(`categories:=[${categories.join(",")}]`);
-  if (priceMin !== undefined) clauses.push(`price:>=${priceMin}`);
-  if (priceMax !== undefined) clauses.push(`price:<=${priceMax}`);
+  if (condition) clauses.push(`condition:=${quoted(condition)}`);
+  if (authenticity) clauses.push(`authenticity:=${quoted(authenticity)}`);
+  const categoryIds = (categories ?? []).filter((id) => OBJECT_ID.test(id));
+  if (categoryIds.length) clauses.push(`categories:=[${categoryIds.join(",")}]`);
+  if (priceMin !== undefined) clauses.push(`price:>=${Number(priceMin)}`);
+  if (priceMax !== undefined) clauses.push(`price:<=${Number(priceMax)}`);
   return clauses.join(" && ");
 }
 
@@ -167,6 +173,7 @@ async function suggestProducts({ tenantId, q, limit = 6 }) {
 }
 
 module.exports = {
+  buildFilterBy,
   deleteTenantFromIndex,
   toSearchDocument,
   indexProduct,

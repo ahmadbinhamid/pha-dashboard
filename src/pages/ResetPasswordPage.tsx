@@ -9,6 +9,7 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import Link from "@/components/ui/Link";
+import { PASSWORD_MIN_LENGTH } from "@/config/access";
 
 export default function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
@@ -25,8 +26,8 @@ export default function ResetPasswordPage() {
     e.preventDefault();
     setValidationError("");
 
-    if (newPassword.length < 6) {
-      setValidationError("Password must be at least 6 characters.");
+    if (newPassword.length < PASSWORD_MIN_LENGTH) {
+      setValidationError(`Password must be at least ${PASSWORD_MIN_LENGTH} characters.`);
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -90,7 +91,7 @@ export default function ResetPasswordPage() {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   required
-                  minLength={6}
+                  minLength={PASSWORD_MIN_LENGTH}
                   disabled={mutation.isPending}
                 />
               </FormField>
@@ -105,7 +106,7 @@ export default function ResetPasswordPage() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
-                  minLength={6}
+                  minLength={PASSWORD_MIN_LENGTH}
                   disabled={mutation.isPending}
                 />
               </FormField>

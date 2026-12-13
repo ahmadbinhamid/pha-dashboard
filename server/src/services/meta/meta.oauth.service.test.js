@@ -15,6 +15,7 @@ const { logger } = require("../../loaders/logging");
 
 const ChannelConnection = require("../../models/ChannelConnection");
 const oauth = require("./meta.oauth.service");
+const { readConnectState } = require("../../utils/auth/connectState");
 const { appSecretProof, graphBaseUrl } = require("./meta.graph-api.service");
 
 let restoreConfig;
@@ -39,13 +40,13 @@ function stubFetch(routes) {
 }
 
 test("consent URL uses config_id with the code flow, signed state, pinned version", () => {
-  const url = new URL(oauth.buildConsentUrl({ tenantId: "t1" }));
+  const url = new URL(oauth.buildConsentUrl({ tenantId: "t1", userId: "u1" }));
   assert.equal(url.pathname, `/${config.meta.graphVersion}/dialog/oauth`);
   assert.equal(url.searchParams.get("config_id"), "cfg-1");
   assert.equal(url.searchParams.get("response_type"), "code");
   assert.equal(url.searchParams.get("override_default_response_type"), "true");
   assert.equal(url.searchParams.has("scope"), false, "scope is not combined with config_id");
-  assert.equal(oauth.resolveState(url.searchParams.get("state")).tenantId, "t1");
+  assert.equal(readConnectState(url.searchParams.get("state"), "meta_oauth").tenant_id, "t1");
 });
 
 test("appsecret_proof is the hex HMAC-SHA256 of the token", () => {

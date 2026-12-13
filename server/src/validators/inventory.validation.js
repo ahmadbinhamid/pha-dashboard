@@ -1,6 +1,7 @@
 // validators/inventory.validation.js
 
 const Joi = require("joi");
+const { objectId } = require("./fields");
 const { DIGEST_FREQUENCY, DIGEST_MONTH_DAY_MAX } = require("../constants/inventory.constants");
 const { ADJUSTMENT_TYPE } = require("../constants/inventory.constants");
 
@@ -8,22 +9,26 @@ const listInventory = {
   query: Joi.object({
     page: Joi.number().integer().min(1).default(1),
     limit: Joi.number().integer().min(1).max(100).default(20),
-    search: Joi.string().allow("").default(""),
-    location: Joi.string().allow("").default(""),
-    product: Joi.string().allow("").default(""),
-    variant: Joi.string().allow("").default(""),
+    search: Joi.string().allow("").max(200).default(""),
+    location: objectId.allow("").default(""),
+    product: objectId.allow("").default(""),
+    // "null" asks for the base product's own rows.
+    variant: objectId.allow("", "null").default(""),
   }),
 };
 
 const ensureRecord = {
   body: Joi.object({
-    product: Joi.string().required(),
-    location: Joi.string().required(),
-    variant: Joi.string().allow(null, "").default(null),
+    product: objectId.required(),
+    location: objectId.required(),
+    variant: objectId.allow(null, "").default(null),
   }),
 };
 
+const inventoryIdParam = { params: Joi.object({ inventoryId: objectId.required() }) };
+
 const adjustStock = {
+  ...inventoryIdParam,
   body: Joi.object({
     adjustment: Joi.number().integer().not(0).required().messages({
       "any.required": "Adjustment value is required",
@@ -39,6 +44,7 @@ const adjustStock = {
 };
 
 const setStock = {
+  ...inventoryIdParam,
   body: Joi.object({
     stock_count: Joi.number().integer().min(0).required().messages({
       "any.required": "stock_count is required",
@@ -62,4 +68,4 @@ const updateSettings = {
   }),
 };
 
-module.exports = { listInventory, adjustStock, setStock, updateSettings, ensureRecord };
+module.exports = { inventoryIdParam, listInventory, adjustStock, setStock, updateSettings, ensureRecord };

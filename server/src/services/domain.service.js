@@ -3,13 +3,13 @@
 const dns = require("dns").promises;
 const Domain = require("../models/Domain");
 const { logger } = require("../loaders/logging");
+const { httpError } = require("../utils/http/httpError");
 const { DOMAIN_STATUS } = require("../constants/domain.constants");
 
 const VERIFICATION_SUBDOMAIN = "_pha-verify";
 
-function httpError(message, status) {
-  return Object.assign(new Error(message), { status });
-}
+// Deliberately vague about which tenant owns it, to avoid leaking that.
+const alreadyRegistered = () => httpError("This domain is already registered", 409);
 
 // TXT record on a prefix subdomain so it can't clash with the tenant's SPF.
 function getVerificationRecordName(hostname) {
@@ -23,11 +23,12 @@ async function listDomains(tenantId) {
 async function createDomain(hostname, tenantId) {
   const normalized = hostname.trim().toLowerCase();
 
-  const existing = await Domain.findOne({ hostname: normalized });
-  if (existing) {
-    // Deliberately vague about which tenant owns it, to avoid an enumeration leak.
-    throw httpError("This domain is already registered", 409);
-  }
+  // Another store's unverified claim doesn't count; DNS decides the owner.
+  const taken = await Domain.exists({
+    hostname: normalized,
+    $or: [{ status: DOMAIN_STATUS.ACTIVE }, { tenant_id: tenantId }],
+  });
+  if (taken) throw alreadyRegistered();
 
   return Domain.create({
     tenant_id: tenantId,
@@ -82,7 +83,12 @@ async function verifyDomainDns(id, tenantId) {
   if (found) {
     domain.status = DOMAIN_STATUS.ACTIVE;
     domain.verified_at = new Date();
-    await domain.save();
+    try {
+      await domain.save();
+    } catch (err) {
+      if (err.code === 11000) throw alreadyRegistered();
+      throw err;
+    }
   }
 
   return { domain, verified: found, recordName, expectedValue: domain.verification_token };

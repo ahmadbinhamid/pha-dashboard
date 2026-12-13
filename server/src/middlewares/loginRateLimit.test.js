@@ -124,5 +124,7 @@ test("a locked-out user can still request a password reset", async () => {
 
   const reset = await post("/forgot-password", ip, { email });
   assert.equal(reset.status, 200);
+  // The reply doesn't wait for the email, so it can't reveal the account.
+  for (let i = 0; i < 50 && !resetEmails.includes(email); i++) await new Promise((r) => setTimeout(r, 20));
   assert.deepEqual(resetEmails.filter((to) => to === email), [email], "the reset email was requested");
 });

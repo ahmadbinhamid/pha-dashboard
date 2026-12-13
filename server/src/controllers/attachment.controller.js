@@ -10,6 +10,7 @@ const {
 const {
   success,
   created,
+  badRequest,
   notFound,
   systemfailure,
 } = require("../utils/http/response");
@@ -19,7 +20,7 @@ exports.upload = async (req, res) => {
     const files = req.files || (req.file ? [req.file] : []);
 
     if (!files || files.length === 0) {
-      return systemfailure(res, new Error("No files uploaded"));
+      return badRequest(res, "No files uploaded");
     }
 
     const userId = req.user?._id || null;

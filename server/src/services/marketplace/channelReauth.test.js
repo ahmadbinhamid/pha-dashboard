@@ -66,7 +66,7 @@ async function makeFixture(platform) {
     tenant_id: tenantId, title: `Reauth ${suffix}`, slug: `reauth-${suffix}`, sku: `RA-${suffix}`, status: "active", stock_control: true,
   });
   const location = await Location.create({ tenant_id: tenantId, name: `Loc ${suffix}` });
-  await Inventory.create({ product: product._id, variant: null, location: location._id, stock_count: 3 });
+  await Inventory.create({ tenant_id: tenantId, product: product._id, variant: null, location: location._id, stock_count: 3 });
   const conn = {
     tenant_id: tenantId, platform, status: "connected", consecutive_failures: 0, status_reason: null,
     last_error: null, deleted_at: null, refresh_token_ct: packCiphertext(encrypt(`refresh-${suffix}`)),

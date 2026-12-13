@@ -1,5 +1,5 @@
 // services/dashboard.service.js
-// Tenant-scoped; Inventory/History scope via a $lookup on product.tenant_id.
+// Tenant-scoped; stock queries also re-check the joined product's tenant.
 
 const Order = require("../models/Order");
 const Inventory = require("../models/Inventory");
@@ -17,12 +17,14 @@ const {
 const { buildWordSearchOr } = require("../utils/regex");
 const { formatOrderNumber, stripOrderNumberPrefix } = require("../utils/orderNumberFormat");
 const { excludeAbandonedCheckouts, awaitingPayment } = require("../utils/orderVisibility");
+const { tenantStockMatch } = require("./inventory.service");
 
 // Stat cards
 
 // Stock value in dollars (Product.price is dollars) for non-deleted products.
 async function getInventoryValue(tenantId) {
   const [result] = await Inventory.aggregate([
+    tenantStockMatch(tenantId),
     { $lookup: { from: "products", localField: "product", foreignField: "_id", as: "product" } },
     { $unwind: "$product" },
     { $match: { "product.deleted_at": null, "product.tenant_id": tenantId } },
@@ -37,6 +39,7 @@ const MAX_MEANINGFUL_CHANGE_PCT = 500;
 /** Stock value (dollars) by first category id; uncategorised under "". */
 async function getInventoryValueByCategory(tenantId) {
   const rows = await Inventory.aggregate([
+    tenantStockMatch(tenantId),
     { $lookup: { from: "products", localField: "product", foreignField: "_id", as: "product" } },
     { $unwind: "$product" },
     { $match: { "product.deleted_at": null, "product.tenant_id": tenantId } },
@@ -56,6 +59,7 @@ async function getInventoryValueChangePct(tenantId, currentValue, days = 7) {
   since.setUTCDate(since.getUTCDate() - days);
 
   const [result] = await InventoryHistory.aggregate([
+    tenantStockMatch(tenantId),
     { $match: { created_at: { $gte: since } } },
     { $lookup: { from: "products", localField: "product", foreignField: "_id", as: "product" } },
     { $unwind: "$product" },
@@ -75,6 +79,7 @@ async function getInventoryValueChangePct(tenantId, currentValue, days = 7) {
 // One row per product+variant: low stock is per item, not per shelf.
 async function getStockCounts(tenantId, lowStockThreshold) {
   const [result] = await Inventory.aggregate([
+    tenantStockMatch(tenantId),
     { $lookup: { from: "products", localField: "product", foreignField: "_id", as: "product" } },
     { $unwind: "$product" },
     { $match: { "product.deleted_at": null, "product.tenant_id": tenantId } },
@@ -297,9 +302,10 @@ function mapStockEvent(h) {
   };
 }
 
-// Scoped via a $lookup on Product until tenant_id is backfilled.
+// The product join re-checks rows older than tenant_id.
 async function findRecentStockEvents(tenantId, limit) {
   return InventoryHistory.aggregate([
+    tenantStockMatch(tenantId),
     { $sort: { created_at: -1 } },
     { $lookup: { from: "products", localField: "product", foreignField: "_id", as: "product" } },
     { $unwind: "$product" },
@@ -350,7 +356,7 @@ async function listActivity(tenantId, { page = 1, limit = 20, type = "", from, t
   }
 
   // Tenant match must precede $sort/$limit or other tenants fill the slice.
-  const stockBasePipeline = [];
+  const stockBasePipeline = [tenantStockMatch(tenantId)];
   if (hasDateFilter) stockBasePipeline.push({ $match: { created_at: dateFilter } });
   stockBasePipeline.push(
     { $lookup: { from: "products", localField: "product", foreignField: "_id", as: "product" } },
@@ -410,6 +416,7 @@ async function getActivityAnalytics(tenantId, { from, to } = {}) {
   const [orders, stockChanges] = await Promise.all([
     Order.find({ tenant_id: tenantId, created_at: dateFilter, ...excludeAbandonedCheckouts() }).select("created_at").lean(),
     InventoryHistory.aggregate([
+      tenantStockMatch(tenantId),
       { $match: { created_at: dateFilter } },
       { $lookup: { from: "products", localField: "product", foreignField: "_id", as: "product" } },
       { $unwind: "$product" },
@@ -453,6 +460,7 @@ async function getCriticalStock(tenantId, limit = 10) {
   const settings = await InventorySettings.getOrCreate(tenantId);
 
   const rows = await Inventory.aggregate([
+    tenantStockMatch(tenantId),
     { $lookup: { from: "products", localField: "product", foreignField: "_id", as: "product" } },
     { $unwind: "$product" },
     { $match: { "product.deleted_at": null, "product.tenant_id": tenantId } },

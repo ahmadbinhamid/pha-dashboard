@@ -14,6 +14,12 @@ export interface AuthUser {
   updated_at: string;
 }
 
+// Password accepted, emailed code still needed.
+export interface LoginChallenge {
+  email: string;
+  pending_token: string;
+}
+
 // Mirrors the fields PUT /user (updateProfile) actually accepts.
 export interface ProfileFormState {
   first_name: string;

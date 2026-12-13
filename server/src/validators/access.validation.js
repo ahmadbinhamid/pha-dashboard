@@ -4,7 +4,9 @@
 const Joi = require("joi");
 const { ALL_PERMISSIONS } = require("../config/permissions");
 const { MEMBERSHIP_STATUS, INVITE_STATUS } = require("../constants/access.constants");
+const { PASSWORD_LENGTH } = require("../constants/user.constants");
 
+const newPassword = Joi.string().min(PASSWORD_LENGTH.MIN).max(PASSWORD_LENGTH.MAX);
 const objectId = Joi.string().hex().length(24);
 
 // ── Members ──
@@ -85,15 +87,14 @@ const registerFromInvitation = {
   body: Joi.object({
     first_name: Joi.string().trim().min(1).max(60).required(),
     last_name: Joi.string().trim().min(1).max(60).required(),
-    password: Joi.string().min(6).max(128).required(),
+    password: newPassword.required(),
     phone: Joi.string().trim().max(30).allow("", null),
   }),
 };
 
-// NIST minimum of 8 for a brand-new password.
 const activateInvitation = {
   params: invitationTokenParam.params,
-  body: Joi.object({ password: Joi.string().min(8).max(128).required() }),
+  body: Joi.object({ password: newPassword.required() }),
 };
 
 module.exports = {

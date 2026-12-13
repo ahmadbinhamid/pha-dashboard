@@ -54,10 +54,10 @@ export function NotificationSocketProvider({ children }: { children: React.React
   useEffect(() => {
     if (!isAuthenticated) return;
 
-    const token = getToken();
-    if (!token) return;
+    if (!getToken()) return;
 
-    const socket = io(wsOrigin(), { auth: { token } });
+    // A function, so a reconnect sends the current token, not the first one.
+    const socket = io(wsOrigin(), { auth: (send) => send({ token: getToken() }) });
     setSocket(socket);
 
     const refreshFeed = () => void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
@@ -75,6 +75,10 @@ export function NotificationSocketProvider({ children }: { children: React.React
         description: payload.message,
         tone: TOAST_TONE[payload.type] ?? "default",
       });
+    });
+    // The client never retries a server-side drop, e.g. after a role change.
+    socket.on("disconnect", (reason) => {
+      if (reason === "io server disconnect") socket.connect();
     });
     // Alerts sent while offline are only in the saved feed.
     socket.io.on("reconnect", refreshFeed);

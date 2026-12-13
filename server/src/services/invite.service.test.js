@@ -85,25 +85,60 @@ test("invite: a new email gets a pending Staff account and a single-use set-pass
   }
 });
 
-test("invite: an existing account joins directly, with no password link and its password untouched", async () => {
+test("invite: an existing account joins only by accepting the emailed link", async () => {
   await mongoose.connect(config.mongoUri);
   const suffix = crypto.randomUUID().slice(0, 8);
   const home = await makeTenant(suffix, "home");
   const other = await makeTenant(suffix, "other");
   const email = `existing-${suffix}@example.test`;
+  const stranger = `stranger-${suffix}@example.test`;
 
   try {
     const user = await makeUser(email, home._id);
     const before = (await User.findById(user._id).select("+password")).password;
 
     const result = await inviteService.inviteUser({ tenantId: other._id, firstName: "X", lastName: "Y", email });
-    assert.equal(result.mode, "added");
-    assert.equal(result.token, undefined, "no link that could reset their password");
-    assert.equal(await Invitation.countDocuments({ tenant_id: other._id }), 0);
-    assert.equal((await User.findById(user._id).select("+password")).password, before, "password unchanged");
+    assert.equal(result.mode, "existing");
+    assert.equal(await membershipService.getMembership(user._id, other._id), null, "no access before accepting");
+    await assert.rejects(() => inviteService.activateInvite(result.token, "new-password-1"), /already set up/);
+
+    const outsider = await makeUser(stranger, home._id);
+    await assert.rejects(() => inviteService.acceptInvite(result.token, outsider), /different email/);
+
+    await inviteService.acceptInvite(result.token, user);
     assert.equal((await membershipService.getMembership(user._id, other._id)).role_id.name, SYSTEM_ROLE.STAFF);
+    assert.equal((await User.findById(user._id).select("+password")).password, before, "password unchanged");
+    await assert.rejects(() => inviteService.acceptInvite(result.token, user), /no longer valid/, "single use");
   } finally {
-    await cleanup({ tenants: [home, other], emails: [email] });
+    await cleanup({ tenants: [home, other], emails: [email, stranger] });
+  }
+});
+
+test("invite: nobody can hand out a role stronger than their own", async () => {
+  await mongoose.connect(config.mongoUri);
+  const suffix = crypto.randomUUID().slice(0, 8);
+  const org = await makeTenant(suffix, "grant");
+  const email = `grant-${suffix}@example.test`;
+  const held = ["users.create", "users.update", "roles.update", "roles.create", "orders.view"];
+
+  try {
+    const strong = await roleService.createRole(org._id, { name: "Strong", permissions: ["payments.refund"] });
+    const weak = await roleService.createRole(org._id, { name: "Weak", permissions: ["orders.view"] }, held);
+    const invite = (roleId) => inviteService.inviteUser({ tenantId: org._id, firstName: "A", lastName: "B", email, roleId, held });
+    await assert.rejects(() => invite(strong._id), (err) => err.status === 403);
+
+    const { user } = await invite(weak._id);
+    const actor = { userId: new mongoose.Types.ObjectId(), permissions: held };
+    await assert.rejects(() => membershipService.updateMember(user._id, org._id, { roleId: strong._id }, actor), (err) => err.status === 403);
+    await assert.rejects(() => membershipService.updateMember(user._id, org._id, { status: "suspended" }, { ...actor, userId: user._id }), /your own access/);
+    await assert.rejects(() => roleService.createRole(org._id, { name: "Sneaky", permissions: ["payments.refund"] }, held), (err) => err.status === 403);
+    await assert.rejects(() => roleService.updateRole(weak._id, org._id, { permissions: ["orders.view", "payments.refund"] }, held), (err) => err.status === 403);
+    assert.ok(await roleService.updateRole(weak._id, org._id, { permissions: ["orders.view", "users.create"] }, held));
+
+    await membershipService.updateMember(user._id, org._id, { roleId: strong._id });
+    await assert.rejects(() => membershipService.removeMember(user._id, org._id, actor), (err) => err.status === 403, "can't remove someone stronger");
+  } finally {
+    await cleanup({ tenants: [org], emails: [email] });
   }
 });
 

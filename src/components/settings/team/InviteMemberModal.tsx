@@ -45,11 +45,10 @@ export function InviteMemberModal({ open, onOpenChange, roles }: InviteMemberMod
   const mutation = useMutation({
     mutationFn: sendInvitation,
     onSuccess: (res, values) => {
-      const added = res.data?.mode === "added";
       toast({
-        title: added ? "Added to your team" : "Invite sent",
-        description: added
-          ? `${values.email} already had an account; they can sign in and switch to this organisation.`
+        title: "Invite sent",
+        description: res.data?.mode === "existing"
+          ? `${values.email} already has an account; they can sign in from the email to join.`
           : `${values.email} will get an email to set their password.`,
         tone: "success",
       });
@@ -68,7 +67,7 @@ export function InviteMemberModal({ open, onOpenChange, roles }: InviteMemberMod
           <ModalHeader>
             <ModalTitle>Add a team member</ModalTitle>
             <ModalDescription>
-              A new email gets a link to set a password; an existing account is added straight away.
+              They get an email link: new people set a password, existing accounts sign in to accept.
             </ModalDescription>
           </ModalHeader>
 

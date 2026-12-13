@@ -2,6 +2,7 @@
 // eBay Sell Account business policies (fulfillment/payment/return) per tenant.
 
 const { getAccessToken, ebayHeaders, apiBaseUrlFor } = require("./ebay.api.service");
+const { exposedError } = require("../../utils/http/httpError");
 const { logger } = require("../../loaders/logging");
 
 const TTL_MS = 10 * 60 * 1000;
@@ -14,7 +15,7 @@ async function fetchPolicies(token, settings, resource, listKey, idKey) {
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`${resource} failed: ${res.status} ${text}`);
+    throw exposedError(`${resource} failed: ${res.status} ${text}`);
   }
 
   const data = await res.json();
@@ -27,7 +28,7 @@ async function getBusinessPolicies(settings) {
   if (cached && Date.now() < cached.expiry) return cached.data;
 
   const token = await getAccessToken(settings);
-  if (!token) throw new Error("Could not obtain eBay access token");
+  if (!token) throw exposedError("Could not obtain eBay access token");
 
   const [fulfillment, payment, returnPolicies] = await Promise.all([
     fetchPolicies(token, settings, "fulfillment_policy", "fulfillmentPolicies", "fulfillmentPolicyId"),

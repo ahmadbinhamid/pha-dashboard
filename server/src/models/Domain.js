@@ -8,7 +8,7 @@ const { DOMAIN_STATUS } = require("../constants/domain.constants");
 
 const domainSchema = buildSchema({
   tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", required: true, index: true },
-  // Unique via partial index, not unique:true, so soft-deleted names re-register
+  // Unique through the partial indexes below, so deleted names re-register.
   hostname: { type: String, required: true, trim: true, lowercase: true },
   status: {
     type: String,
@@ -22,9 +22,18 @@ const domainSchema = buildSchema({
   verified_at: { type: Date, default: null },
 });
 
+// Only a verified claim is exclusive, so nobody can squat on a domain.
 domainSchema.index(
   { hostname: 1 },
-  { unique: true, partialFilterExpression: { deleted_at: null } },
+  {
+    name: "unique_verified_hostname",
+    unique: true,
+    partialFilterExpression: { deleted_at: null, status: DOMAIN_STATUS.ACTIVE },
+  },
+);
+domainSchema.index(
+  { tenant_id: 1, hostname: 1 },
+  { name: "unique_hostname_per_tenant", unique: true, partialFilterExpression: { deleted_at: null } },
 );
 
 domainSchema.statics.generateVerificationToken = function generateVerificationToken() {

@@ -2,6 +2,7 @@
 
 const { unauthorized, forbidden } = require("../utils/http/response");
 const { verifyJwt } = require("../utils/auth/jwt");
+const { accountBlock } = require("../utils/auth/accountBlock");
 const userService = require("../services/user.service");
 const tenantService = require("../services/tenant.service");
 const membershipService = require("../services/membership.service");
@@ -16,20 +17,6 @@ function extractToken(req) {
   if (h.startsWith("Bearer ")) return h.slice(7).trim();
   const t = req.header("auth-token");
   if (t) return t.trim();
-  return null;
-}
-
-// iat is whole seconds; a token from the revoking second itself is refused.
-function isSessionRevoked(user, decoded) {
-  if (!user.sessions_revoked_at) return false;
-  return decoded.iat * 1000 <= user.sessions_revoked_at.getTime();
-}
-
-/** Shared account checks for tenant and platform tokens; null when fine. */
-function accountBlock(user, decoded) {
-  if (!user) return { status: 403, message: "Account not found or disabled" };
-  if (user.locked_at) return { status: 403, message: "This account has been locked. Contact support." };
-  if (isSessionRevoked(user, decoded)) return { status: 401, message: "Session ended, please sign in again" };
   return null;
 }
 
@@ -158,7 +145,6 @@ const tenantAdmin = (req, res, next) => {
 
 module.exports = {
   auth,
-  accountBlock,
   extractToken,
   requireRoles,
   requirePermission,

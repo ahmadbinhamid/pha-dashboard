@@ -77,7 +77,7 @@ async function makeFixture({ stockControl = true, stockCount = 5, withDomain = t
 
   if (stockControl) {
     const location = await Location.create({ tenant_id: tenantId, name: `Loc ${suffix}` });
-    await Inventory.create({ product: product._id, variant: null, location: location._id, stock_count: stockCount });
+    await Inventory.create({ tenant_id: tenantId, product: product._id, variant: null, location: location._id, stock_count: stockCount });
   }
 
   const listing = await MarketplaceListing.create({

@@ -9,10 +9,10 @@ const validate = require("../middlewares/validate");
 const v = require("../validators/campaign.validation");
 const ctrl = require("../controllers/campaign.controller");
 
-// Public: opened from emails, the unguessable token is the only credential.
 // Public: email clients fetch it as an image on every open.
 router.get("/countdown.png", validate(v.countdownImage), asyncHandler(ctrl.countdownImage));
 router.get("/c/:runId/:index/:contactId/:sig", validate(v.trackedClick), asyncHandler(ctrl.trackedClick));
+// Public: opened from emails, the unguessable token is the only credential.
 router.get("/unsubscribe/:token", validate(v.unsubscribe), asyncHandler(ctrl.unsubscribePage));
 router.post("/unsubscribe/:token", validate(v.unsubscribe), asyncHandler(ctrl.unsubscribe));
 

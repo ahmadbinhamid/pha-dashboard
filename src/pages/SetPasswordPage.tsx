@@ -9,7 +9,7 @@ import { FormField } from "@/components/ui/FormField";
 import Link from "@/components/ui/Link";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { INVITE_PASSWORD_MIN_LENGTH } from "@/config/access";
+import { PASSWORD_MIN_LENGTH } from "@/config/access";
 import { useToast } from "@/context";
 import { useAuth } from "@/context/auth";
 import { activateInvitation, getInvitationByToken } from "@/lib/api/access";
@@ -59,9 +59,9 @@ export default function SetPasswordPage() {
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setFormError("");
-    if (password.length < INVITE_PASSWORD_MIN_LENGTH)
+    if (password.length < PASSWORD_MIN_LENGTH)
       return setFormError(
-        `Use at least ${INVITE_PASSWORD_MIN_LENGTH} characters.`,
+        `Use at least ${PASSWORD_MIN_LENGTH} characters.`,
       );
     if (password !== confirm) return setFormError("Passwords don't match.");
     mutation.mutate();
@@ -124,7 +124,7 @@ export default function SetPasswordPage() {
             label="Password"
             htmlFor="password"
             required
-            hint={`At least ${INVITE_PASSWORD_MIN_LENGTH} characters.`}
+            hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}
           >
             <PasswordInput
               id="password"

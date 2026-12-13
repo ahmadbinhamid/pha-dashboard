@@ -1,3 +1,6 @@
+// utils/http/response.js
+// The API's one response shape.
+
 const _ = require("lodash");
 const { logger } = require("../../loaders/logging");
 const { sendErrorAlert } = require("../emailSender");
@@ -15,12 +18,19 @@ const created = (response, data, message = "Created") => {
   return response.status(201).json(payload);
 };
 
-const systemfailure = (response, err) => {
-  let message = "Error in handling this request. Please contact system admin.";
-  let status = 500;
+const GENERIC_FAILURE = "Something went wrong on our side. Please try again.";
 
-  if (typeof err === "object" && err.status) status = err.status;
-  if (typeof err === "object" && err.message) message = err.message;
+// Only deliberate errors keep their text; anything else could leak internals.
+function describeError(err) {
+  if (Number.isInteger(err?.status)) return { status: err.status, message: err.message };
+  if (err?.name === "ValidationError") return { status: 400, message: err.message };
+  if (err?.name === "CastError") return { status: 400, message: `Invalid ${err.path}` };
+  if (err?.code === 11000) return { status: 409, message: "That already exists" };
+  return { status: 500, message: err?.expose ? err.message : GENERIC_FAILURE };
+}
+
+const systemfailure = (response, err) => {
+  const { status, message } = describeError(err);
 
   // A deliberate httpError (has .status) is handled, so no stack or error level.
   if (Number.isInteger(err?.status)) {

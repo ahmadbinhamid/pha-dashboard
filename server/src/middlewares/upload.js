@@ -14,6 +14,7 @@ const {
   MAX_UPLOAD_FILES,
   UPLOAD_TYPE_ERROR,
   SPREADSHEET_TYPES,
+  TEXT_FORM_LIMITS,
 } = require("../constants/upload.constants");
 const { IMPORT_MAX_BYTES } = require("../constants/campaign.constants");
 
@@ -37,7 +38,7 @@ const fileFilter = (_req, file, cb) => {
   return cb(httpError(UPLOAD_TYPE_ERROR, 400), false);
 };
 
-const upload = multer({ storage, fileFilter, limits: { fileSize: MAX_UPLOAD_BYTES } });
+const upload = multer({ storage, fileFilter, limits: { fileSize: MAX_UPLOAD_BYTES, files: MAX_UPLOAD_FILES } });
 
 // req.file, req.files as an array, or req.files keyed by field.
 function uploadedFiles(req) {
@@ -114,4 +115,7 @@ function uploadSpreadsheet(field = "file") {
   return [withBadRequestErrors(spreadsheetUpload.single(field)), verifySpreadsheet];
 }
 
-module.exports = { upload, uploadFiles, uploadMultiple, uploadSpreadsheet, verifyUploadedFiles };
+/** Parses a multipart form that carries text fields only. */
+const textForm = withBadRequestErrors(multer({ limits: TEXT_FORM_LIMITS }).none());
+
+module.exports = { upload, textForm, uploadFiles, uploadMultiple, uploadSpreadsheet, verifyUploadedFiles };

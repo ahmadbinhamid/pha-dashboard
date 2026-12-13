@@ -6,7 +6,7 @@ const { ALL_PERMISSIONS } = require("../config/permissions");
 
 /** Tenant role; permissions are `group.action` keys from config/permissions */
 const roleSchema = buildSchema({
-  tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", required: true, index: true },
+  tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", required: true },
   name: { type: String, required: true, trim: true },
   description: { type: String, default: null, trim: true },
   permissions: {

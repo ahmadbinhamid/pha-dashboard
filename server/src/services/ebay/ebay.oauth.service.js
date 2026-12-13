@@ -2,13 +2,13 @@
 // eBay OAuth consent flow: exchanges the returned code for a refresh_token.
 
 const config = require("../../config");
+const { exposedError } = require("../../utils/http/httpError");
 const { logger } = require("../../loaders/logging");
-const { signJwt, verifyJwt } = require("../../utils/auth/jwt");
+const { signConnectState } = require("../../utils/auth/connectState");
 const { EBAY_SCOPES } = require("../../constants/ebay.constants");
 const ebayApiService = require("./ebay.api.service");
 
 const OAUTH_STATE_PURPOSE = "ebay_oauth";
-const OAUTH_STATE_TTL = "10m";
 
 const CONSENT_SCOPES = [
   EBAY_SCOPES.SELL_INVENTORY,
@@ -23,18 +23,17 @@ function authorizeBaseFor(sandbox) {
 
 function assertConfigured() {
   if (!config.ebay.clientId || !config.ebay.clientSecret || !config.ebay.redirectUri) {
-    throw new Error(
+    throw exposedError(
       "eBay OAuth is not configured — set EBAY_CLIENT_ID, EBAY_CLIENT_SECRET and EBAY_REDIRECT_URI",
     );
   }
 }
 
 // `sandbox` rides in the signed state so the callback knows the environment.
-function buildConsentUrl({ tenantId, sandbox }) {
+function buildConsentUrl({ tenantId, userId, sandbox }) {
   assertConfigured();
 
-  // Signed, not just base64'd, so state can't be forged to another tenant.
-  const state = signJwt({ tenant_id: String(tenantId), sandbox: !!sandbox, purpose: OAUTH_STATE_PURPOSE }, { expiresIn: OAUTH_STATE_TTL });
+  const state = signConnectState(OAUTH_STATE_PURPOSE, { tenantId, userId, sandbox: !!sandbox });
 
   const params = new URLSearchParams({
     client_id: config.ebay.clientId,
@@ -45,14 +44,6 @@ function buildConsentUrl({ tenantId, sandbox }) {
   });
 
   return `${authorizeBaseFor(sandbox)}?${params.toString()}`;
-}
-
-// Throws on any invalid state; never resolves to "no tenant".
-function resolveState(state) {
-  if (!state) throw new Error("Missing OAuth state");
-  const payload = verifyJwt(state);
-  if (payload.purpose !== OAUTH_STATE_PURPOSE) throw new Error("Invalid OAuth state");
-  return { tenantId: payload.tenant_id, sandbox: !!payload.sandbox };
 }
 
 // Authorization-code grant; later calls use the refresh_token grant.
@@ -75,12 +66,12 @@ async function exchangeCodeForRefreshToken(code, sandbox) {
   if (!res.ok) {
     const text = await res.text();
     logger.error("[ebay.oauth] Code exchange failed", { status: res.status, body: text });
-    throw new Error(`eBay code exchange failed: ${res.status} ${text}`);
+    throw exposedError(`eBay code exchange failed: ${res.status} ${text}`);
   }
 
   const data = await res.json();
-  if (!data.refresh_token) throw new Error("eBay token response did not include a refresh_token");
+  if (!data.refresh_token) throw exposedError("eBay token response did not include a refresh_token");
   return data.refresh_token;
 }
 
-module.exports = { buildConsentUrl, resolveState, exchangeCodeForRefreshToken };
+module.exports = { buildConsentUrl, OAUTH_STATE_PURPOSE, exchangeCodeForRefreshToken };

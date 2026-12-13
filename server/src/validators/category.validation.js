@@ -1,6 +1,7 @@
 // validators/category.validation.js
 
 const Joi = require("joi");
+const { objectId } = require("./fields");
 const {
   PRODUCT_CONDITION,
   PRODUCT_AUTHENTICITY,
@@ -13,8 +14,8 @@ const createCategory = {
       "any.required": "Category name is required",
     }),
     description: Joi.string().allow("").default(""),
-    thumbnail: Joi.string().allow("", null).default(null),
-    parent: Joi.string().allow("", null).default(null),
+    thumbnail: objectId.allow("", null).default(null),
+    parent: objectId.allow("", null).default(null),
     sort_order: Joi.number().integer().min(0).default(0),
   }),
 };
@@ -23,8 +24,8 @@ const updateCategory = {
   body: Joi.object({
     name: Joi.string().trim().min(1),
     description: Joi.string().allow(""),
-    thumbnail: Joi.string().allow("", null),
-    parent: Joi.string().allow("", null),
+    thumbnail: objectId.allow("", null),
+    parent: objectId.allow("", null),
     sort_order: Joi.number().integer().min(0),
     slug: Joi.string().trim(),
   }),
@@ -32,7 +33,7 @@ const updateCategory = {
 
 const byIdParam = {
   params: Joi.object({
-    id: Joi.string().required(),
+    id: objectId.required(),
   }),
 };
 

@@ -82,8 +82,8 @@ export interface InvitationPreview {
   first_name: string | null;
 }
 
-// Existing accounts join directly; new emails get a set-password link.
-export type InviteResult = { mode: "added"; email: string } | ({ mode: "invited" } & Invitation);
+// "existing" people sign in to accept; "invited" ones set a first password.
+export type InviteResult = { mode: "existing" | "invited" } & Invitation;
 
 /** The caller's standing in the current organisation. */
 export interface MyAccess {

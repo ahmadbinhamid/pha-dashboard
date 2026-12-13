@@ -77,7 +77,7 @@ async function makeTenantWithListings(count) {
       stock_control: true,
       attachments: [attachment._id],
     });
-    await Inventory.create({ product: product._id, variant: null, location: location._id, stock_count: 3 });
+    await Inventory.create({ tenant_id: tenantId, product: product._id, variant: null, location: location._id, stock_count: 3 });
     const listing = await MarketplaceListing.create({
       tenant_id: tenantId,
       product: product._id,

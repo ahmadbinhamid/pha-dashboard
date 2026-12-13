@@ -16,7 +16,7 @@ const {
 const baseSchema = new Schema(
   {
     // Denormalized from product so tenant scoping needs no populate.
-    tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", required: true, index: true },
+    tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", required: true },
     product: {
       type: Schema.Types.ObjectId,
       ref: "Product",

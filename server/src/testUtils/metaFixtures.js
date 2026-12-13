@@ -84,7 +84,7 @@ async function makeMetaListing(tenant, opts = {}) {
   const variantDoc = variant
     ? await ProductVariant.create({ tenant_id: tenant.tenantId, product: product._id, sku: `MPV-${suffix}`, price: 15, display_name: "Left" })
     : null;
-  await Inventory.create({ product: product._id, variant: variantDoc?._id ?? null, location: tenant.locationId, stock_count: stock });
+  await Inventory.create({ tenant_id: tenant.tenantId, product: product._id, variant: variantDoc?._id ?? null, location: tenant.locationId, stock_count: stock });
   const doc = await MarketplaceListing.create({
     tenant_id: tenant.tenantId, product: product._id, variant: variantDoc?._id ?? null, platform: "meta", state: "active",
     meta_product_category: "8526", push_seq: 1, ...listing,

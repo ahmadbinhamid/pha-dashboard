@@ -2,15 +2,9 @@
 
 const User = require("../models/User");
 const pushService = require("./push.service");
+const websocketService = require("./websocket.service");
 const { PUBLIC_SELECT } = require("../utils/user");
-
-async function listUsers(filter, { skip, limit, sort = { created_at: -1 } }) {
-  const [items, total] = await Promise.all([
-    User.find(filter).select(PUBLIC_SELECT).skip(skip).limit(limit).sort(sort),
-    User.countDocuments(filter),
-  ]);
-  return { items, total };
-}
+const { LOGIN_CODE } = require("../constants/user.constants");
 
 async function getPublicUserById(id) {
   return User.findById(id).select(PUBLIC_SELECT);
@@ -37,13 +31,6 @@ async function setTwoFactorEnabled(id, enabled) {
   );
 }
 
-async function deleteUser(id, tenantId) {
-  const user = await User.findOne({ _id: id, tenant_id: tenantId });
-  if (!user) return null;
-  await user.softDelete();
-  return user;
-}
-
 // ── Auth-related lookups ──
 
 // tenantId is set at registration; login/reset look up by email alone.
@@ -57,10 +44,6 @@ async function createUser(data) {
   return User.create(data);
 }
 
-async function findUserByEmailWithPassword(email) {
-  return User.findOne({ email }).select("+password");
-}
-
 // Email is unique per tenant only, so one person may have several accounts.
 async function findAllUsersByEmailWithPassword(email) {
   return User.find({ email }).select("+password");
@@ -71,18 +54,45 @@ async function findAllUsersByEmail(email) {
   return User.find({ email });
 }
 
-async function findUserByEmailWithOtp(email) {
-  return User.findOne({ email }).select("+otp +otp_expiry");
-}
-
 // `userIds` are password-verified; confirms the chosen tenant matches one.
 async function findUserAmongIdsForTenant(userIds, tenantId) {
   return User.findOne({ _id: { $in: userIds }, tenant_id: tenantId });
 }
 
-// Console OTP: the pending token names the account, so no email ambiguity.
-async function findUserByIdWithOtp(id) {
-  return User.findById(id).select("+otp +otp_expiry");
+// ── Emailed sign-in codes ──
+
+/** Saves a new code; only a stale guess window starts over. */
+async function storeLoginCode(user, { hash, expiry }) {
+  const now = new Date();
+  const windowOpen = user.otp_window_at && now - user.otp_window_at < LOGIN_CODE.WINDOW_MS;
+  await User.updateOne(
+    { _id: user._id },
+    {
+      $set: {
+        otp: hash,
+        otp_expiry: expiry,
+        ...(!windowOpen && { otp_attempts: 0, otp_window_at: now }),
+      },
+    },
+  );
+}
+
+/** Atomically spends one guess; null when no code is live or none are left. */
+async function claimLoginCodeAttempt(id, maxAttempts) {
+  return User.findOneAndUpdate(
+    { _id: id, otp: { $type: "string" }, otp_attempts: { $not: { $gte: maxAttempts } } },
+    { $inc: { otp_attempts: 1 } },
+    { new: true },
+  ).select("+otp");
+}
+
+/** True for the one caller that consumed this code. */
+async function clearLoginCode(id, hash) {
+  const result = await User.updateOne(
+    { _id: id, otp: hash },
+    { $set: { otp: null, otp_expiry: null, otp_attempts: 0, otp_window_at: null } },
+  );
+  return result.modifiedCount === 1;
 }
 
 async function findUserByResetToken(hashedToken) {
@@ -104,10 +114,28 @@ async function touchLastLogin(id) {
   }
 }
 
+// Push devices and open sockets would otherwise outlive the session.
+async function dropLiveAccess(id) {
+  websocketService.disconnectUser(id);
+  await pushService.removeUserDevices(id);
+}
+
 /** Every token issued before now stops working on its next request. */
 async function revokeSessions(id) {
-  await pushService.removeUserDevices(id);
-  return User.updateOne({ _id: id }, { $set: { sessions_revoked_at: new Date() } });
+  const result = await User.updateOne({ _id: id }, { $set: { sessions_revoked_at: new Date() } });
+  await dropLiveAccess(id);
+  return result;
+}
+
+/** Ends old sessions; keepNewSession spares a token signed right after. */
+async function setPassword(user, password, { keepNewSession = false } = {}) {
+  const now = Date.now();
+  user.password = password;
+  user.password_reset_token = null;
+  user.password_reset_expiry = null;
+  user.sessions_revoked_at = new Date(keepNewSession ? Math.floor(now / 1000) * 1000 - 1 : now);
+  await user.save();
+  await dropLiveAccess(user._id);
 }
 
 // Locking also ends live sessions; unlocking leaves them ended.
@@ -116,8 +144,9 @@ async function setUserLock(id, { locked, reason = null }) {
   const update = locked
     ? { locked_at: now, locked_reason: reason, sessions_revoked_at: now }
     : { locked_at: null, locked_reason: null };
-  if (locked) await pushService.removeUserDevices(id);
-  return User.findByIdAndUpdate(id, { $set: update }, { new: true, select: PUBLIC_SELECT }).lean();
+  const user = await User.findByIdAndUpdate(id, { $set: update }, { new: true, select: PUBLIC_SELECT }).lean();
+  if (locked) await dropLiveAccess(id);
+  return user;
 }
 
 async function saveUser(user) {
@@ -132,22 +161,21 @@ async function syncUserIndexes() {
 module.exports = {
   syncUserIndexes,
   findUserForAuth,
-  listUsers,
   getPublicUserById,
   updateUserProfile,
   setTwoFactorEnabled,
-  deleteUser,
   findUserByEmail,
   createUser,
-  findUserByEmailWithPassword,
   findAllUsersByEmailWithPassword,
   findAllUsersByEmail,
   findUserAmongIdsForTenant,
-  findUserByEmailWithOtp,
-  findUserByIdWithOtp,
+  storeLoginCode,
+  claimLoginCodeAttempt,
+  clearLoginCode,
   findUserByResetToken,
   findUserByIdWithPassword,
   saveUser,
+  setPassword,
   touchLastLogin,
   revokeSessions,
   setUserLock,

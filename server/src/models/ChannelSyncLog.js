@@ -8,7 +8,7 @@ const { CHANNEL_SYNC_LOG_STATUS } = require("../constants/channel.constants");
 
 const channelSyncLogSchema = buildSchema(
   {
-    tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", required: true, index: true },
+    tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", required: true },
     platform: { type: String, required: true },
     job_type: { type: String, required: true },
     entity_type: { type: String, default: null },

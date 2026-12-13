@@ -57,7 +57,7 @@ customerSchema.index(
     },
   },
 );
-customerSchema.index({ name: 1 });
+customerSchema.index({ tenant_id: 1, name: 1 });
 // Representatives of a business, and the business-name branch of search.
 customerSchema.index({ tenant_id: 1, business_id: 1 });
 // Covers listCustomers: filter by tenant_id, newest first.

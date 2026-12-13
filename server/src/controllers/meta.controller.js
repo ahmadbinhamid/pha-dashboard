@@ -4,9 +4,9 @@
 const oauthService = require("../services/meta/meta.oauth.service");
 const channelService = require("../services/marketplace/channel.service");
 const { logger } = require("../loaders/logging");
-const config = require("../config");
+const { relayCallback, finishConnect } = require("../utils/http/oauthConnect");
 const { MARKETPLACE_PLATFORM } = require("../constants/marketplace.constants");
-const { META_CONNECT_ERROR_REASON } = require("../constants/meta.constants");
+const { META_CONNECT_ERROR_REASON, META_OAUTH_STATE_PURPOSE } = require("../constants/meta.constants");
 const { success, badRequest, systemfailure } = require("../utils/http/response");
 
 const META = MARKETPLACE_PLATFORM.META;
@@ -23,7 +23,7 @@ exports.getConnectUrl = async (req, res) => {
   try {
     const storefrontCheck = await channelService.checkStorefrontRequirement(req.tenantId, META);
     if (!storefrontCheck.ok) return badRequest(res, storefrontCheck.reason);
-    return success(res, { url: oauthService.buildConsentUrl({ tenantId: req.tenantId }) });
+    return success(res, { url: oauthService.buildConsentUrl({ tenantId: req.tenantId, userId: req.user._id }) });
   } catch (err) {
     return systemfailure(res, err);
   }
@@ -41,24 +41,13 @@ async function connectIfSingleCatalog(tenantId) {
   }
 }
 
-// Public redirect target; trust comes from the signed `state`, not a JWT.
-exports.oauthCallback = async (req, res) => {
-  const redirect = (params) =>
-    res.redirect(`${config.emailBrand.clientUrl}/settings/integrations/meta?${new URLSearchParams(params).toString()}`);
-  try {
-    const { code, state, error: consentError } = req.query;
-    if (consentError) return redirect({ meta_connect: "error", reason: consentError });
-    if (!code || !state) return redirect({ meta_connect: "error", reason: "missing_code_or_state" });
-    const { tenantId } = oauthService.resolveState(state);
-    await oauthService.savePendingConnection({ tenantId, code });
-    return redirect({ meta_connect: (await connectIfSingleCatalog(tenantId)) ? "success" : "choose_catalog" });
-  } catch (err) {
-    logger.error("[meta.controller] oauthCallback error", { error: err.message, cause: err.cause ? String(err.cause) : undefined, code: err.code });
-    // NOTE: an expired signed state means the sign-in took over 10 minutes.
-    const reason = err.name === "TokenExpiredError" ? META_CONNECT_ERROR_REASON.STATE_EXPIRED : "exchange_failed";
-    return redirect({ meta_connect: "error", reason });
-  }
-};
+// Public: Meta redirects here after consent; nothing is stored yet.
+exports.oauthCallback = relayCallback(META, META_OAUTH_STATE_PURPOSE);
+
+exports.finishOAuth = finishConnect(META, META_OAUTH_STATE_PURPOSE, async (tenantId, code) => {
+  await oauthService.savePendingConnection({ tenantId, code });
+  return (await connectIfSingleCatalog(tenantId)) ? "success" : "choose_catalog";
+});
 
 // Granted catalogs for the picker; a Graph error surfaces with Meta's code.
 exports.getCatalogs = async (req, res) => {

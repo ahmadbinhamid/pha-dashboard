@@ -69,7 +69,7 @@ test("a legacy row without tenant_id still reads and updates through the product
 
   const record = await inventoryService.findRecord(legacyId, tenantId);
   assert.ok(record, "found via the product join, not tenant_id");
-  assert.equal(record.tenant_id, null);
+  assert.equal(record.tenant_id ?? null, null);
   assert.equal(await inventoryService.findRecord(legacyId, fixtureId()), null, "other tenants still can't see it");
 
   const listed = await inventoryService.listInventory(tenantId, { product: String(product._id) });

@@ -12,14 +12,15 @@ require("../../models/index");
 const ChannelConnection = require("../../models/ChannelConnection");
 const { decrypt, unpackCiphertext } = require("../../utils/crypto/tokenCipher");
 const oauthService = require("./google.oauth.service");
+const { signConnectState, readConnectState } = require("../../utils/auth/connectState");
 
 function jsonResponse(status, body) {
   return { ok: status >= 200 && status < 300, status, json: async () => body, text: async () => JSON.stringify(body) };
 }
 
-test("buildConsentUrl/resolveState: state carries ONLY tenant_id + purpose now — no merchant fields required or round-tripped", () => {
+test("buildConsentUrl: the state names the store and staff member who started", () => {
   const tenantId = fixtureId().toString();
-  const url = oauthService.buildConsentUrl({ tenantId });
+  const url = oauthService.buildConsentUrl({ tenantId, userId: "u1" });
 
   const parsed = new URL(url);
   assert.equal(parsed.searchParams.get("access_type"), "offline");
@@ -27,13 +28,16 @@ test("buildConsentUrl/resolveState: state carries ONLY tenant_id + purpose now �
   const state = parsed.searchParams.get("state");
   assert.ok(state, "a signed state must still be present — CSRF protection unchanged");
 
-  const resolved = oauthService.resolveState(state);
-  assert.deepEqual(resolved, { tenantId });
+  const payload = readConnectState(state, oauthService.OAUTH_STATE_PURPOSE);
+  assert.equal(payload.tenant_id, tenantId);
+  assert.equal(payload.user_id, "u1");
 });
 
-test("resolveState: still rejects a missing/invalid/wrong-purpose state exactly as before", () => {
-  assert.throws(() => oauthService.resolveState(null), /Missing OAuth state/);
-  assert.throws(() => oauthService.resolveState("not-a-real-jwt"));
+test("readConnectState: rejects a missing, forged or wrong-purpose state", () => {
+  assert.throws(() => readConnectState(null, "google_oauth"), /Missing OAuth state/);
+  assert.throws(() => readConnectState("not-a-real-jwt", "google_oauth"));
+  const ebayState = signConnectState("ebay_oauth", { tenantId: "t1", userId: "u1" });
+  assert.throws(() => readConnectState(ebayState, "google_oauth"), /Invalid OAuth state/);
 });
 
 test("savePendingConnection: saves a PENDING connection with just the token, no merchant fields set", async (t) => {

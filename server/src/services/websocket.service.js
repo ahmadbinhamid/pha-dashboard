@@ -1,11 +1,12 @@
 // services/websocket.service.js
+// The Socket.IO server, its Redis fan-out, and per-account disconnects.
 
 const Redis = require("ioredis");
 const { Server } = require("socket.io");
 const { createAdapter } = require("@socket.io/redis-adapter");
 const { Emitter } = require("@socket.io/redis-emitter");
 const { logger } = require("../loaders/logging");
-const { verifyJwt } = require("../utils/auth/jwt");
+const { corsOrigin } = require("../utils/http/corsOrigin");
 const { buildRedisOptions } = require("../utils/redisOptions");
 
 let io = null;
@@ -15,6 +16,10 @@ const redisClients = [];
 // Feature modules (e.g. chat) attach their own per-socket handlers.
 const connectionHandlers = [];
 
+// Longest delay setTimeout accepts; a later expiry just isn't timed.
+const MAX_TIMER_MS = 2 ** 31 - 1;
+const accountRoom = (userId) => `account:${userId}`;
+
 /** A Redis client whose errors are logged, never thrown as unhandled. */
 function redisClient(role) {
   const client = new Redis(buildRedisOptions());
@@ -23,11 +28,23 @@ function redisClient(role) {
   return client;
 }
 
-function initialize(httpServer) {
+// A socket outlives its handshake, so it is closed when its token expires.
+async function trackAccount(socket) {
+  const { sub, exp } = socket.user;
+  await socket.join(accountRoom(sub));
+  const remaining = exp * 1000 - Date.now();
+  if (!(remaining <= MAX_TIMER_MS)) return;
+  const timer = setTimeout(() => socket.disconnect(true), remaining);
+  timer.unref();
+  socket.on("disconnect", () => clearTimeout(timer));
+}
+
+/** `identify(token)` gives the staff claims for a token, or null. */
+function initialize(httpServer, { identify }) {
   const pubClient = redisClient("pub");
   io = new Server(httpServer, {
     cors: {
-      origin: "*",
+      origin: corsOrigin,
       methods: ["GET", "POST"],
     },
     // Shares rooms across API instances and receives worker emits.
@@ -39,21 +56,18 @@ function initialize(httpServer) {
       socket.handshake.auth?.token ||
       socket.handshake.headers?.authorization?.replace("Bearer ", "");
 
-    if (!token) {
-      // Anonymous sockets are allowed; staff rooms refuse them.
-      socket.user = null;
-      return next();
-    }
-
-    try {
-      const decoded = verifyJwt(token);
-      // One-step tokens (chat visitors, resets) are never a staff identity.
-      socket.user = decoded.purpose ? null : decoded;
-    } catch {
-      socket.user = null;
-    }
-
-    return next();
+    // Anonymous sockets are allowed; staff rooms refuse them.
+    identify(token).then(
+      (claims) => {
+        socket.user = claims;
+        next();
+      },
+      (err) => {
+        logger.warn({ message: "WebSocket identity check failed", err: err.message });
+        socket.user = null;
+        next();
+      },
+    );
   });
 
   io.on("connection", (socket) => {
@@ -63,6 +77,7 @@ function initialize(httpServer) {
       userId: socket.user?.sub ?? "anonymous",
     });
 
+    if (socket.user) void trackAccount(socket);
     for (const handler of connectionHandlers) handler(socket);
 
     socket.on("disconnect", (reason) => {
@@ -89,6 +104,12 @@ function emitToRoom(room, event, payload) {
   if (target) target.to(room).emit(event, payload);
 }
 
+/** Drops a user's live sockets; they rejoin only what they may still see. */
+function disconnectUser(userId) {
+  const target = io ?? emitter;
+  if (target) target.in(accountRoom(userId)).disconnectSockets(true);
+}
+
 /** Sockets in a room across every API instance; 0 when no server runs. */
 async function roomSize(room) {
   if (!io) return 0;
@@ -111,4 +132,4 @@ async function close() {
   await closeRedis();
 }
 
-module.exports = { initialize, initializeEmitter, onConnection, emitToRoom, roomSize, close };
+module.exports = { initialize, initializeEmitter, onConnection, emitToRoom, disconnectUser, roomSize, close };

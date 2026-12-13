@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/Badge";
 import { InlineNotice } from "@/components/ui/InlineNotice";
 import { useAuth, useToast } from "@/context";
 import { acceptInvitation, declineInvitation, getInvitationByToken, registerFromInvitation } from "@/lib/api/access";
+import { PASSWORD_MIN_LENGTH } from "@/config/access";
 import { setToken } from "@/lib/api/client";
 import { InviteShell } from "@/components/auth/InviteShell";
 
@@ -39,7 +40,7 @@ export default function InvitePage() {
   const registerMutation = useMutation({
     mutationFn: () => registerFromInvitation(token, { first_name: firstName, last_name: lastName, password }),
     onSuccess: (res) => {
-      // The API signs them in as part of joining — no second step.
+      // The API signs them in as part of joining, no second step.
       if (res.data?.token) setToken(res.data.token);
       toast({ title: `Welcome to ${orgName}`, tone: "success" });
       navigate("/");
@@ -192,7 +193,7 @@ export default function InvitePage() {
               <Input value={invite.email} readOnly disabled />
             </FormField>
 
-            <FormField label="Create a password" required hint="At least 6 characters.">
+            <FormField label="Create a password" required hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}>
               <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} />
             </FormField>
 

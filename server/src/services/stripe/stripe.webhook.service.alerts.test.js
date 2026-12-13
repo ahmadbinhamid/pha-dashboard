@@ -123,3 +123,23 @@ test("a failing alert doesn't fail the payment", async (t) => {
   await pay(t, order, TOTAL);
   assert.equal((await Order.findById(order._id).lean()).payment_status, "paid");
 });
+
+test("one store's signed event can't touch another store's payment", async (t) => {
+  spies(t);
+  const order = await makeOrder("storefront");
+  const suffix = crypto.randomUUID();
+  const [intentId, eventId] = [`pi_test_${suffix}`, `evt_foreign_${suffix}`];
+  const payment = await Payment.create({
+    tenant_id: order.tenant_id,
+    order: order._id,
+    provider: "stripe",
+    amount: TOTAL,
+    currency: "aud",
+    status: "pending",
+    stripe_payment_intent_id: intentId,
+  });
+  t.after(() => StripeProcessedEvent.deleteOne({ stripe_event_id: eventId }));
+  const object = { id: intentId, last_payment_error: { message: "x" } };
+  await handleEvent({ id: eventId, type: "payment_intent.payment_failed", data: { object } }, fixtureId());
+  assert.equal((await Payment.findById(payment._id)).status, "pending");
+});

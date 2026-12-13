@@ -16,6 +16,11 @@ export interface ChannelConnectOptionsProps {
   onChange: (value: ChannelConnectOptions) => void;
 }
 
+// "success", or the inline step still to do, e.g. "choose_account".
+export interface ChannelConnectResult {
+  result: string;
+}
+
 // What an inline setup step (e.g. Google's account picker) receives.
 export interface ChannelInlineStepProps {
   channel: ChannelSummary;

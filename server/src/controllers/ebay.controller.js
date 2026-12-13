@@ -9,6 +9,7 @@ const policiesService = require("../services/ebay/ebay.policies.service");
 const accountDeletionService = require("../services/ebay/ebay.account-deletion.service");
 const tenantService = require("../services/tenant.service");
 const { logger } = require("../loaders/logging");
+const { relayCallback, finishConnect } = require("../utils/http/oauthConnect");
 const config = require("../config");
 const {
   success,
@@ -218,40 +219,24 @@ exports.subscribeWebhook = async (req, res) => {
 exports.getConnectUrl = async (req, res) => {
   try {
     const sandbox = req.query.sandbox === "true";
-    const url = oauthService.buildConsentUrl({ tenantId: req.tenantId, sandbox });
+    const url = oauthService.buildConsentUrl({ tenantId: req.tenantId, userId: req.user._id, sandbox });
     return success(res, { url });
   } catch (err) {
     return systemfailure(res, err);
   }
 };
 
-// Public: eBay redirects here after consent; trust is the signed `state`.
-exports.oauthCallback = async (req, res) => {
-  const dashboardUrl = config.emailBrand.clientUrl;
-  const redirect = (params) => res.redirect(`${dashboardUrl}/settings?${new URLSearchParams(params).toString()}`);
+// Public: eBay redirects here after consent; nothing is stored yet.
+exports.oauthCallback = relayCallback("ebay", oauthService.OAUTH_STATE_PURPOSE);
 
-  try {
-    const { code, state, error: consentError } = req.query;
-    if (consentError) return redirect({ ebay_connect: "error", reason: consentError });
-    if (!code || !state) return redirect({ ebay_connect: "error", reason: "missing_code_or_state" });
-
-    const { tenantId, sandbox } = oauthService.resolveState(state);
-    const refreshToken = await oauthService.exchangeCodeForRefreshToken(code, sandbox);
-
-    let settings = await settingsService.upsertSettings(tenantId, { refresh_token: refreshToken, sandbox });
-    ebayApiService.clearTokenCache(tenantId);
-
-    if (!settings.merchant_location_key) {
-      settings = await autoFillMerchantLocationKey(tenantId, settings);
-    }
-
-    logger.info("[ebay.controller] Tenant connected via OAuth", { tenantId });
-    return redirect({ ebay_connect: "success" });
-  } catch (err) {
-    logger.error("[ebay.controller] oauthCallback error", { error: err.message });
-    return redirect({ ebay_connect: "error", reason: "exchange_failed" });
-  }
-};
+exports.finishOAuth = finishConnect("ebay", oauthService.OAUTH_STATE_PURPOSE, async (tenantId, code, { sandbox }) => {
+  const refreshToken = await oauthService.exchangeCodeForRefreshToken(code, !!sandbox);
+  const settings = await settingsService.upsertSettings(tenantId, { refresh_token: refreshToken, sandbox: !!sandbox });
+  ebayApiService.clearTokenCache(tenantId);
+  if (!settings.merchant_location_key) await autoFillMerchantLocationKey(tenantId, settings);
+  logger.info("[ebay.controller] Tenant connected via OAuth", { tenantId });
+  return "success";
+});
 
 // Best-effort fill of the seller's merchant location; never fails the connect.
 async function autoFillMerchantLocationKey(tenantId, settings) {

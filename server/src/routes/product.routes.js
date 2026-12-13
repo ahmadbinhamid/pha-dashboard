@@ -43,7 +43,7 @@ router.put(
   "/:id",
   auth(), requirePermission("products.update"),
   formFields,
-  validate(v.byIdParam),
+  validate(v.updateProduct),
   asyncHandler(ctrl.updateProduct),
 );
 router.delete(
@@ -68,7 +68,7 @@ router.put(
   "/:id/variants/:variantId",
   auth(), requirePermission("products.update"),
   formFields,
-  validate(v.byVariantParam),
+  validate(v.updateVariant),
   asyncHandler(ctrl.updateVariant),
 );
 router.post(

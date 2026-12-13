@@ -1,9 +1,15 @@
+// utils/user.js
+// What may leave the API about an account.
+
 const PRIVATE_FIELDS = [
   "password",
   "otp",
   "otp_expiry",
+  "otp_attempts",
+  "otp_window_at",
   "password_reset_token",
   "password_reset_expiry",
+  "sessions_revoked_at",
   "deleted_at",
   "deleted_by",
 ];

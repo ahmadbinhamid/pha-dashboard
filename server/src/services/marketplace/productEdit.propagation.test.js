@@ -69,7 +69,7 @@ async function makeFixture() {
     attachments: [photo._id],
   });
   const location = await Location.create({ tenant_id: tenantId, name: `Loc ${suffix}` });
-  await Inventory.create({ product: product._id, variant: null, location: location._id, stock_count: 3 });
+  await Inventory.create({ tenant_id: tenantId, product: product._id, variant: null, location: location._id, stock_count: 3 });
   await Domain.create({
     tenant_id: tenantId,
     hostname: `store-${suffix}.example.com`,

@@ -5,6 +5,7 @@ const { Types } = require("mongoose");
 const Membership = require("../models/Membership");
 const { toUploadUrl } = require("../utils/uploadUrl");
 const Role = require("../models/Role");
+const websocketService = require("./websocket.service");
 const {
   SYSTEM_ROLE,
   MEMBERSHIP_STATUS,
@@ -12,6 +13,7 @@ const {
   OWNER_ACCOUNT_ROLES,
 } = require("../constants/access.constants");
 const { ALL_PERMISSIONS } = require("../config/permissions");
+const { httpError } = require("../utils/http/httpError");
 
 function isAdminRole(role) {
   return role?.name === SYSTEM_ROLE.ADMIN;
@@ -19,6 +21,13 @@ function isAdminRole(role) {
 
 function toObjectId(id) {
   return typeof id === "string" ? new Types.ObjectId(id) : id;
+}
+
+/** Nobody can hand out, or take over, access they don't hold themselves. */
+function assertWithinGrant(permissions = [], held = ALL_PERMISSIONS) {
+  const missing = permissions.filter((p) => !held.includes(p));
+  if (!missing.length) return;
+  throw httpError(`You can't manage access you don't have yourself: ${missing.join(", ")}`, 403);
 }
 
 /** The members of one organisation, with their user and role resolved. */
@@ -80,50 +89,62 @@ async function addMember({ tenantId, userId, roleId, invitedBy = null }) {
   return membership.toObject();
 }
 
-/** Changes someone's role or suspends/restores them; refuses an Admin. */
-async function updateMember(userId, tenantId, { roleId, status }) {
-  const membership = await Membership.findOne({ user_id: userId, tenant_id: tenantId }).populate("role_id", "name");
+/** A member the actor may manage: not an Admin, not stronger than them. */
+async function findManageableMember(userId, tenantId, adminMessage, { permissions } = {}) {
+  const membership = await Membership.findOne({ user_id: userId, tenant_id: tenantId })
+    .populate("role_id", "name permissions");
   if (!membership) return null;
+  if (isAdminRole(membership.role_id)) throw httpError(adminMessage, 403);
+  assertWithinGrant(membership.role_id?.permissions, permissions);
+  return membership;
+}
 
-  if (isAdminRole(membership.role_id)) {
-    const err = new Error("An Admin's access can't be changed.");
-    err.status = 403;
-    throw err;
+/** A role of this tenant that may be given out; the Admin role never is. */
+async function assignableRole(tenantId, roleId, heldPermissions) {
+  const role = await Role.findOne({ _id: roleId, tenant_id: tenantId }).lean();
+  if (!role) throw httpError("That role doesn't belong to this organisation.", 422);
+  if (isAdminRole(role)) throw httpError("The Admin role can't be given to someone else.", 422);
+  assertWithinGrant(role.permissions, heldPermissions);
+  return role;
+}
+
+/** Changes someone's role or suspends/restores them; refuses an Admin. */
+async function updateMember(userId, tenantId, { roleId, status }, actor = {}) {
+  const membership = await findManageableMember(userId, tenantId, "An Admin's access can't be changed.", actor);
+  if (!membership) return null;
+  if (actor.userId && String(actor.userId) === String(userId)) {
+    throw httpError("You can't change your own access.", 403);
   }
 
   if (roleId !== undefined) {
-    const role = await Role.findOne({ _id: roleId, tenant_id: tenantId }).lean();
-    if (!role) {
-      const err = new Error("That role doesn't belong to this organisation.");
-      err.status = 422;
-      throw err;
-    }
-    if (isAdminRole(role)) {
-      const err = new Error("The Admin role can't be given to someone else.");
-      err.status = 422;
-      throw err;
-    }
-    membership.role_id = roleId;
+    membership.role_id = (await assignableRole(tenantId, roleId, actor.permissions))._id;
   }
   if (status !== undefined) membership.status = status;
 
   await membership.save();
+  websocketService.disconnectUser(userId);
   return getMembership(userId, tenantId);
 }
 
-/** Removes one membership; the oldest remaining one becomes the default. */
-async function removeMember(userId, tenantId) {
-  const membership = await Membership.findOne({ user_id: userId, tenant_id: tenantId }).populate("role_id", "name");
-  if (!membership) return null;
+/** After a role's permissions change, its holders' sockets rejoin afresh. */
+async function reconnectRoleHolders(roleId, tenantId) {
+  const holders = await Membership.find({ tenant_id: tenantId, role_id: roleId }).select("user_id").lean();
+  for (const { user_id: userId } of holders) websocketService.disconnectUser(userId);
+}
 
-  if (isAdminRole(membership.role_id)) {
-    const err = new Error("An Admin can't be removed from the organisation.");
-    err.status = 403;
-    throw err;
-  }
+/** Removes one membership; the oldest remaining one becomes the default. */
+async function removeMember(userId, tenantId, actor = {}) {
+  const membership = await findManageableMember(
+    userId,
+    tenantId,
+    "An Admin can't be removed from the organisation.",
+    actor,
+  );
+  if (!membership) return null;
 
   const wasDefault = membership.is_default;
   await membership.deleteOne();
+  websocketService.disconnectUser(userId);
 
   if (wasDefault) {
     const next = await Membership.findOne({ user_id: userId }).sort({ joined_at: 1 });
@@ -211,6 +232,8 @@ async function countMembersByRole(tenantId) {
 }
 
 module.exports = {
+  assertWithinGrant,
+  assignableRole,
   listUsersWithPermission,
   listMembers,
   getMembership,
@@ -219,6 +242,7 @@ module.exports = {
   addMember,
   updateMember,
   removeMember,
+  reconnectRoleHolders,
   setDefaultMembership,
   getPermissions,
   hasPermission,

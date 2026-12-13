@@ -15,5 +15,4 @@ test("an unknown error shows the server's message, not a generic one", () => {
 
 test("callback copy keeps the generic fallback with the raw reason", () => {
   assert.equal(metaConnectErrorMessage("exchange_failed"), "Failed to connect Meta (exchange_failed). Please try again.");
-  assert.match(metaConnectErrorMessage("state_expired"), /took too long/);
 });

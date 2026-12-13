@@ -44,7 +44,7 @@ async function automation(kind, overrides = {}) {
 
 async function product() {
   const id = crypto.randomUUID();
-  return Product.create({ tenant_id: TENANT, title: `Pads ${id}`, slug: `pads-${id}`, price: 89.95 });
+  return Product.create({ tenant_id: TENANT, title: `Pads ${id}`, slug: `pads-${id}`, price: 89.95, status: "active", is_published_online: true });
 }
 
 async function order(email, daysAgo, status = "paid") {

@@ -160,7 +160,7 @@ const PERMISSION_GROUPS = [
   {
     key: "roles",
     label: "Roles & Permissions",
-    description: "What each role is allowed to do. Grant with care: it implies every other permission.",
+    description: "What each role is allowed to do. People can only give out access they hold themselves.",
     actions: { view: "View roles", create: "Create roles", update: "Edit roles", delete: "Delete roles" },
   },
   {

@@ -547,20 +547,23 @@ granting consent.
 Restructured into two authenticated steps either side of the OAuth
 redirect:
 
-1. **`GET /google/oauth/connect-url`** — no query params any more.
-   `google.oauth.service.js#buildConsentUrl({ tenantId })` signs a state
-   carrying only `{ tenant_id, purpose }`. **The CSRF-relevant part of this
-   mechanism — a signed, time-limited, purpose-checked token round-tripped
-   through Google, verified with `resolveState` on the way back — is
-   completely unchanged**, it just carries fewer fields now.
+1. **`GET /google/oauth/connect-url`** (authenticated) —
+   `google.oauth.service.js#buildConsentUrl({ tenantId, userId })` signs a
+   10-minute state (`utils/auth/connectState.js`) naming the store, the staff
+   member and the platform.
 2. Google's hosted consent screen.
-3. **`GET /google/oauth/callback`** (public, unchanged trust model) —
-   `resolveState` → `google.oauth.service.js#savePendingConnection`
-   exchanges the code and saves ONLY the token, under a new
-   `ChannelConnection` status, `PENDING` (see
-   `constants/channel.constants.js`) — no `ensureDataSource` call happens
-   here any more, since there's no `merchantId` yet. Redirects to
-   `/settings/google?google_connect=choose_account`.
+3. **`GET /google/oauth/callback`** (public) — checks the state's signature
+   and stores **nothing**. It redirects to
+   `/settings/integrations/google?google_connect=finish#code=…&state=…`. The
+   code sits in the fragment so it never reaches server logs.
+3b. **`POST /google/oauth/finish`** (authenticated, `{ code, state }`) — only
+   the same user in the same store that started the sign-in may finish it;
+   anyone else gets `403 wrong_session`. This is what stops a consent link
+   sent to another seller from linking *their* account to the sender's store.
+   It then exchanges the code and saves only the token as a `PENDING`
+   `ChannelConnection`, returning `{ result: "choose_account" }`.
+
+   eBay and Meta share steps 1–3b through `utils/http/oauthConnect.js`.
 4. **`GET /google/oauth/accounts`** (authenticated) — the dashboard calls
    this on landing back with `choose_account`. Loads the tenant's
    `PENDING` connection's token and calls the Merchant API's
@@ -1208,8 +1211,8 @@ off the breaker, shows "Reconnect Meta"); anything else keeps its HTTP status
   callback; several show the picker.
 
 Routes (`routes/meta.routes.js`): `GET /meta/oauth/connect-url`, public
-`GET /meta/oauth/callback`, `GET /meta/oauth/catalogs`, `POST
-/meta/oauth/complete` (`{ catalogId }`, which must be one the token was granted). Listings use
+`GET /meta/oauth/callback`, `POST /meta/oauth/finish`, `GET
+/meta/oauth/catalogs`, `POST /meta/oauth/complete` (`{ catalogId }`, which must be one the token was granted). Listings use
 the generic `/listings` API only.
 
 ### What a fourth channel would need

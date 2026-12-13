@@ -5,23 +5,28 @@ const nodemailer = require("nodemailer");
 const Tenant = require("../../models/Tenant");
 const { logger } = require("../../loaders/logging");
 const { encrypt, decrypt } = require("../../utils/crypto/tokenCipher");
+const { assertPublicHost } = require("../../utils/publicHost");
+const { httpError } = require("../../utils/http/httpError");
+const config = require("../../config");
 const { CONNECTION_STATUS } = require("../../constants/tenant.constants");
 
 const SMTP_SELECT = "+smtp_pass_ciphertext +smtp_pass_iv +smtp_pass_tag";
 
-function httpError(message, status) {
-  return Object.assign(new Error(message), { status });
-}
-
 function decryptPass(tenant) {
   return decrypt({ ciphertext: tenant.smtp_pass_ciphertext, iv: tenant.smtp_pass_iv, tag: tenant.smtp_pass_tag });
+}
+
+// NOTE: production only, as local mail catchers run on localhost.
+async function assertSafeHost(host) {
+  if (config.env === "production") await assertPublicHost(host);
 }
 
 function buildTransporter({ host, port, user, pass }) {
   return nodemailer.createTransport({
     host,
     port,
-    secure: port === 465, // 587/25/2525 all expect STARTTLS, not implicit TLS
+    // 587/25/2525 all expect STARTTLS, not implicit TLS.
+    secure: port === 465,
     auth: { user, pass },
     // Conservative pooling: tenant mailbox providers throttle aggressively.
     pool: true,
@@ -66,6 +71,9 @@ async function getDecryptedSmtpCredentials(tenantId) {
 async function getTransporterForTenant(tenantId) {
   const creds = await getDecryptedSmtpCredentials(tenantId);
   if (!creds) return null;
+
+  // Checked per use as well as on save: DNS can change after saving.
+  await assertSafeHost(creds.host);
 
   const key = String(tenantId);
   const fp = fingerprint(creds);
@@ -114,6 +122,7 @@ async function updateSmtpCredentials(tenantId, { host, port, user, pass, from_na
       throw httpError("Host, port, username and password are all required to connect", 400);
     }
 
+    await assertSafeHost(finalHost);
     try {
       await buildTransporter({ host: finalHost, port: finalPort, user: finalUser, pass: finalPass }).verify();
     } catch (err) {

@@ -5,7 +5,7 @@ const router = require("express").Router();
 const asyncHandler = require("../middlewares/asyncHandler");
 const validate = require("../middlewares/validate");
 const { auth, requirePermission } = require("../middlewares/auth");
-const { inviteActivateLimiter } = require("../middlewares/rateLimit");
+const { inviteActivateLimiter, inviteLookupLimiter } = require("../middlewares/rateLimit");
 const V = require("../validators/access.validation");
 const ctrl = require("../controllers/invitation.controller");
 
@@ -32,8 +32,8 @@ router.post("/token/:token/accept", auth(), validate(V.invitationTokenParam), as
 router.post("/token/:token/decline", auth(), validate(V.invitationTokenParam), asyncHandler(ctrl.declineInvitation));
 
 // ── Public: under /token so an id is never read as a token ──
-router.get("/token/:token", validate(V.invitationTokenParam), asyncHandler(ctrl.getInvitationByToken));
-router.post("/token/:token/register", validate(V.registerFromInvitation), asyncHandler(ctrl.registerFromInvitation));
+router.get("/token/:token", inviteLookupLimiter, validate(V.invitationTokenParam), asyncHandler(ctrl.getInvitationByToken));
+router.post("/token/:token/register", inviteActivateLimiter, validate(V.registerFromInvitation), asyncHandler(ctrl.registerFromInvitation));
 // Rate-limited like login: the token is the only credential here.
 router.post("/token/:token/activate", inviteActivateLimiter, validate(V.activateInvitation), asyncHandler(ctrl.activateInvitation));
 

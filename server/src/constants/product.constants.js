@@ -53,13 +53,21 @@ const STOCK_STATUS = Object.freeze({
   OUT_OF_STOCK: "out_of_stock",
 });
 
-// Staff-only product fields, stripped from guest (storefront) responses.
-const PRODUCT_PRIVATE_FIELDS = ["cost_price", "internal_notes", "bay"];
+// Who sees drafts and private fields; counter sales need the full catalogue.
+const PRODUCT_STAFF_PERMISSIONS = Object.freeze(["products.view", "orders.create", "orders.update"]);
+
+// Choice combinations one product may generate; each becomes a stored row.
+const MAX_PRODUCT_VARIANTS = 500;
+
+// Stripped from guest (storefront) responses.
+const PRODUCT_PRIVATE_FIELDS = ["cost_price", "internal_notes", "bay", "digital_file"];
 
 // Display-only; InventorySettings.low_stock_threshold drives restock emails.
 const STOCK_LOW_THRESHOLD = 3;
 
 module.exports = {
+  PRODUCT_STAFF_PERMISSIONS,
+  MAX_PRODUCT_VARIANTS,
   PRODUCT_PRIVATE_FIELDS,
   PRODUCT_TYPE,
   PRODUCT_STATUS,

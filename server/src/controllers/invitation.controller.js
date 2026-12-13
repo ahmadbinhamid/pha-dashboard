@@ -4,14 +4,15 @@
 const config = require("../config");
 const { signJwt } = require("../utils/auth/jwt");
 const inviteService = require("../services/invite.service");
+const { requestPermissions } = require("../services/membership.service");
 const { getCompanyProfile } = require("../services/tenant-settings.service");
-const { sendTeamInvite, sendTeamSetPassword, sendTeamAdded } = require("../services/email/email.service");
+const { sendTeamInvite, sendTeamSetPassword } = require("../services/email/email.service");
 const { success, created, notFound, systemfailure } = require("../utils/http/response");
 
 const clientUrl = (path) => `${config.emailBrand.clientUrl.replace(/\/$/, "")}${path}`;
 const setPasswordUrl = (token) => clientUrl(`/set-password?token=${encodeURIComponent(token)}`);
-// Pre-flow invites still land on the old join page.
-const legacyInviteUrl = (token) => clientUrl(`/invite?token=${encodeURIComponent(token)}`);
+// People who already have an account sign in there to accept.
+const joinUrl = (token) => clientUrl(`/invite?token=${encodeURIComponent(token)}`);
 
 const fullName = (user) => (user ? `${user.first_name} ${user.last_name}`.trim() : null);
 
@@ -31,12 +32,12 @@ async function deliverSetPassword({ tenantId, email, firstName, token, inviter }
   });
 }
 
-async function deliverLegacyInvite({ tenantId, invitation, token, inviter }) {
+async function deliverJoinInvite({ tenantId, invitation, token, inviter }) {
   return sendTeamInvite({
     ...(await teamEmailContext(tenantId, inviter)),
     to: invitation.email,
     roleName: invitation.role_id?.name || null,
-    inviteUrl: legacyInviteUrl(token),
+    inviteUrl: joinUrl(token),
     expiresAt: invitation.expires_at,
   });
 }
@@ -62,16 +63,13 @@ exports.sendInvitation = async (req, res) => {
       email,
       roleId: role_id || null,
       invitedBy: req.user._id,
+      held: requestPermissions(req),
     });
 
-    if (result.mode === "added") {
-      await sendTeamAdded({
-        ...(await teamEmailContext(req.tenantId, req.user)),
-        to: email,
-        firstName: result.user.first_name,
-        loginUrl: clientUrl("/login"),
-      });
-      return created(res, { mode: "added", email }, "They already had an account and were added to this organisation");
+    if (result.mode === "existing") {
+      const { invitation, token } = result;
+      await deliverJoinInvite({ tenantId: req.tenantId, invitation, token, inviter: req.user });
+      return created(res, { mode: "existing", ...invitation }, "Invite sent; they can join once they accept it");
     }
 
     await deliverSetPassword({ tenantId: req.tenantId, email, firstName: first_name, token: result.token, inviter: req.user });
@@ -94,7 +92,7 @@ exports.resendInvitation = async (req, res) => {
     if (pendingUser) {
       await deliverSetPassword({ tenantId: req.tenantId, email: invitation.email, firstName: pendingUser.first_name, token, inviter: req.user });
     } else {
-      await deliverLegacyInvite({ tenantId: req.tenantId, invitation, token, inviter: req.user });
+      await deliverJoinInvite({ tenantId: req.tenantId, invitation, token, inviter: req.user });
     }
     return success(res, invitation, "Invite resent; the previous link no longer works");
   } catch (err) {

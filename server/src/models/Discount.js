@@ -8,7 +8,7 @@ const { DISCOUNT_TYPE, DISCOUNT_SCOPE, MAX_ORDER_NUMBER } = require("../constant
 const discountSchema = buildSchema({
   tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", required: true },
   name: { type: String, required: true, trim: true },
-  // Null for automatic discounts, unique per tenant otherwise (service-checked).
+  // Null for automatic discounts, unique per tenant otherwise.
   code: { type: String, default: null, trim: true, uppercase: true },
   is_automatic: { type: Boolean, default: false },
   discount_type: { type: String, enum: Object.values(DISCOUNT_TYPE), required: true },
@@ -35,7 +35,11 @@ const discountSchema = buildSchema({
   code_valid_days: { type: Number, default: null, min: 1 },
 });
 
-discountSchema.index({ tenant_id: 1, code: 1 });
+// The service checks first; this settles two saves racing for one code.
+discountSchema.index(
+  { tenant_id: 1, code: 1 },
+  { unique: true, partialFilterExpression: { code: { $type: "string" }, deleted_at: null } },
+);
 discountSchema.index({ tenant_id: 1, is_automatic: 1, active: 1 });
 
 module.exports = model("Discount", discountSchema);

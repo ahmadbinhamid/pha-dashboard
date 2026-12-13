@@ -5,6 +5,7 @@ const router = require("express").Router();
 const asyncHandler = require("../middlewares/asyncHandler");
 const { auth, requirePermission } = require("../middlewares/auth");
 const validate = require("../middlewares/validate");
+const connectV = require("../validators/oauth-connect.validation");
 const oauthV = require("../validators/google.oauth.validation");
 const ctrl = require("../controllers/google.controller");
 const listingCtrl = require("../controllers/listing.controller");
@@ -17,6 +18,7 @@ const GOOGLE = MARKETPLACE_PLATFORM.GOOGLE;
 router.get("/oauth/connect-url", auth(), requirePermission("integrations.update"), asyncHandler(ctrl.getConnectUrl));
 // Public — Google redirects the browser here directly, no JWT available.
 router.get("/oauth/callback", asyncHandler(ctrl.oauthCallback));
+router.post("/oauth/finish", auth(), requirePermission("integrations.update"), validate(connectV.finishConnect), asyncHandler(ctrl.finishOAuth));
 router.get("/oauth/accounts", auth(), requirePermission("integrations.update"), asyncHandler(ctrl.getAccounts));
 router.post("/oauth/complete", auth(), requirePermission("integrations.update"), validate(oauthV.completeConnect), asyncHandler(ctrl.completeConnect));
 
