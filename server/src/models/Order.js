@@ -214,20 +214,18 @@ const orderSchema = buildSchema({
 });
 
 // New orders have real item ids, or refunds would demand a migration.
-orderSchema.pre("save", function (next) {
+orderSchema.pre("save", function () {
   if (this.isNew && !this.item_ids_migrated_at) {
     this.item_ids_migrated_at = new Date();
   }
-  next();
 });
 
 // Stamped on every path into completed; reopening clears it for a re-stamp.
-orderSchema.pre("save", function (next) {
-  if (!this.isModified("fulfillment_status")) return next();
+orderSchema.pre("save", function () {
+  if (!this.isModified("fulfillment_status")) return;
   const completed = this.fulfillment_status === ORDER_FULFILLMENT_STATUS.COMPLETED;
   if (completed && !this.fulfilled_at) this.fulfilled_at = new Date();
   if (!completed) this.fulfilled_at = null;
-  next();
 });
 
 // Every lookup is inside one tenant, so each index starts with it.

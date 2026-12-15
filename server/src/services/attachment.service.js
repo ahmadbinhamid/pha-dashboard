@@ -52,7 +52,7 @@ function removeAttachmentFile(fileName) {
 
 /** Tenant-scoped; null when the attachment isn't this tenant's. */
 async function updateAttachmentAlt(id, tenantId, alt) {
-  return Attachment.findOneAndUpdate({ _id: id, tenant_id: tenantId }, { $set: { alt } }, { new: true });
+  return Attachment.findOneAndUpdate({ _id: id, tenant_id: tenantId }, { $set: { alt } }, { returnDocument: "after" });
 }
 
 async function remove(attachment) {

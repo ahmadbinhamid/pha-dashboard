@@ -163,7 +163,7 @@ async function changeTenantStatus(id, transition, { reason = null } = {}, actor)
     status_changed_by: actor.user._id,
     delete_after: step.to === TENANT_STATUS.ARCHIVED ? new Date(now.getTime() + config.platform.archiveGraceDays * DAY_MS) : null,
   };
-  const tenant = await Tenant.findOneAndUpdate({ _id: id, status: { $in: step.from } }, { $set: update }, { new: true })
+  const tenant = await Tenant.findOneAndUpdate({ _id: id, status: { $in: step.from } }, { $set: update }, { returnDocument: "after" })
     .select(LIST_SELECT)
     .lean();
   if (!tenant) {

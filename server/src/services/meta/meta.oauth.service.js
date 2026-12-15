@@ -93,7 +93,7 @@ async function savePendingConnection({ tenantId, code }) {
       },
       $setOnInsert: { tenant_id: tenantId, platform: PLATFORM },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
   );
   logger.info("[meta.oauth] consent completed, awaiting catalog selection", { tenantId: String(tenantId) });
 }
@@ -145,7 +145,7 @@ async function saveConnectedCatalog(tenantId, catalog, businessId) {
       },
     },
     // strict:false keeps discriminator fields; no upsert, a missing row is null.
-    { new: true, strict: false },
+    { returnDocument: "after", strict: false },
   );
   logger.info("[meta.oauth] tenant connected", { tenantId: String(tenantId), businessId, catalogId: catalog.id });
   return conn;

@@ -61,7 +61,7 @@ async function recordFailure(tenantId, platform, err) {
   const updated = await ChannelConnection.findOneAndUpdate(
     { tenant_id: tenantId, platform },
     { $inc: { consecutive_failures: 1 }, $set: { last_error: err.message } },
-    { new: true, upsert: true, setDefaultsOnInsert: true },
+    { returnDocument: "after", upsert: true, setDefaultsOnInsert: true },
   );
 
   const failures = updated?.consecutive_failures ?? 0;

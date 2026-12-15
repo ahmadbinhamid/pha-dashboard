@@ -28,7 +28,7 @@ async function nextRefundNumber(tenantId) {
   const counter = await Counter.findOneAndUpdate(
     { _id: tenantCounterKey(tenantId, "refund_number") },
     { $inc: { seq: 1 } },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: "after" },
   );
   return `CN-${String(counter.seq).padStart(5, "0")}`;
 }
@@ -132,7 +132,7 @@ async function acquireRefundLock(orderId, tenantId) {
         $or: [{ refund_lock_at: null }, { refund_lock_at: { $lt: staleCutoff } }],
       },
       { $set: { refund_lock_at: new Date(), refund_lock_token: token } },
-      { new: true },
+      { returnDocument: "after" },
     );
     if (claimed) return { order: claimed, token };
 

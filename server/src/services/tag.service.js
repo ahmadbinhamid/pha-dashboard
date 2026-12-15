@@ -84,7 +84,7 @@ async function addToQueue(tenantId, userId, { product_id, copies, mode = TAG_QUE
   return TagQueueItem.findOneAndUpdate(
     filter,
     { $set: { copies: clampCopies(requested, stock), added_by: userId ?? null } },
-    { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true, runValidators: true },
   );
 }
 
@@ -94,7 +94,7 @@ async function updateQueueItem(tenantId, id, { copies }) {
   return TagQueueItem.findOneAndUpdate(
     { _id: id, tenant_id: tenantId },
     { $set: { copies: clampCopies(copies, await stockOf(item.product)) } },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   );
 }
 
@@ -233,7 +233,7 @@ async function getStyle(tenantId) {
   const doc = await TagSettings.findOneAndUpdate(
     { tenant_id: tenantId },
     { $setOnInsert: { tenant_id: tenantId } },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
   ).lean();
   return toStyle(doc);
 }
@@ -243,7 +243,7 @@ async function updateStyle(tenantId, patch) {
   const doc = await TagSettings.findOneAndUpdate(
     { tenant_id: tenantId },
     { $set: style, $unset: { show_note: 1, show_stock_number: 1, show_bay: 1, title_size: 1 } },
-    { upsert: true, new: true, runValidators: true, strict: false },
+    { upsert: true, returnDocument: "after", runValidators: true, strict: false },
   ).lean();
   return toStyle(doc);
 }

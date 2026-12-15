@@ -144,7 +144,7 @@ async function fanOutMarketplaceInventory(productId, variantId, tenantId) {
         const updated = await MarketplaceListing.findOneAndUpdate(
           { _id: listing._id, tenant_id: tenantId },
           { $inc: { push_seq: 1 } },
-          { new: true },
+          { returnDocument: "after" },
         ).select("push_seq");
         const seq = updated ? (updated.push_seq ?? null) : null;
 
@@ -204,7 +204,7 @@ async function ensureRecord({ product, location, variant }, tenantId) {
         stock_reserved: 0,
       },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
   );
 }
 
@@ -226,7 +226,7 @@ async function adjustStock(record, { adjustment, reason, type, userId, tenantId,
     updated = await Inventory.findOneAndUpdate(
       { _id: current._id, stock_count: stock_before },
       { $set: { stock_count: stock_after } },
-      { new: true },
+      { returnDocument: "after" },
     );
     if (updated) break;
 
@@ -278,7 +278,7 @@ async function setStock(record, { stock_count, reason, userId, tenantId }) {
   const previous = await Inventory.findOneAndUpdate(
     { _id: record._id },
     { $set: { stock_count: newCount } },
-    { new: false },
+    { returnDocument: "before" },
   );
   if (!previous) {
     throw new Error(`[inventory.service] setStock: record ${record._id} no longer exists`);

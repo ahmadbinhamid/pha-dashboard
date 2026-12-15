@@ -2,11 +2,14 @@
 // What guests, outsiders and limited staff can reach, via the app. Mongo.
 
 const test = require("node:test");
-const { before, after } = require("node:test");
+const { before, after, mock } = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const mongoose = require("mongoose");
 const config = require("../config");
+// Stubbed before the app loads: a product save would open live queues.
+mock.method(require("../queues/search.queue"), "enqueueSearchJob", async () => ({ id: "fake-search" }));
+mock.method(require("../queues/channel.queue"), "enqueueChannelJob", async () => ({ id: "fake-channel" }));
 const app = require("../app");
 const { trackFixtureTenant } = require("../testUtils/fixtureTenants");
 const { registerTenantWithAdmin } = require("../services/tenant.service");

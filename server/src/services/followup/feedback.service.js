@@ -87,7 +87,7 @@ async function submitFeedback(token, ratings) {
           customer_email: send.email,
         },
       },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     ).lean();
     await alertIfLow(followUp, feedback);
     saved.push({ item_id: itemId, rating: feedback.rating, comment: feedback.comment });

@@ -103,13 +103,13 @@ baseSchema.index(
 );
 
 // Channel-agnostic health/count/recent-sync queries; background builds.
-baseSchema.index({ tenant_id: 1, platform: 1, sync_status: 1 }, { background: true });
-baseSchema.index({ tenant_id: 1, platform: 1, synced_at: -1 }, { background: true });
+baseSchema.index({ tenant_id: 1, platform: 1, sync_status: 1 });
+baseSchema.index({ tenant_id: 1, platform: 1, synced_at: -1 });
 // Covers getPlatformChannelHealth's { tenant_id, platform, state } filter.
-baseSchema.index({ tenant_id: 1, platform: 1, state: 1 }, { background: true });
+baseSchema.index({ tenant_id: 1, platform: 1, state: 1 });
 // listListings sorts/groups by created_at/updated_at; avoids in-memory sorts.
-baseSchema.index({ tenant_id: 1, created_at: -1 }, { background: true });
-baseSchema.index({ tenant_id: 1, updated_at: -1 }, { background: true });
+baseSchema.index({ tenant_id: 1, created_at: -1 });
+baseSchema.index({ tenant_id: 1, updated_at: -1 });
 
 const MarketplaceListing = model("MarketplaceListing", baseSchema);
 

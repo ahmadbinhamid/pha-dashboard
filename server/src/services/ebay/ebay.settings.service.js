@@ -119,7 +119,7 @@ async function upsertSettings(tenantId, update) {
   const conn = await ChannelConnection.findOneAndUpdate(
     { tenant_id: tenantId, platform: PLATFORM },
     { $set: setFields, $setOnInsert: { tenant_id: tenantId, platform: PLATFORM } },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
   )
     .select(CONN_SECRET_FIELDS)
     .lean();

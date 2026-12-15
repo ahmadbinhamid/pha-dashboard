@@ -14,8 +14,21 @@ const REAL = "6a8d5f999ed1e519ab37ad2f";
 // Fresh ids are refused for an hour, so these tests look from 2h ahead.
 const later = () => new Date(Date.now() + 2 * 60 * 60 * 1000);
 
-before(() => mongoose.connect(config.mongoUri));
-after(() => mongoose.disconnect());
+let markerId = null;
+
+// A copy without the real store gets one marker row, so it is still found.
+before(async () => {
+  await mongoose.connect(config.mongoUri);
+  const connections = mongoose.connection.db.collection("channelconnections");
+  const realId = new mongoose.Types.ObjectId(REAL);
+  if (await connections.findOne({ tenant_id: realId })) return;
+  const marker = { tenant_id: realId, platform: `test-protected-marker-${crypto.randomUUID()}`, status: "connected" };
+  markerId = (await connections.insertOne(marker)).insertedId;
+});
+after(async () => {
+  if (markerId) await mongoose.connection.db.collection("channelconnections").deleteOne({ _id: markerId });
+  await mongoose.disconnect();
+});
 
 test("isFixtureSlug accepts each slug shape the suite generates and rejects real ones", () => {
   const hex8 = crypto.randomUUID().slice(0, 8);

@@ -30,7 +30,7 @@ async function updateChatSettings(tenantId, patch) {
   const doc = await ChatSettings.findOneAndUpdate(
     { tenant_id: tenantId },
     { $set, $setOnInsert: { tenant_id: tenantId } },
-    { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: "after", runValidators: true, setDefaultsOnInsert: true },
   ).lean();
   return present(doc);
 }

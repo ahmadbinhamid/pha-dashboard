@@ -79,7 +79,7 @@ async function updateSeoSettings(tenantId, patch) {
   const doc = await SeoSettings.findOneAndUpdate(
     { tenant_id: tenantId },
     { $set, $setOnInsert: { tenant_id: tenantId } },
-    { upsert: true, new: true, runValidators: true },
+    { upsert: true, returnDocument: "after", runValidators: true },
   ).lean();
   return presentSettings(tenantId, doc);
 }

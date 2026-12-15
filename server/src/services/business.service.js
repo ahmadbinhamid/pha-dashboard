@@ -54,7 +54,7 @@ async function resolveBusinessId(tenantId, name) {
   if (!trimmed) return null;
   const filter = { tenant_id: tenantId, name: trimmed };
   const upsert = () =>
-    Business.findOneAndUpdate(filter, { $setOnInsert: filter }, { upsert: true, new: true, collation: NAME_COLLATION })
+    Business.findOneAndUpdate(filter, { $setOnInsert: filter }, { upsert: true, returnDocument: "after", collation: NAME_COLLATION })
       .select("_id")
       .lean();
   try {
@@ -76,7 +76,7 @@ async function createBusiness(tenantId, name, { payment_terms_days = null } = {}
 async function updateBusiness(id, tenantId, { name, payment_terms_days }) {
   const set = { name };
   if (payment_terms_days !== undefined) set.payment_terms_days = payment_terms_days;
-  return Business.findOneAndUpdate({ _id: id, tenant_id: tenantId }, { $set: set }, { new: true, runValidators: true }).lean();
+  return Business.findOneAndUpdate({ _id: id, tenant_id: tenantId }, { $set: set }, { returnDocument: "after", runValidators: true }).lean();
 }
 
 async function softDeleteBusiness(id, tenantId) {

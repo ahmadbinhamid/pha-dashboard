@@ -189,7 +189,7 @@ async function subscribeFromNewsletter(tenantId, { email, first_name, lists = []
         unsubscribe_token: Contact.newUnsubscribeToken(),
       },
     },
-    { upsert: true, new: true, includeResultMetadata: true },
+    { upsert: true, returnDocument: "after", includeResultMetadata: true },
   ).lean();
   return { contact: contact.value, created: !contact.lastErrorObject?.updatedExisting };
 }

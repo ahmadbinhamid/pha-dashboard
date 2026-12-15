@@ -126,7 +126,7 @@ async function upsertSettings(tenantId, update) {
   const doc = await StorefrontSettings.findOneAndUpdate(
     { tenant_id: tenantId },
     { ...update, $setOnInsert: { tenant_id: tenantId } },
-    { upsert: true, new: true, runValidators: true },
+    { upsert: true, returnDocument: "after", runValidators: true },
   ).lean();
   return withFeaturedDiscount(tenantId, withDefaults(doc));
 }

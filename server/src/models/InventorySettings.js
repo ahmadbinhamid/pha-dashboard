@@ -29,7 +29,7 @@ inventorySettingsSchema.statics.getOrCreate = async function (tenantId) {
   return this.findOneAndUpdate(
     { tenant_id: tenantId },
     { $setOnInsert: { tenant_id: tenantId } },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
   );
 };
 

@@ -73,7 +73,7 @@ async function nextOrderNumber(tenantId) {
   const counter = await Counter.findOneAndUpdate(
     { _id: tenantCounterKey(tenantId, "order_number") },
     { $inc: { seq: 1 } },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: "after" },
   );
   return padSequence(counter.seq);
 }
@@ -83,7 +83,7 @@ async function nextInvoiceNumber(tenantId) {
   const counter = await Counter.findOneAndUpdate(
     { _id: tenantCounterKey(tenantId, "invoice_number") },
     { $inc: { seq: 1 } },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: "after" },
   );
   return padSequence(counter.seq);
 }
@@ -422,7 +422,7 @@ async function recordOrderPayment(orderId, { payment_method, amount }, tenantId)
   return Order.findOneAndUpdate(
     { _id: order._id },
     { $set: { payment: payment._id, status, payment_status: paymentStatus }, $inc: { __v: 1 } },
-    { new: true },
+    { returnDocument: "after" },
   );
 }
 
@@ -748,17 +748,37 @@ async function updateEbayOrderStatus(externalOrderId, { sku, quantity, status },
   return order;
 }
 
+// Only the request that flips the order wins, so stock comes back once.
+async function claimCancellation(order) {
+  const { CANCELLED } = ORDER_FULFILLMENT_STATUS;
+  return Order.findOneAndUpdate(
+    { _id: order._id, tenant_id: order.tenant_id, fulfillment_status: { $ne: CANCELLED } },
+    { $set: { fulfillment_status: CANCELLED, status: deriveLegacyOrderStatus(CANCELLED, order.payment_status), fulfilled_at: null } },
+    { returnDocument: "after" },
+  );
+}
+
+// A failed restock puts the order back, so cancelling can be retried.
+async function cancelOrder(order, tenantId) {
+  const claimed = await claimCancellation(order);
+  if (!claimed) return Order.findOne({ _id: order._id, tenant_id: tenantId });
+  try {
+    await syncOrderStock(claimed, DIRECTION.RESTOCK, { reasonPrefix: "Order cancelled" });
+  } catch (err) {
+    const { fulfillment_status, status, fulfilled_at } = order;
+    await Order.updateOne({ _id: order._id, tenant_id: tenantId }, { $set: { fulfillment_status, status, fulfilled_at } });
+    throw err;
+  }
+  // A cancelled order gives its discount use back (usage limits, per-customer).
+  if (claimed.discount_id) await releaseOrderRedemption(claimed._id, tenantId);
+  return claimed;
+}
+
 // payment_status derives from payments, legacy status is derived too.
 async function updateOrderStatus(orderId, { status }, tenantId) {
   const order = await Order.findOne({ _id: orderId, tenant_id: tenantId });
   if (!order) throw httpError("Order not found", 404);
-
-  // Restock only on the transition into cancelled, to avoid double-restocking.
-  if (status === ORDER_FULFILLMENT_STATUS.CANCELLED && order.fulfillment_status !== ORDER_FULFILLMENT_STATUS.CANCELLED) {
-    await syncOrderStock(order, DIRECTION.RESTOCK, { reasonPrefix: "Order cancelled" });
-    // A cancelled order gives its discount use back (usage limits, per-customer).
-    if (order.discount_id) await releaseOrderRedemption(order._id, tenantId);
-  }
+  if (status === ORDER_FULFILLMENT_STATUS.CANCELLED) return cancelOrder(order, tenantId);
 
   const completesLocalDelivery =
     status === ORDER_FULFILLMENT_STATUS.COMPLETED &&

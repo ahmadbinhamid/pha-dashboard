@@ -110,7 +110,7 @@ async function ensureInventoryForProduct(productId, variantId = null, tenantId) 
           location: loc._id,
         },
       },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     );
   }
 }
@@ -361,7 +361,7 @@ async function updateProductNote(productId, noteId, { text }, tenantId) {
   return Product.findOneAndUpdate(
     productNoteFilter(productId, noteId, tenantId),
     { $set: { "internal_notes.$.text": text, "internal_notes.$.updated_at": new Date() } },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   );
 }
 
@@ -369,7 +369,7 @@ async function deleteProductNote(productId, noteId, tenantId) {
   return Product.findOneAndUpdate(
     productNoteFilter(productId, noteId, tenantId),
     { $pull: { internal_notes: { _id: noteId } } },
-    { new: true },
+    { returnDocument: "after" },
   );
 }
 
