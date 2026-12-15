@@ -38,7 +38,7 @@ async function updateSettings(tenantId, { api_key, ...sender }) {
   const doc = await ShippingSettings.findOneAndUpdate(
     { tenant_id: tenantId },
     { $set, $setOnInsert: { tenant_id: tenantId } },
-    { upsert: true, new: true, runValidators: true },
+    { upsert: true, returnDocument: "after", runValidators: true },
   ).select("+transdirect_api_key_ct").lean();
   return toPublic(doc);
 }

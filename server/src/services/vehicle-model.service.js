@@ -48,7 +48,7 @@ async function upsertVehicleModel({ make, model, model_code, year_from, year_to 
   return VehicleModel.findOneAndUpdate(
     filter,
     { $set: { year_from, year_to: year_to ?? null } },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
   );
 }
 

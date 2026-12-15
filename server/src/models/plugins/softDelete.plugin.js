@@ -4,11 +4,10 @@
 module.exports = function softDeletePlugin(schema) {
   schema.add({ deleted_at: { type: Date, default: null } });
 
-  const autoFilter = function (next) {
+  const autoFilter = function () {
     if (!this.getOptions || !this.getOptions().withDeleted) {
       this.where({ deleted_at: null });
     }
-    next();
   };
 
   schema.pre("find", autoFilter);
@@ -16,7 +15,7 @@ module.exports = function softDeletePlugin(schema) {
   schema.pre("countDocuments", autoFilter);
   schema.pre("findOneAndUpdate", autoFilter);
 
-  schema.pre("aggregate", function (next) {
+  schema.pre("aggregate", function () {
     const withDeleted = this.options?.withDeleted;
     const hasDeletedMatch = this.pipeline().some(
       (s) =>
@@ -25,7 +24,6 @@ module.exports = function softDeletePlugin(schema) {
     if (!withDeleted && !hasDeletedMatch) {
       this.pipeline().unshift({ $match: { deleted_at: null } });
     }
-    next();
   });
 
   schema.methods.softDelete = function () {
@@ -37,7 +35,7 @@ module.exports = function softDeletePlugin(schema) {
     return this.findByIdAndUpdate(
       id,
       { $set: { deleted_at: null } },
-      { new: true }
+      { returnDocument: "after" }
     );
   };
 };

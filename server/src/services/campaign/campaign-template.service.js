@@ -25,7 +25,7 @@ async function updateTemplate(id, tenantId, patch) {
   const updated = await CampaignTemplate.findOneAndUpdate(
     { _id: id, tenant_id: tenantId },
     { $set: patch },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   ).lean();
   if (!updated) throw httpError("Template not found", 404);
   return updated;

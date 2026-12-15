@@ -175,7 +175,7 @@ async function markManualPaymentVoided(paymentId, orderId, tenantId, { reason, u
         void_reason: reason,
       },
     },
-    { new: true },
+    { returnDocument: "after" },
   );
 }
 

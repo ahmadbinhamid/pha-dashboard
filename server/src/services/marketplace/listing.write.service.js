@@ -98,7 +98,7 @@ async function createListing(platform, payload, tenantId) {
 async function updateListing(platform, id, payload, tenantId) {
   const writer = LISTING_WRITERS[platform];
   const update = await writer.buildUpdate(await withOwnPhotos(payload, tenantId), tenantId);
-  return MarketplaceListing.findOneAndUpdate({ _id: id, tenant_id: tenantId, platform }, { $set: update }, { new: true, strict: false })
+  return MarketplaceListing.findOneAndUpdate({ _id: id, tenant_id: tenantId, platform }, { $set: update }, { returnDocument: "after", strict: false })
     .populate("product", writer.UPDATE_PRODUCT_FIELDS)
     .populate("variant", VARIANT_POPULATE)
     .populate("photo_overrides");

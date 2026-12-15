@@ -59,6 +59,9 @@ const config = {
     port: getNum("REDIS_PORT", 6379),
   },
 
+  // Shared counters across API instances; per-process memory elsewhere.
+  rateLimitRedis: get("RATE_LIMIT_REDIS", get("NODE_ENV") === "production" ? "true" : "false") === "true",
+
   smtp: {
     host: get("SMTP_HOST", "sandbox.smtp.mailtrap.io"),
     port: getNum("SMTP_PORT", 2525),

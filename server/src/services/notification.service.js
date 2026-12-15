@@ -229,7 +229,7 @@ async function updateNotificationPreferences(userId, { events = {}, show_toasts 
     Object.entries(events).map(([key, on]) => [`notification_preferences.events.${key}`, on]),
   );
   if (show_toasts !== undefined) set["notification_preferences.show_toasts"] = show_toasts;
-  const user = await User.findByIdAndUpdate(userId, { $set: set }, { new: true, runValidators: true }).select(
+  const user = await User.findByIdAndUpdate(userId, { $set: set }, { returnDocument: "after", runValidators: true }).select(
     "notification_preferences",
   );
   return user ? user.toObject().notification_preferences : null;

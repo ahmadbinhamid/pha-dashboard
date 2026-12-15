@@ -12,6 +12,7 @@ const { registerChatSockets } = require("./services/chat/chat-socket");
 const { registerStaffSockets } = require("./services/realtime.service");
 const { closePushQueue } = require("./queues/push.queue");
 const { closePlatformQueue } = require("./queues/platform.queue");
+const { closeRateLimitStore } = require("./utils/rateLimitStore");
 const { installGracefulShutdown } = require("./utils/gracefulShutdown");
 
 // Stops new requests, lets in-flight ones finish, then closes Mongo.
@@ -20,7 +21,7 @@ async function closeServer(server) {
   server.closeIdleConnections();
   await closed;
   // The API queues image resizing and push, so it holds these connections.
-  await Promise.all([closePlatformQueue(), closePushQueue()]);
+  await Promise.all([closePlatformQueue(), closePushQueue(), closeRateLimitStore()]);
   await mongoose.connection.close();
 }
 

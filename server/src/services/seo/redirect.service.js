@@ -76,7 +76,7 @@ async function updateRedirect(id, tenantId, patch) {
   await assertNoLoop(tenantId, from, to, current._id);
   try {
     const $set = { from_path: from, to_path: to, ...(patch.type && { type: patch.type }) };
-    return await Redirect.findOneAndUpdate({ _id: id, tenant_id: tenantId }, { $set }, { new: true }).lean();
+    return await Redirect.findOneAndUpdate({ _id: id, tenant_id: tenantId }, { $set }, { returnDocument: "after" }).lean();
   } catch (err) {
     throw duplicateError(err, from);
   }
@@ -98,7 +98,7 @@ async function resolveRedirect(tenantId, rawPath) {
   const match = await Redirect.findOneAndUpdate(
     { tenant_id: tenantId, from_path: path },
     { $inc: { hits: 1 }, $set: { last_hit_at: new Date() } },
-    { new: true },
+    { returnDocument: "after" },
   ).lean();
   if (match) return { to: match.to_path, status: match.type };
   await notFoundService.recordMiss(tenantId, path);

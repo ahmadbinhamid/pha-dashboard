@@ -228,7 +228,7 @@ async function sendCampaignNow(id, tenantId) {
   const claimed = await Campaign.findOneAndUpdate(
     { _id: current._id, tenant_id: tenantId, status: { $in: [CAMPAIGN_STATUS.DRAFT, CAMPAIGN_STATUS.SCHEDULED] } },
     { $set: { status: CAMPAIGN_STATUS.SENDING, next_run_at: null } },
-    { new: true },
+    { returnDocument: "after" },
   ).lean();
   if (!claimed) throw httpError("This campaign has already been sent", 409);
   try {
@@ -390,7 +390,7 @@ async function completeRunIfDone(runId) {
       $expr: { $gte: [{ $add: ["$sent", "$failed", "$skipped"] }, "$total"] },
     },
     { $set: { status: RUN_STATUS.COMPLETED, finished_at: new Date() } },
-    { new: true },
+    { returnDocument: "after" },
   ).lean();
   if (!run) return;
   await Campaign.updateOne(
@@ -477,7 +477,7 @@ async function failRun(runId, error) {
   const run = await CampaignRun.findOneAndUpdate(
     { _id: runId, status: { $in: [RUN_STATUS.QUEUED, RUN_STATUS.SENDING] } },
     { $set: { status: RUN_STATUS.FAILED, error, finished_at: new Date() } },
-    { new: true },
+    { returnDocument: "after" },
   ).lean();
   if (!run) return;
   await Campaign.updateOne(

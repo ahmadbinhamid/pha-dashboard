@@ -35,7 +35,7 @@ channelSyncLogSchema.index({ tenant_id: 1, platform: 1, created_at: -1 });
 // TTL is fixed at index creation; a new syncLogTtlDays needs drop + recreate.
 channelSyncLogSchema.index(
   { created_at: 1 },
-  { expireAfterSeconds: config.channels.syncLogTtlDays * 24 * 60 * 60, background: true },
+  { expireAfterSeconds: config.channels.syncLogTtlDays * 24 * 60 * 60 },
 );
 
 module.exports = require("mongoose").model("ChannelSyncLog", channelSyncLogSchema);

@@ -74,7 +74,7 @@ async function upsertMapping(tenantId, productCategoryId, platform, { external_c
   return CategoryMapping.findOneAndUpdate(
     { tenant_id: tenantId, product_category_id: productCategoryId, platform },
     { $set: { external_category_id, external_category_name } },
-    { new: true, upsert: true, setDefaultsOnInsert: true },
+    { returnDocument: "after", upsert: true, setDefaultsOnInsert: true },
   ).lean();
 }
 

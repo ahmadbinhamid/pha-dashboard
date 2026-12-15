@@ -184,7 +184,7 @@ async function savePendingConnection({ tenantId, code }) {
       },
       $setOnInsert: { tenant_id: tenantId, platform: PLATFORM },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
   );
 
   logger.info("[google.oauth] OAuth consent completed, awaiting account selection", { tenantId: String(tenantId) });
@@ -240,7 +240,7 @@ async function completeConnection({ tenantId, merchantId, feedLabel, contentLang
       },
     },
     // strict:false keeps discriminator fields; no upsert, a missing row is null.
-    { new: true, strict: false },
+    { returnDocument: "after", strict: false },
   );
 
   logger.info("[google.oauth] Tenant connected via OAuth", { tenantId: String(tenantId), merchantId, dataSourceId });

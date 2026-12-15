@@ -146,3 +146,21 @@ test("createManualOrder: billing a rep snapshots that rep and their business", a
   assert.equal(order.customer.name, "David Smith");
   assert.equal(order.customer.company_name, "ABC Motors");
 });
+
+test("two cancels at once return the stock only once", async (t) => {
+  const notifySpy = mock.method(notificationService, "notifyNewOrder", async () => {});
+  t.after(() => notifySpy.mock.restore());
+  const { tenant, product, customer } = await createFixtures();
+  const order = await orderService.createManualOrder(
+    { customer_id: customer._id, items: [{ product: product._id, quantity: 3 }], delivery_method: "pickup", payment_method: "cash" },
+    tenant,
+  );
+  const stock = async () => (await Inventory.findOne({ tenant_id: tenant._id, product: product._id }).lean()).stock_count;
+  assert.equal(await stock(), 7);
+
+  const cancel = () => orderService.updateOrderStatus(order._id, { status: "cancelled" }, tenant._id);
+  const results = await Promise.all([cancel(), cancel(), cancel()]);
+
+  assert.equal(await stock(), 10, "restocked once, not three times");
+  assert.ok(results.every((o) => o.fulfillment_status === "cancelled"));
+});

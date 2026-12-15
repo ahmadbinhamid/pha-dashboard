@@ -16,7 +16,7 @@ async function upsertPending({ tenantId, listingId, sku, localQty, ebayQty }) {
       $set: { sku, local_qty: localQty, ebay_qty: ebayQty, delta, last_seen_at: new Date() },
       $setOnInsert: { first_seen_at: new Date() },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
   );
 }
 

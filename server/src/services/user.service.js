@@ -19,7 +19,7 @@ async function updateUserProfile(id, { first_name, last_name }) {
   return User.findByIdAndUpdate(
     id,
     { first_name, last_name },
-    { new: true, runValidators: true, select: PUBLIC_SELECT },
+    { returnDocument: "after", runValidators: true, select: PUBLIC_SELECT },
   );
 }
 
@@ -27,7 +27,7 @@ async function setTwoFactorEnabled(id, enabled) {
   return User.findByIdAndUpdate(
     id,
     { two_factor_enabled: enabled },
-    { new: true, runValidators: true, select: PUBLIC_SELECT },
+    { returnDocument: "after", runValidators: true, select: PUBLIC_SELECT },
   );
 }
 
@@ -82,7 +82,7 @@ async function claimLoginCodeAttempt(id, maxAttempts) {
   return User.findOneAndUpdate(
     { _id: id, otp: { $type: "string" }, otp_attempts: { $not: { $gte: maxAttempts } } },
     { $inc: { otp_attempts: 1 } },
-    { new: true },
+    { returnDocument: "after" },
   ).select("+otp");
 }
 
@@ -144,7 +144,7 @@ async function setUserLock(id, { locked, reason = null }) {
   const update = locked
     ? { locked_at: now, locked_reason: reason, sessions_revoked_at: now }
     : { locked_at: null, locked_reason: null };
-  const user = await User.findByIdAndUpdate(id, { $set: update }, { new: true, select: PUBLIC_SELECT }).lean();
+  const user = await User.findByIdAndUpdate(id, { $set: update }, { returnDocument: "after", select: PUBLIC_SELECT }).lean();
   if (locked) await dropLiveAccess(id);
   return user;
 }

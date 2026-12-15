@@ -89,7 +89,7 @@ async function flagStockIssue(order, note) {
   return Order.findOneAndUpdate(
     { _id: order._id },
     { $set: { has_stock_issue: true, stock_issue_note } },
-    { new: true },
+    { returnDocument: "after" },
   );
 }
 
@@ -117,7 +117,7 @@ async function applyOrderEdit({ orderId, tenantId, version, user, build }) {
       $inc: { __v: 1 },
       $push: { internal_notes: { text: `${draft.note} by ${user.name}`, author: user.id ?? null, created_at: new Date() } },
     },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   );
   if (!updated) throw versionConflict();
 
@@ -298,7 +298,7 @@ async function updateCustomItemDetails(orderId, itemId, { version, name, conditi
         },
       },
     },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   );
   if (!updated) throw versionConflict();
   return updated;

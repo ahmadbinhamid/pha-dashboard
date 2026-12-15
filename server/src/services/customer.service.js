@@ -124,14 +124,14 @@ async function upsertStorefrontCustomer(tenantId, { name, email, phone, marketin
     ...(marketing_opt_in && { $set: { marketing_opt_in: true, marketing_opt_in_at: new Date() } }),
   };
   // NOTE: reps sharing a business inbox all match, the oldest takes the order.
-  const options = { upsert: true, new: true, sort: { created_at: 1 } };
+  const options = { upsert: true, returnDocument: "after", sort: { created_at: 1 } };
   try {
     return await Customer.findOneAndUpdate(filter, update, options).lean();
   } catch (err) {
     // Two first orders racing on one email: the loser reads the winner's row.
     if (err?.code !== 11000) throw err;
     const retry = update.$set ? { $set: update.$set } : {};
-    return Customer.findOneAndUpdate(filter, retry, { new: true, sort: { created_at: 1 } }).lean();
+    return Customer.findOneAndUpdate(filter, retry, { returnDocument: "after", sort: { created_at: 1 } }).lean();
   }
 }
 

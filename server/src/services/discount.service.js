@@ -147,7 +147,7 @@ async function updateDiscount(id, tenantId, patch) {
   const next = normalize({ ...current, ...patch });
   await assertValid(tenantId, next, current._id);
   const $set = Object.fromEntries(EDITABLE_FIELDS.map((f) => [f, next[f]]));
-  const updated = await Discount.findOneAndUpdate({ _id: current._id, tenant_id: tenantId }, { $set }, { new: true, runValidators: true }).lean();
+  const updated = await Discount.findOneAndUpdate({ _id: current._id, tenant_id: tenantId }, { $set }, { returnDocument: "after", runValidators: true }).lean();
   return withStatus(updated);
 }
 
