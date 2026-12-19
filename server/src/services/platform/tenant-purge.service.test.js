@@ -25,7 +25,7 @@ const purgedIds = [];
 
 before(() => mongoose.connect(config.mongoUri));
 after(async () => {
-  await PlatformAuditLog.deleteMany({ tenant_id: { $in: purgedIds } });
+  await PlatformAuditLog.collection.deleteMany({ tenant_id: { $in: purgedIds } });
   await mongoose.disconnect();
 });
 

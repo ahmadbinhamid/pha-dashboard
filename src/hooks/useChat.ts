@@ -12,6 +12,7 @@ import {
   CHAT_LIST_QUERY_KEY,
   CHAT_QUERY_KEY,
   CHAT_SETTINGS_QUERY_KEY,
+  CHAT_STOCK_QUERY_KEY,
   CHAT_UNREAD_QUERY_KEY,
   conversationQueryKey,
   getChatAssignees,
@@ -20,6 +21,7 @@ import {
   getConversation,
   getConversations,
   markConversationRead,
+  searchChatStock,
   sendStaffMessage,
   updateChatSettings,
   updateConversation,
@@ -33,6 +35,7 @@ import type {
   ConversationSummary,
   ConversationThread,
   ConversationUpdate,
+  StaffMessagePayload,
 } from "@/types/chat";
 
 // Socket push is primary; these refetches only cover a dropped socket.
@@ -112,7 +115,7 @@ export function useSendStaffMessage(conversationId: string) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   return useMutation({
-    mutationFn: (body: string) => sendStaffMessage(conversationId, body),
+    mutationFn: (payload: StaffMessagePayload) => sendStaffMessage(conversationId, payload),
     onSuccess: (res) => {
       queryClient.setQueryData<ThreadCache>(conversationQueryKey(conversationId), (c) =>
         withSummary(withMessage(c, res.data.message), res.data.conversation),
@@ -121,6 +124,17 @@ export function useSendStaffMessage(conversationId: string) {
     },
     onError: (err: Error) => toast({ title: "Message not sent", description: err.message, tone: "danger" }),
   });
+}
+
+/** Stock for the "Add Link Stock" picker; idle until something is typed. */
+export function useChatStockSearch(search: string) {
+  const { data, isFetching } = useQuery({
+    queryKey: [...CHAT_STOCK_QUERY_KEY, search],
+    queryFn: () => searchChatStock(search),
+    enabled: Boolean(search),
+    placeholderData: keepPreviousData,
+  });
+  return { results: search ? (data?.data ?? []) : [], isFetching };
 }
 
 export function useUpdateConversation(conversationId: string) {

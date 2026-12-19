@@ -1,11 +1,13 @@
 import { ArrowLeft, Mail, Phone } from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
 import { SingleSelect } from "@/components/ui/SingleSelect";
 import { useChatAssignees, useUpdateConversation } from "@/hooks/useChat";
 import { useMyAccess } from "@/hooks/useMyAccess";
 import { PERMISSIONS } from "@/config/permissions";
-import { CHAT_TOPIC_LABEL, CONVERSATION_STATUS_OPTIONS } from "@/config/chat";
+import { CHAT_TOPIC_LABEL, CLOSED_INACTIVE_BADGE, CONVERSATION_STATUS_OPTIONS } from "@/config/chat";
+import { formatRelativeTime } from "@/utils/formatRelativeTime";
 import type { ConversationSummary, ConversationUpdate } from "@/types/chat";
 
 interface ConversationHeaderProps {
@@ -29,6 +31,7 @@ export function ConversationHeader({ conversation, onBack }: ConversationHeaderP
     ...assignees.map((a) => ({ value: a._id, label: a.name })),
   ];
   const save = (payload: ConversationUpdate) => update.mutate(payload);
+  const closedInactive = conversation.status === "closed" && conversation.close_reason === "inactive";
 
   return (
     <div className="flex flex-wrap items-start gap-3 border-b border-border px-4 py-3">
@@ -38,7 +41,14 @@ export function ConversationHeader({ conversation, onBack }: ConversationHeaderP
         </Button>
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-fg">{customer.name || customer.email || "Website visitor"}</p>
+        <div className="flex min-w-0 items-center gap-2">
+          <p className="truncate text-sm font-semibold text-fg">{customer.name || customer.email || "Website visitor"}</p>
+          {closedInactive && (
+            <Badge variant={CLOSED_INACTIVE_BADGE.variant} className="shrink-0 px-2 py-0.5 text-2xs">
+              {CLOSED_INACTIVE_BADGE.label}
+            </Badge>
+          )}
+        </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-fg/55">
           {customer.email && (
             <Link href={`mailto:${customer.email}`} className="inline-flex items-center gap-1 hover:text-fg">
@@ -54,6 +64,9 @@ export function ConversationHeader({ conversation, onBack }: ConversationHeaderP
           )}
           {topic && <span>{CHAT_TOPIC_LABEL[topic]}</span>}
           {pageUrl && <span className="truncate">Started on {pageUrl}</span>}
+          {closedInactive && conversation.closed_at && (
+            <span>Closed for inactivity {formatRelativeTime(conversation.closed_at)}</span>
+          )}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">

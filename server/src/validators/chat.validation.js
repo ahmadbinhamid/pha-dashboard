@@ -48,7 +48,15 @@ module.exports = {
       limit: Joi.number().integer().min(1).max(100),
     }),
   },
-  staffMessage: { ...byIdParam, body: Joi.object({ body: body.min(1).required() }) },
+  // Text, shared stock, or both; the service writes a line for links alone.
+  staffMessage: {
+    ...byIdParam,
+    body: Joi.object({
+      body: body.allow(""),
+      product_ids: Joi.array().items(objectId).unique().max(CHAT_LIMITS.LINKS_MAX),
+    }).or("body", "product_ids"),
+  },
+  stockSearch: { query: Joi.object({ search: Joi.string().trim().allow("").max(CHAT_LIMITS.SEARCH_MAX) }) },
   updateConversation: {
     ...byIdParam,
     body: Joi.object({

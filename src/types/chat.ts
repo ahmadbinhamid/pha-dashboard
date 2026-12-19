@@ -4,8 +4,9 @@ export type ConversationStatus = "bot" | "open" | "pending" | "closed";
 export type ChatSender = "visitor" | "staff" | "bot" | "system";
 export type ChatTopic = "product" | "order" | "stock" | "general";
 export type ChatAvailabilityMode = "hours" | "staff_online" | "always";
-// Inbox filter: stored statuses plus "active" (open + pending) and "all".
-export type ConversationStatusFilter = ConversationStatus | "active" | "all";
+export type ConversationCloseReason = "manual" | "inactive";
+// Stored statuses plus "active" (open + pending), "inactive" and "all".
+export type ConversationStatusFilter = ConversationStatus | "active" | "inactive" | "all";
 export type ConversationAssignedFilter = "me" | "unassigned";
 
 export interface ChatCustomer {
@@ -33,7 +34,17 @@ export interface ConversationSummary {
   last_sender: ChatSender | null;
   unread_by_staff: number;
   closed_at: string | null;
+  close_reason: ConversationCloseReason | null;
   created_at: string;
+}
+
+// A shared stock listing, resolved to its public storefront page.
+export interface ChatStockLink {
+  product_id: string;
+  title: string;
+  subtitle: string | null;
+  url: string;
+  image_url: string | null;
 }
 
 export interface ChatMessage {
@@ -44,6 +55,7 @@ export interface ChatMessage {
   options: { value: string; label: string }[];
   prompt: string | null;
   author_name: string | null;
+  links?: ChatStockLink[];
   created_at: string;
 }
 
@@ -64,6 +76,28 @@ export interface ConversationListParams {
 export interface ConversationUpdate {
   status?: Exclude<ConversationStatus, "bot">;
   assigned_to?: string | null;
+}
+
+export interface StaffMessagePayload {
+  body: string;
+  product_ids: string[];
+}
+
+export type StockShareBlock = "draft" | "unpublished" | "out_of_stock";
+
+export interface ChatStockResult {
+  _id: string;
+  sku: string | null;
+  title: string;
+  make: string | null;
+  model: string | null;
+  year: string | null;
+  image_url: string | null;
+  stock_status: "in_stock" | "low_stock" | "out_of_stock";
+  stock_count: number | null;
+  shareable: boolean;
+  share_block: StockShareBlock | null;
+  share_block_message: string | null;
 }
 
 export interface ChatAssignee {

@@ -7,6 +7,7 @@ import { MobileSidebar } from "@/components/shell/MobileSidebar";
 import { ChatRealtimeSync } from "@/components/messages/ChatRealtimeSync";
 import { OrderRealtimeSync } from "@/components/orders/OrderRealtimeSync";
 import { PushSync } from "@/components/notifications/PushSync";
+import { ImpersonationBanner } from "@/components/shell/ImpersonationBanner";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { isSidebarAutoCollapsed } from "@/config/nav";
 import { usePathname } from "@/hooks/usePathname";
@@ -88,6 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           }
         </button>
 
+        <ImpersonationBanner />
         <div className="print:hidden">
           <Topbar onOpenMobile={() => setMobileOpen(true)} />
         </div>

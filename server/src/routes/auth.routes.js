@@ -5,7 +5,7 @@ const router = require("express").Router();
 const asyncHandler = require("../middlewares/asyncHandler");
 const validate = require("../middlewares/validate");
 const { textForm } = require("../middlewares/upload");
-const { auth, superadmin } = require("../middlewares/auth");
+const { auth, superadmin, notImpersonating } = require("../middlewares/auth");
 const {
   loginAccountLimiter,
   loginNetworkLimiter,
@@ -85,7 +85,7 @@ router.post(
 );
 
 // auth middleware(for protected routes)
-router.use(auth());
+router.use(auth(), notImpersonating);
 
 // verify account (initial verification) - Superadmin only
 router.post(

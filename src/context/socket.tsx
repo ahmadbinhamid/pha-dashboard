@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { useQueryClient } from "@tanstack/react-query";
-import { getToken } from "@/lib/api/client";
+import { getToken, isImpersonating } from "@/lib/api/client";
 import { useAuth } from "@/context/auth";
 import { useToast } from "@/context/toast";
 import { useNotificationPreferences } from "@/hooks/useNotificationPreferences";
@@ -54,7 +54,8 @@ export function NotificationSocketProvider({ children }: { children: React.React
   useEffect(() => {
     if (!isAuthenticated) return;
 
-    if (!getToken()) return;
+    // Impersonation tokens are anonymous to the socket server; don't connect.
+    if (!getToken() || isImpersonating()) return;
 
     // A function, so a reconnect sends the current token, not the first one.
     const socket = io(wsOrigin(), { auth: (send) => send({ token: getToken() }) });

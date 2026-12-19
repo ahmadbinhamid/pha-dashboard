@@ -1,7 +1,14 @@
 // validators/discount.validation.js
 
 const Joi = require("joi");
-const { DISCOUNT_TYPE, DISCOUNT_SCOPE, PROMO_CODE_PATTERN, MAX_ORDER_NUMBER } = require("../constants/discount.constants");
+const {
+  DISCOUNT_TYPE,
+  DISCOUNT_SCOPE,
+  PROMO_CODE_PATTERN,
+  MAX_ORDER_NUMBER,
+  ONE_TIME_DISCOUNT,
+  ONE_TIME_DISCOUNT_STATUS,
+} = require("../constants/discount.constants");
 
 const objectId = Joi.string().hex().length(24);
 
@@ -42,4 +49,38 @@ const createDiscount = {
 
 const updateDiscount = { ...byIdParam, body: Joi.object(discountFields).min(1) };
 
-module.exports = { createDiscount, updateDiscount, byIdParam, promoCode, discountFields };
+const customerEmail = Joi.string().trim().lowercase().email().max(254);
+
+const listOneTime = {
+  query: Joi.object({
+    status: Joi.string().valid(...Object.values(ONE_TIME_DISCOUNT_STATUS)).allow(""),
+    search: Joi.string().trim().max(100).allow(""),
+    page: Joi.number().integer().min(1),
+    limit: Joi.number().integer().min(1),
+  }),
+};
+
+const generateOneTime = {
+  body: Joi.object({
+    minimum_spend: Joi.number()
+      .min(0)
+      .max(ONE_TIME_DISCOUNT.MIN_SPEND_MAX_CENTS / 100)
+      .precision(2)
+      .required(),
+    percent_off: Joi.number().min(ONE_TIME_DISCOUNT.PERCENT_MIN).max(ONE_TIME_DISCOUNT.PERCENT_MAX).precision(2).required(),
+    customer_email: customerEmail.allow("", null),
+  }),
+};
+
+const emailOneTime = { ...byIdParam, body: Joi.object({ email: customerEmail.required() }) };
+
+module.exports = {
+  createDiscount,
+  updateDiscount,
+  byIdParam,
+  promoCode,
+  discountFields,
+  listOneTime,
+  generateOneTime,
+  emailOneTime,
+};

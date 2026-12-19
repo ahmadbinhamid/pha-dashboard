@@ -18,6 +18,7 @@ router.get("/public/config", guest, asyncHandler(ctrl.publicConfig));
 router.post("/public/conversations", chatStartLimiter, guest, validate(v.startConversation), asyncHandler(ctrl.startConversation));
 router.get(mine, guest, asyncHandler(ctrl.getThread));
 router.post(`${mine}/messages`, chatMessageLimiter, guest, validate(v.visitorMessage), asyncHandler(ctrl.postVisitorMessage));
+router.post(`${mine}/reopen`, chatMessageLimiter, guest, asyncHandler(ctrl.reopenConversation));
 router.post(`${mine}/contact`, chatMessageLimiter, guest, validate(v.visitorContact), asyncHandler(ctrl.updateVisitorContact));
 router.post(`${mine}/read`, guest, asyncHandler(ctrl.markReadByVisitor));
 
@@ -29,6 +30,9 @@ router.get("/unread-count", auth(), canView, asyncHandler(ctrl.unreadCount));
 router.get("/assignees", auth(), canView, asyncHandler(ctrl.listAssignees));
 router.get("/settings", auth(), canView, asyncHandler(ctrl.getSettings));
 router.put("/settings", auth(), canManage, validate(v.updateSettings), asyncHandler(ctrl.updateSettings));
+
+// Stock to share in a reply: the composer's "Add Link Stock" search.
+router.get("/stock", auth(), canReply, validate(v.stockSearch), asyncHandler(ctrl.searchStock));
 
 const list = [auth(), canView, validate(v.listConversations), pagination({ defaultLimit: 30 })];
 router.get("/conversations", ...list, asyncHandler(ctrl.listConversations));

@@ -73,7 +73,7 @@ export function ConversationThread({ conversationId, onBack, className }: Conver
       </div>
       {canReply ? (
         <ChatComposer
-          onSend={(body) => send.mutate(body)}
+          onSend={(payload) => send.mutate(payload)}
           onTyping={setTyping}
           sending={send.isPending}
           placeholder={conversation.status === "closed" ? "Reply to reopen this chat…" : undefined}

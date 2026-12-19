@@ -93,8 +93,23 @@ export interface MyAccess {
   tenant_id?: string | null;
   is_tenant_admin: boolean;
   role: string | null;
-  /** `group.action` keys; the Admin is sent every one. */
+  /** `group.action` keys, already narrowed to the enabled modules. */
   permissions: string[];
+  // Registry keys enabled for this organisation; older APIs omit them.
+  modules?: string[];
+  integrations?: string[];
+  impersonation?: ImpersonationSession | null;
+}
+
+/** A super admin's live session inside this organisation. */
+export interface ImpersonationSession {
+  session_id: string;
+  tenant_id: string;
+  tenant_name: string;
+  actor_name: string | null;
+  actor_email: string;
+  started_at: string;
+  expires_at: string;
 }
 
 /** One organisation the signed-in user belongs to (org switcher row). */

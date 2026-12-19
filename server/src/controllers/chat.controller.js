@@ -3,6 +3,7 @@
 const chatSettings = require("../services/chat/chat-settings.service");
 const chatVisitor = require("../services/chat/chat-visitor.service");
 const chatInbox = require("../services/chat/chat-inbox.service");
+const chatStock = require("../services/chat/chat-stock.service");
 const membershipService = require("../services/membership.service");
 const { handle, toPage } = require("../utils/http/handle");
 const { httpError } = require("../utils/http/httpError");
@@ -20,6 +21,9 @@ exports.startConversation = handle((req) => chatVisitor.startConversation(req.te
 });
 exports.getThread = handle((req) => chatVisitor.getVisitorThread(req.tenantId, visitorToken(req)));
 exports.postVisitorMessage = handle((req) => chatVisitor.postVisitorMessage(req.tenantId, visitorToken(req), req.body));
+exports.reopenConversation = handle((req) => chatVisitor.reopenConversation(req.tenantId, visitorToken(req)), {
+  message: "Chat reopened",
+});
 exports.updateVisitorContact = handle((req) => chatVisitor.updateVisitorContact(req.tenantId, visitorToken(req), req.body));
 exports.markReadByVisitor = handle((req) => chatVisitor.markReadByVisitor(req.tenantId, visitorToken(req)));
 
@@ -36,9 +40,10 @@ exports.listConversations = handle(async (req) =>
   ),
 );
 exports.getConversation = handle((req) => chatInbox.getConversation(req.tenantId, req.params.id));
-exports.postStaffMessage = handle((req) => chatInbox.postStaffMessage(req.tenantId, req.params.id, req.user, req.body.body), {
+exports.postStaffMessage = handle((req) => chatInbox.postStaffMessage(req.tenantId, req.params.id, req.user, req.body), {
   message: "Sent",
 });
+exports.searchStock = handle((req) => chatStock.searchStock(req.tenantId, req.query.search));
 /** Taking a chat yourself needs only reply; handing it on needs assign. */
 function assertCanAssign(req) {
   const target = req.body.assigned_to;

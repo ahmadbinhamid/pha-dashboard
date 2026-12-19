@@ -11,6 +11,7 @@ const { duplicateKeyField } = require("../utils/duplicateKey");
 const { DISCOUNT_TYPE, DISCOUNT_SCOPE, DISCOUNT_STATUS } = require("../constants/discount.constants");
 const { orderRangeLabel } = require("../utils/orderRange");
 const { findIssuedCode } = require("./discount-code.service");
+const oneTimeCheckout = require("./one-time-discount-checkout.service");
 
 const normalizeCode = (code) => String(code).trim().toUpperCase();
 const normalizeEmail = (email) => String(email).trim().toLowerCase();
@@ -147,9 +148,23 @@ async function findCodeDiscount(tenantId, code, customerEmail) {
   return parent ? { ...parent, code: issued.code } : null;
 }
 
+// Whole-subtotal percent off; the brief's own minimum spend wording.
+async function resolveOneTimeCode(tenantId, code, ctx) {
+  const discount = await oneTimeCheckout.findCheckoutCode(tenantId, code, ctx.customerEmail);
+  if (!discount) return null;
+  const priced = priceDiscount(discount, { ...ctx, isEligible: () => true });
+  if (!priced) throw httpError(oneTimeCheckout.minimumSpendMessage(discount), 400);
+  return withDiscount(discount, priced, ctx.items);
+}
+
 async function resolveCodeDiscount(tenantId, code, ctx) {
-  const discount = await findCodeDiscount(tenantId, normalizeCode(code), ctx.customerEmail);
-  if (!discount) throw httpError("This promo code is not valid or has expired", 400);
+  const normalized = normalizeCode(code);
+  const discount = await findCodeDiscount(tenantId, normalized, ctx.customerEmail);
+  if (!discount) {
+    const oneTime = await resolveOneTimeCode(tenantId, normalized, ctx);
+    if (oneTime) return oneTime;
+    throw httpError("This promo code is not valid or has expired", 400);
+  }
   if (!orderAllows(discount, ctx.priorOrders)) throw httpError(orderRangeMessage(discount, ctx.priorOrders), 400);
   if ((await redeemedDiscountIds([discount], ctx.customerEmail)).size) {
     throw httpError("This code has already been used with this email", 400);
@@ -227,6 +242,12 @@ async function releaseOrderRedemption(orderId, tenantId) {
   if (redemption) await releaseRedemption(redemption);
 }
 
+/** Gives back whatever discount an unpaid or cancelled order was holding. */
+async function releaseOrderDiscounts(order, note = null) {
+  if (order.discount_id) await releaseOrderRedemption(order._id, order.tenant_id);
+  await oneTimeCheckout.releaseForOrder(order, note);
+}
+
 module.exports = {
   discountStatus,
   isDiscountLive,
@@ -238,5 +259,6 @@ module.exports = {
   attachRedemptionOrder,
   releaseRedemption,
   releaseOrderRedemption,
+  releaseOrderDiscounts,
   normalizeCode,
 };

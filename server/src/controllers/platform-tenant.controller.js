@@ -7,7 +7,8 @@ const { actorOf, pageOf, paged } = require("../utils/platformRequest");
 exports.list = async (req, res) => {
   try {
     const page = pageOf(req.query);
-    const result = await tenants.listTenants({ search: req.query.search, status: req.query.status, ...page });
+    const { search, status, module, integration, sort } = req.query;
+    const result = await tenants.listTenants({ search, status, module, integration, sort, ...page });
     return success(res, paged(result, page));
   } catch (err) {
     return systemfailure(res, err);
@@ -17,6 +18,22 @@ exports.list = async (req, res) => {
 exports.detail = async (req, res) => {
   try {
     return success(res, await tenants.getTenantDetail(req.params.id));
+  } catch (err) {
+    return systemfailure(res, err);
+  }
+};
+
+exports.update = async (req, res) => {
+  try {
+    return success(res, await tenants.updateTenantProfile(req.params.id, req.body, actorOf(req)), "Dealer updated");
+  } catch (err) {
+    return systemfailure(res, err);
+  }
+};
+
+exports.updateModules = async (req, res) => {
+  try {
+    return success(res, await tenants.updateTenantModules(req.params.id, req.body, actorOf(req)), "Access updated");
   } catch (err) {
     return systemfailure(res, err);
   }
@@ -35,6 +52,8 @@ exports.create = async (req, res) => {
 const MESSAGES = {
   suspend: "Tenant suspended",
   reactivate: "Tenant reactivated",
+  deactivate: "Tenant deactivated",
+  activate: "Tenant activated",
   archive: "Tenant archived",
   restore: "Tenant restored",
 };

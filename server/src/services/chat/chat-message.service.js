@@ -25,6 +25,7 @@ function toMessage(doc, { forVisitor = false } = {}) {
     body: doc.body,
     options: doc.options ?? [],
     prompt: doc.prompt ?? null,
+    links: doc.links ?? [],
     author_name: user ? (forVisitor ? user.first_name : authorName(user)) : null,
     created_at: doc.created_at,
   };
@@ -45,6 +46,7 @@ function toSummary(conv) {
     last_sender: conv.last_sender,
     unread_by_staff: conv.unread_by_staff,
     closed_at: conv.closed_at,
+    close_reason: conv.close_reason ?? null,
     created_at: conv.created_at,
   };
 }
@@ -54,6 +56,7 @@ const toVisitorThread = (conv) => ({
   _id: conv._id,
   status: conv.status,
   bot_step: conv.bot_step,
+  close_reason: conv.close_reason ?? null,
   customer: conv.customer,
   unread_by_visitor: conv.unread_by_visitor,
 });
@@ -66,6 +69,8 @@ async function broadcastSummary(conversationId) {
   websocketService.emitToRoom(CHAT_ROOM.conversation(conv._id), CHAT_EVENT.CONVERSATION, toVisitorThread(conv));
   return conv;
 }
+
+const isConversational = (sender) => sender === MESSAGE_SENDER.VISITOR || sender === MESSAGE_SENDER.STAFF;
 
 /** Unread counters: staff miss visitor lines, visitors miss staff lines. */
 const unreadInc = (sender) =>
@@ -91,6 +96,8 @@ async function appendMessages(conv, lines, { patch = {} } = {}) {
   }, {});
   const $set = { ...patch };
   if (last) Object.assign($set, { last_message_at: new Date(base + lines.length - 1), last_message_preview: preview(last.body), last_sender: last.sender });
+  // Greeter and system lines don't hold a thread open.
+  if (lines.some((l) => isConversational(l.sender))) $set.last_activity_at = new Date(base + lines.length - 1);
   await Conversation.updateOne({ _id: conv._id }, { $set, ...(Object.keys($inc).length ? { $inc } : {}) });
 
   const messages = docs.map((d) => d.toObject());

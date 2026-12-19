@@ -1,0 +1,31 @@
+{{> _header}}
+
+<div style="max-width: 600px; margin: 0 auto; padding: 20px; font-family: Arial, sans-serif;">
+  <h2 style="color: #18140f; text-align: center;">Let's set up your business</h2>
+
+  <p style="color: #666; font-size: 16px; line-height: 1.5;">
+    Hi {{contact_name}}, thanks for choosing {{app_name}}. Tell us about your business and the
+    features you need, and we'll prepare your account.
+  </p>
+
+  <div style="text-align: center; margin: 30px 0;">
+    <a href="{{form_url}}" style="background-color: {{primary_color}}; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold;">
+      Start onboarding
+    </a>
+  </div>
+
+  <p style="color: #666; font-size: 14px; line-height: 1.5;">
+    You don't need an account to fill it in, and you can save your progress and come back.
+    {{#if expires_on}}The link works until {{expires_on}}.{{/if}}
+  </p>
+
+  <p style="color: #999; font-size: 13px; line-height: 1.5;">
+    Not expecting this? Ignore this email; nothing is created until our team reviews a submission.
+  </p>
+
+  <p style="color: #999; font-size: 12px; word-break: break-all;">
+    Button not working? Paste this into your browser:<br />{{form_url}}
+  </p>
+</div>
+
+{{> _footer}}

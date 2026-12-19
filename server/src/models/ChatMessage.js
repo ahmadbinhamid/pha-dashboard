@@ -7,6 +7,18 @@ const { MESSAGE_SENDER } = require("../constants/chat.constants");
 
 const optionSchema = new Schema({ value: String, label: String }, { _id: false });
 
+// A shared stock listing, resolved server-side to the public storefront URL.
+const linkSchema = new Schema(
+  {
+    product_id: { type: Schema.Types.ObjectId, ref: "Product", required: true },
+    title: { type: String, required: true },
+    subtitle: { type: String, default: null },
+    url: { type: String, required: true },
+    image_url: { type: String, default: null },
+  },
+  { _id: false },
+);
+
 const chatMessageSchema = buildSchema(
   {
     tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", required: true },
@@ -19,6 +31,7 @@ const chatMessageSchema = buildSchema(
     // Quick replies the greeter offers; "contact_form" asks for details.
     options: { type: [optionSchema], default: undefined },
     prompt: { type: String, default: null },
+    links: { type: [linkSchema], default: undefined },
   },
   { softDelete: false },
 );

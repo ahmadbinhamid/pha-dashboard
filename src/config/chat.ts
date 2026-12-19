@@ -3,10 +3,12 @@
 import { Clock, Globe, Users, type LucideIcon } from "lucide-react";
 import type {
   ChatAvailabilityMode,
+  ChatStockResult,
   ChatTopic,
   ConversationAssignedFilter,
   ConversationStatus,
   ConversationStatusFilter,
+  ConversationSummary,
 } from "@/types/chat";
 
 type BadgeVariant = "default" | "ok" | "warn" | "danger" | "muted" | "outline";
@@ -30,6 +32,21 @@ export const CONVERSATION_STATUS_BADGE: Record<ConversationStatus, { label: stri
   closed: { label: "Closed", variant: "muted" },
 };
 
+// Auto-closed by the server after its idle window; staff filter on these.
+export const CLOSED_INACTIVE_BADGE = { label: "Closed – Inactive", variant: "muted" as BadgeVariant };
+
+export const conversationBadge = ({ status, close_reason }: Pick<ConversationSummary, "status" | "close_reason">) =>
+  status === "closed" && close_reason === "inactive" ? CLOSED_INACTIVE_BADGE : CONVERSATION_STATUS_BADGE[status];
+
+// Mirrors server CHAT_LIMITS.LINKS_MAX.
+export const CHAT_STOCK_LINKS_MAX = 10;
+
+export const STOCK_AVAILABILITY_BADGE: Record<ChatStockResult["stock_status"], { label: string; variant: BadgeVariant }> = {
+  in_stock: { label: "In stock", variant: "ok" },
+  low_stock: { label: "Low stock", variant: "warn" },
+  out_of_stock: { label: "Out of stock", variant: "danger" },
+};
+
 export const CHAT_TOPIC_LABEL: Record<ChatTopic, string> = {
   product: "Finding a part",
   order: "An existing order",
@@ -43,6 +60,7 @@ export const CONVERSATION_STATUS_FILTER_OPTIONS: { value: ConversationStatusFilt
   { value: "pending", label: "Awaiting customer" },
   { value: "bot", label: "With assistant" },
   { value: "closed", label: "Closed" },
+  { value: "inactive", label: "Closed – Inactive" },
   { value: "all", label: "All" },
 ];
 

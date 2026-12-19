@@ -1,46 +1,11 @@
 // controllers/invitation.controller.js
 // Thin: calls invite.service, sends the matching email, shapes the response.
 
-const config = require("../config");
 const { signJwt } = require("../utils/auth/jwt");
 const inviteService = require("../services/invite.service");
-const { requestPermissions } = require("../services/membership.service");
-const { getCompanyProfile } = require("../services/tenant-settings.service");
-const { sendTeamInvite, sendTeamSetPassword } = require("../services/email/email.service");
+const { heldPermissions } = require("../services/membership.service");
+const { deliverInvite, deliverResend } = require("../services/invite-mail.service");
 const { success, created, notFound, systemfailure } = require("../utils/http/response");
-
-const clientUrl = (path) => `${config.emailBrand.clientUrl.replace(/\/$/, "")}${path}`;
-const setPasswordUrl = (token) => clientUrl(`/set-password?token=${encodeURIComponent(token)}`);
-// People who already have an account sign in there to accept.
-const joinUrl = (token) => clientUrl(`/invite?token=${encodeURIComponent(token)}`);
-
-const fullName = (user) => (user ? `${user.first_name} ${user.last_name}`.trim() : null);
-
-// Team emails come from the platform; the tenant appears only by name.
-async function teamEmailContext(tenantId, inviter) {
-  const companyProfile = await getCompanyProfile(tenantId);
-  return { organisationName: companyProfile?.company_name || "your team", inviterName: fullName(inviter) };
-}
-
-async function deliverSetPassword({ tenantId, email, firstName, token, inviter }) {
-  return sendTeamSetPassword({
-    ...(await teamEmailContext(tenantId, inviter)),
-    to: email,
-    firstName,
-    setPasswordUrl: setPasswordUrl(token),
-    expiresInHours: config.invites.expiryHours,
-  });
-}
-
-async function deliverJoinInvite({ tenantId, invitation, token, inviter }) {
-  return sendTeamInvite({
-    ...(await teamEmailContext(tenantId, inviter)),
-    to: invitation.email,
-    roleName: invitation.role_id?.name || null,
-    inviteUrl: joinUrl(token),
-    expiresAt: invitation.expires_at,
-  });
-}
 
 // ── Inviting organisation ──
 
@@ -63,16 +28,13 @@ exports.sendInvitation = async (req, res) => {
       email,
       roleId: role_id || null,
       invitedBy: req.user._id,
-      held: requestPermissions(req),
+      held: heldPermissions(req),
     });
 
+    await deliverInvite(result, { tenantId: req.tenantId, firstName: first_name, inviter: req.user });
     if (result.mode === "existing") {
-      const { invitation, token } = result;
-      await deliverJoinInvite({ tenantId: req.tenantId, invitation, token, inviter: req.user });
-      return created(res, { mode: "existing", ...invitation }, "Invite sent; they can join once they accept it");
+      return created(res, { mode: "existing", ...result.invitation }, "Invite sent; they can join once they accept it");
     }
-
-    await deliverSetPassword({ tenantId: req.tenantId, email, firstName: first_name, token: result.token, inviter: req.user });
     return created(res, { mode: "invited", ...result.invitation }, "Invite sent");
   } catch (err) {
     return systemfailure(res, err);
@@ -88,13 +50,8 @@ exports.resendInvitation = async (req, res) => {
     });
     if (!result) return notFound(res, "Invitation not found");
 
-    const { invitation, token, pendingUser } = result;
-    if (pendingUser) {
-      await deliverSetPassword({ tenantId: req.tenantId, email: invitation.email, firstName: pendingUser.first_name, token, inviter: req.user });
-    } else {
-      await deliverJoinInvite({ tenantId: req.tenantId, invitation, token, inviter: req.user });
-    }
-    return success(res, invitation, "Invite resent; the previous link no longer works");
+    await deliverResend(result, { tenantId: req.tenantId, inviter: req.user });
+    return success(res, result.invitation, "Invite resent; the previous link no longer works");
   } catch (err) {
     return systemfailure(res, err);
   }

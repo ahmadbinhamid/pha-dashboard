@@ -17,6 +17,8 @@ const customerService = require("../customer.service");
 const domainService = require("../domain.service");
 const { listConnections } = require("../marketplace/channel-connection.service");
 const { recordAudit } = require("./platform-audit.service");
+const registry = require("../module-registry.service");
+const { changedFields } = require("../../utils/auditValues");
 const platformQueue = require("../../queues/platform.queue");
 const { httpError } = require("../../utils/http/httpError");
 const { escapeRegex } = require("../../utils/regex");
@@ -25,28 +27,48 @@ const { TENANT_STATUS } = require("../../constants/tenant.constants");
 const { USER_ROLE } = require("../../constants/user.constants");
 const { MEMBERSHIP_STATUS } = require("../../constants/access.constants");
 const { ORDER_STATUS } = require("../../constants/order.constants");
-const { PLATFORM_AUDIT_ACTION, PLATFORM_TENANT_DATA } = require("../../constants/platform.constants");
+const { PLATFORM_AUDIT_ACTION, PLATFORM_TENANT_DATA, AUDIT_TARGET } = require("../../constants/platform.constants");
+const { MODULE_KIND } = require("../../constants/module.constants");
 
-const LIST_SELECT =
-  "name slug code company_name email phone logo_url status status_reason status_changed_at delete_after created_at";
+const LIST_SELECT = `name slug code company_name email phone logo_url status status_reason status_changed_at \
+delete_after created_at primary_contact_name employee_count modules integrations onboarding_application_id`;
 // Profile and integration states only; stripe/smtp secrets are select:false.
-const DETAIL_SELECT = `${LIST_SELECT} abn order_number_prefix invoice_number_prefix payment_domain_mode \
+const DETAIL_SELECT = `${LIST_SELECT} business_address business_notes abn order_number_prefix invoice_number_prefix payment_domain_mode \
 stripe_connection_status stripe_connected_at stripe_last_error smtp_connection_status smtp_connected_at \
 smtp_last_error smtp_host smtp_from_email`;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+const PROFILE_FIELDS = [
+  "name",
+  "company_name",
+  "email",
+  "phone",
+  "abn",
+  "primary_contact_name",
+  "business_address",
+  "employee_count",
+  "business_notes",
+];
+
 const TRANSITIONS = Object.freeze({
   suspend: { from: [TENANT_STATUS.ACTIVE], to: TENANT_STATUS.SUSPENDED, action: PLATFORM_AUDIT_ACTION.TENANT_SUSPEND },
   reactivate: { from: [TENANT_STATUS.SUSPENDED], to: TENANT_STATUS.ACTIVE, action: PLATFORM_AUDIT_ACTION.TENANT_REACTIVATE },
-  archive: {
+  deactivate: {
     from: [TENANT_STATUS.ACTIVE, TENANT_STATUS.SUSPENDED],
+    to: TENANT_STATUS.INACTIVE,
+    action: PLATFORM_AUDIT_ACTION.TENANT_DEACTIVATE,
+  },
+  activate: { from: [TENANT_STATUS.INACTIVE], to: TENANT_STATUS.ACTIVE, action: PLATFORM_AUDIT_ACTION.TENANT_ACTIVATE },
+  archive: {
+    from: [TENANT_STATUS.ACTIVE, TENANT_STATUS.SUSPENDED, TENANT_STATUS.INACTIVE],
     to: TENANT_STATUS.ARCHIVED,
     action: PLATFORM_AUDIT_ACTION.TENANT_ARCHIVE,
   },
   restore: { from: [TENANT_STATUS.ARCHIVED], to: TENANT_STATUS.ACTIVE, action: PLATFORM_AUDIT_ACTION.TENANT_RESTORE },
 });
 
+const tenantTarget = (tenant) => ({ type: AUDIT_TARGET.TENANT, id: String(tenant._id), label: tenant.name });
 const toObjectId = (id) => new Types.ObjectId(String(id));
 const countsById = (rows) => new Map(rows.map((r) => [String(r._id), r]));
 
@@ -84,24 +106,49 @@ async function statsByTenant(ids) {
   };
 }
 
-function tenantFilter({ search, status }) {
-  const filter = {};
-  if (status) filter.status = status;
-  if (search?.trim()) {
-    const re = new RegExp(escapeRegex(search.trim()), "i");
-    filter.$or = ["name", "slug", "code", "company_name", "email"].map((field) => ({ [field]: re }));
-  }
-  return filter;
+const SORTS = Object.freeze({
+  newest: { created_at: -1 },
+  oldest: { created_at: 1 },
+  name: { name: 1 },
+  employees: { employee_count: -1, name: 1 },
+});
+
+// A key filter matches explicit grants and pre-registry (null) dealers.
+function grantFilter(field, key) {
+  return { $or: [{ [field]: key }, { [field]: null }] };
 }
 
-async function listTenants({ search, status, skip, limit }) {
-  const filter = tenantFilter({ search, status });
+function tenantFilter({ search, status, module, integration }) {
+  const and = [];
+  if (status) and.push({ status });
+  if (module) and.push(grantFilter("modules", module));
+  if (integration) and.push(grantFilter("integrations", integration));
+  if (search?.trim()) {
+    const re = new RegExp(escapeRegex(search.trim()), "i");
+    const fields = ["name", "slug", "code", "company_name", "email", "phone", "primary_contact_name"];
+    and.push({ $or: fields.map((field) => ({ [field]: re })) });
+  }
+  return and.length ? { $and: and } : {};
+}
+
+/** Explicit keys for every dealer; null (all active) is resolved here. */
+async function withScope(tenants) {
+  return Promise.all(
+    tenants.map(async (t) => {
+      const { modules, integrations } = await registry.scopeForTenant(t);
+      return { ...t, enabled_modules: modules, enabled_integrations: integrations };
+    }),
+  );
+}
+
+async function listTenants({ search, status, module, integration, sort = "newest", skip, limit }) {
+  const filter = tenantFilter({ search, status, module, integration });
   const [tenants, total] = await Promise.all([
-    Tenant.find(filter).select(LIST_SELECT).sort({ created_at: -1 }).skip(skip).limit(limit).lean(),
+    Tenant.find(filter).select(LIST_SELECT).sort(SORTS[sort] ?? SORTS.newest).skip(skip).limit(limit).lean(),
     Tenant.countDocuments(filter),
   ]);
-  const statsFor = await statsByTenant(tenants.map((t) => t._id));
-  return { items: tenants.map((t) => ({ ...t, stats: statsFor(t._id) })), total };
+  const [statsFor, scoped] = await Promise.all([statsByTenant(tenants.map((t) => t._id)), withScope(tenants)]);
+  return { items: scoped.map((t) => ({ ...t, stats: statsFor(t._id) })), total };
 }
 
 // Archiving the tenant a superadmin account lives in would delete that account.
@@ -126,8 +173,9 @@ async function getTenantDetail(id) {
     domainService.listDomains(tenant._id),
     hostsSuperadmin(tenant._id),
   ]);
+  const [scoped] = await withScope([tenant]);
   return {
-    ...tenant,
+    ...scoped,
     stats: { ...statsFor(tenant._id), customers },
     channels,
     domains: domains.map((d) => ({ _id: d._id, hostname: d.hostname, status: d.status, is_default: d.is_default })),
@@ -163,17 +211,65 @@ async function changeTenantStatus(id, transition, { reason = null } = {}, actor)
     status_changed_by: actor.user._id,
     delete_after: step.to === TENANT_STATUS.ARCHIVED ? new Date(now.getTime() + config.platform.archiveGraceDays * DAY_MS) : null,
   };
-  const tenant = await Tenant.findOneAndUpdate({ _id: id, status: { $in: step.from } }, { $set: update }, { returnDocument: "after" })
+  // "before" so the audit records the status this actually moved from.
+  const previous = await Tenant.findOneAndUpdate({ _id: id, status: { $in: step.from } }, { $set: update }, { returnDocument: "before" })
     .select(LIST_SELECT)
     .lean();
-  if (!tenant) {
+  if (!previous) {
     const current = await findTenantOr404(id, "status");
     throw httpError(`This tenant is already ${current.status}`, 409);
   }
 
+  const tenant = { ...previous, ...update };
   tenantService.clearTenantStatusCache();
-  await recordAudit({ actor, action: step.action, tenant, reason });
+  await recordAudit({
+    actor,
+    action: step.action,
+    tenant,
+    target: tenantTarget(tenant),
+    before: { status: previous.status },
+    after: { status: step.to },
+    reason,
+  });
   return tenant;
+}
+
+/** Edits the dealer profile; the audit keeps only the fields that changed. */
+async function updateTenantProfile(id, changes, actor) {
+  const before = await findTenantOr404(id, DETAIL_SELECT);
+  const set = Object.fromEntries(PROFILE_FIELDS.filter((f) => changes[f] !== undefined).map((f) => [f, changes[f]]));
+  const after = await Tenant.findByIdAndUpdate(id, { $set: set }, { returnDocument: "after", runValidators: true })
+    .select(DETAIL_SELECT)
+    .lean();
+  const diff = changedFields(before, after, PROFILE_FIELDS);
+  if (diff) await recordAudit({ actor, action: PLATFORM_AUDIT_ACTION.TENANT_UPDATE, tenant: after, target: tenantTarget(after), ...diff });
+  return getTenantDetail(id);
+}
+
+async function assertKnown(keys, kind) {
+  const unknown = await registry.unknownKeys(keys, kind);
+  if (unknown.length) throw httpError(`Unknown ${kind}: ${unknown.join(", ")}`, 422);
+}
+
+/** Replaces the dealer's module/integration grants with explicit lists. */
+async function updateTenantModules(id, { modules, integrations }, actor) {
+  await Promise.all([assertKnown(modules ?? [], MODULE_KIND.MODULE), assertKnown(integrations ?? [], MODULE_KIND.INTEGRATION)]);
+  const tenant = await findTenantOr404(id, "name modules integrations");
+  const before = await registry.scopeForTenant(tenant);
+  const set = {};
+  if (modules) set.modules = modules;
+  if (integrations) set.integrations = integrations;
+  await Tenant.updateOne({ _id: id }, { $set: set });
+
+  const diff = changedFields(
+    { modules: before.modules, integrations: before.integrations },
+    { modules: modules ?? before.modules, integrations: integrations ?? before.integrations },
+    ["modules", "integrations"],
+  );
+  if (diff) {
+    await recordAudit({ actor, action: PLATFORM_AUDIT_ACTION.TENANT_MODULES_UPDATE, tenant, target: tenantTarget(tenant), ...diff });
+  }
+  return getTenantDetail(id);
 }
 
 /** Queues the purge; the code must be typed back exactly to confirm. */
@@ -236,6 +332,8 @@ async function getTenantData(id, kind, query) {
 module.exports = {
   listTenants,
   getTenantDetail,
+  updateTenantProfile,
+  updateTenantModules,
   createTenant,
   changeTenantStatus,
   requestPurge,

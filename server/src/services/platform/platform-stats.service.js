@@ -1,5 +1,5 @@
 // services/platform/platform-stats.service.js
-// Overview numbers: tenants by status, sign-ups, users, 30-day order volume.
+// Overview: dealers by status, onboarding, sign-ups, users, usage, orders.
 
 const Tenant = require("../../models/Tenant");
 const User = require("../../models/User");
@@ -8,6 +8,9 @@ const { excludeAbandonedCheckouts } = require("../../utils/orderVisibility");
 const { TENANT_STATUS } = require("../../constants/tenant.constants");
 const { ORDER_STATUS } = require("../../constants/order.constants");
 const { SIGNUP_TREND_MONTHS } = require("../../constants/platform.constants");
+const { MODULE_KIND } = require("../../constants/module.constants");
+const { countByStatus } = require("./platform-onboarding.service");
+const { listModules } = require("./platform-module.service");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RECENT_DAYS = 30;
@@ -31,7 +34,7 @@ async function getOverview(now = new Date()) {
   const trendFrom = monthsBack(now, SIGNUP_TREND_MONTHS);
   const recentFrom = new Date(now.getTime() - RECENT_DAYS * DAY_MS);
 
-  const [byStatus, signups, users, orders, recentTenants] = await Promise.all([
+  const [byStatus, signups, users, orders, recentTenants, onboarding, recentOnboarded, modules, integrations] = await Promise.all([
     Tenant.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
     Tenant.aggregate([
       { $match: { created_at: { $gte: trendFrom } } },
@@ -49,7 +52,16 @@ async function getOverview(now = new Date()) {
       },
     ]),
     Tenant.find({}).select("name slug code status created_at").sort({ created_at: -1 }).limit(RECENT_TENANTS).lean(),
+    countByStatus(),
+    Tenant.find({ onboarding_application_id: { $ne: null } })
+      .select("name code status created_at primary_contact_name")
+      .sort({ created_at: -1 })
+      .limit(RECENT_TENANTS)
+      .lean(),
+    listModules(MODULE_KIND.MODULE),
+    listModules(MODULE_KIND.INTEGRATION),
   ]);
+  const usage = (rows) => rows.map(({ key, name, is_active, tenant_count }) => ({ key, name, is_active, tenant_count }));
 
   const tenants = Object.fromEntries(Object.values(TENANT_STATUS).map((s) => [s, 0]));
   for (const row of byStatus) tenants[row._id] = row.count;
@@ -60,6 +72,10 @@ async function getOverview(now = new Date()) {
     orders_30d: { count: orders[0]?.count ?? 0, revenue_cents: orders[0]?.revenue_cents ?? 0 },
     signups: fillMonths(signups, trendFrom, SIGNUP_TREND_MONTHS),
     recent_tenants: recentTenants,
+    onboarding,
+    recent_onboarded: recentOnboarded,
+    module_usage: usage(modules),
+    integration_usage: usage(integrations),
   };
 }
 

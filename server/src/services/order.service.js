@@ -1,6 +1,7 @@
 // services/order.service.js
 
 const crypto = require("crypto");
+const mongoose = require("mongoose");
 const { omit } = require("lodash");
 const Order = require("../models/Order");
 const Product = require("../models/Product");
@@ -51,8 +52,9 @@ const {
   reserveRedemption,
   attachRedemptionOrder,
   releaseRedemption,
-  releaseOrderRedemption,
+  releaseOrderDiscounts,
 } = require("./discount-pricing.service");
+const oneTimeCheckout = require("./one-time-discount-checkout.service");
 const { upsertStorefrontCustomer, getCustomerForOrder } = require("./customer.service");
 const { getCompanyProfile } = require("./tenant-settings.service");
 const notificationService = require("./notification.service");
@@ -526,15 +528,17 @@ async function createOrder(
   const { shipping_cost, discount } = priced;
   const { subtotal, tax_amount, gst_includes_shipping, total } = computeOrderTotals(priced.items, { shippingCost: shipping_cost });
 
-  return createWithRedemption(discount, { tenantId: tenant._id, customerEmail: customer.email, amount: priced.amount, orderTotal: total }, async () =>
+  return createWithRedemption(discount, { tenantId: tenant._id, customerEmail: customer.email, amount: priced.amount, orderTotal: total }, async (orderId) =>
     Order.create({
+    ...(orderId && { _id: orderId }),
     tenant_id: tenant._id,
     order_number: await nextOrderNumber(tenant._id),
     order_number_prefix: tenant.order_number_prefix,
     invoice_number: await nextInvoiceNumber(tenant._id),
     invoice_number_prefix: tenant.invoice_number_prefix,
     items: priced.items,
-    discount_id: discount?._id ?? null,
+    discount_id: discount && !discount.one_time ? discount._id : null,
+    one_time_discount_id: discount?.one_time ? discount._id : null,
     promo_code: discount?.code ?? null,
     customer,
     customer_id: savedCustomer._id,
@@ -576,8 +580,21 @@ async function resolveGuestItems(items, tenantId) {
 }
 
 // Claims the discount use before the order exists, released if create fails.
+// One-time codes are held by the order's own id, so it is minted first.
+async function createWithOneTimeHold(discount, { tenantId, customerEmail }, createOrderDoc) {
+  const orderId = new mongoose.Types.ObjectId();
+  await oneTimeCheckout.reserveForOrder(discount, { tenantId, orderId, customerEmail });
+  try {
+    return await createOrderDoc(orderId);
+  } catch (err) {
+    await oneTimeCheckout.releaseForOrder({ _id: orderId, one_time_discount_id: discount._id }, "Order not created");
+    throw err;
+  }
+}
+
 async function createWithRedemption(discount, reservation, createOrderDoc) {
   if (!discount) return createOrderDoc();
+  if (discount.one_time) return createWithOneTimeHold(discount, reservation, createOrderDoc);
   const redemption = await reserveRedemption(discount, reservation);
   try {
     const order = await createOrderDoc();
@@ -769,8 +786,8 @@ async function cancelOrder(order, tenantId) {
     await Order.updateOne({ _id: order._id, tenant_id: tenantId }, { $set: { fulfillment_status, status, fulfilled_at } });
     throw err;
   }
-  // A cancelled order gives its discount use back (usage limits, per-customer).
-  if (claimed.discount_id) await releaseOrderRedemption(claimed._id, tenantId);
+  // A cancelled order gives its discount use back (usage limits, one-time).
+  await releaseOrderDiscounts(claimed, "Order cancelled");
   return claimed;
 }
 

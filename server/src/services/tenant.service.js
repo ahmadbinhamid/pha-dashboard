@@ -56,9 +56,9 @@ async function tenantIdsWithStatus(statuses) {
   return ids;
 }
 
-/** Suspended and archived tenants: no mail, sweeps or channel pushes. */
+/** Suspended, deactivated and archived: no mail, sweeps or channel pushes. */
 function inactiveTenantIds() {
-  return tenantIdsWithStatus([TENANT_STATUS.SUSPENDED, TENANT_STATUS.ARCHIVED]);
+  return tenantIdsWithStatus([TENANT_STATUS.SUSPENDED, TENANT_STATUS.INACTIVE, TENANT_STATUS.ARCHIVED]);
 }
 
 /** Archived only: inbound eBay sync keeps running while suspended. */
@@ -88,30 +88,27 @@ async function ensureUniqueCode(baseCode) {
   }
 }
 
-async function registerTenantWithAdmin({ company_name, first_name, last_name, email, password }) {
+/** Tenant with a unique slug/code; retries a lost check-then-create race. */
+async function createTenantRecord({ company_name, ...fields }) {
   const baseSlug = generateSlug(company_name);
   if (!baseSlug) throw httpError("Company name must contain at least one letter or number", 400);
 
-  // Check-then-create can race; retry on a real slug/code unique conflict.
   const MAX_ATTEMPTS = 5;
-  let tenant;
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+  for (let attempt = 0; ; attempt++) {
     const slug = await ensureUniqueSlug(Tenant, baseSlug);
     const code = await ensureUniqueCode(baseCodeFromCompanyName(company_name));
     try {
-      tenant = await Tenant.create({
-        name: company_name,
-        slug,
-        code,
-        company_name,
-      });
-      break;
+      return await Tenant.create({ name: company_name, company_name, ...fields, slug, code });
     } catch (err) {
       const isSlugOrCodeConflict =
         err.code === 11000 && err.keyPattern && ("slug" in err.keyPattern || "code" in err.keyPattern);
       if (!isSlugOrCodeConflict || attempt === MAX_ATTEMPTS - 1) throw err;
     }
   }
+}
+
+async function registerTenantWithAdmin({ company_name, first_name, last_name, email, password }) {
+  const tenant = await createTenantRecord({ company_name });
 
   try {
     const user = await createUser({
@@ -142,6 +139,7 @@ async function registerTenantWithAdmin({ company_name, first_name, last_name, em
 }
 
 module.exports = {
+  createTenantRecord,
   registerTenantWithAdmin,
   findTenantsByIds,
   findTenantById,

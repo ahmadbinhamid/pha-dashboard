@@ -145,6 +145,8 @@ const orderSchema = buildSchema({
   // Storefront discount applied as line discounts, code null if automatic.
   discount_id: { type: Schema.Types.ObjectId, ref: "Discount", default: null },
   promo_code: { type: String, default: null },
+  // A staff-issued single-use code; redeemed when this order is paid.
+  one_time_discount_id: { type: Schema.Types.ObjectId, ref: "OneTimeDiscount", default: null },
   shipping_cost: { type: Number, required: true, default: 0 },
   tax_amount: { type: Number, required: true }, // GST in cents, display-only
   // False on legacy orders, whose tax_amount left out freight GST.

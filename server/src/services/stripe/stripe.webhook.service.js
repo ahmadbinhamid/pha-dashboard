@@ -9,6 +9,7 @@ const stripeKeysService = require("./stripe.keys.service");
 const { syncOrderStock, DIRECTION } = require("../order-stock-sync.service");
 const { getOrderPaymentStatus, getAmountDueForOrder, hasEarlierPayment } = require("../payment.service");
 const refundService = require("../refund.service");
+const oneTimeCheckout = require("../one-time-discount-checkout.service");
 const emailService = require("../email/email.service");
 const { getCompanyProfile } = require("../tenant-settings.service");
 const notificationService = require("../notification.service");
@@ -242,6 +243,8 @@ async function handlePaymentSucceeded(intent, tenantId) {
   }
 
   await order.save();
+  // Payment confirms the order, so a one-time code is used up only now.
+  await oneTimeCheckout.redeemForOrder(order);
 
   // No transaction: a crash before this redoes stock on retry; accepted risk.
   payment.order_effects_applied_at = new Date();

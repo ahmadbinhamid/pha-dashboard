@@ -30,6 +30,8 @@ export type IntegrationDefinition = {
   needs?: string[];
   // Needed to save its form, when not integrations.update.
   permission?: Permission;
+  // Platform registry key; unset means always offered (not registry-gated).
+  registryKey?: string;
 };
 
 export const INTEGRATION_GROUPS: { id: IntegrationGroupId; label: string; description: string }[] = [
@@ -41,6 +43,7 @@ export const INTEGRATION_GROUPS: { id: IntegrationGroupId; label: string; descri
 export const INTEGRATION_CATALOGUE: IntegrationDefinition[] = [
   {
     id: "ebay",
+    registryKey: "ebay",
     name: "eBay",
     description: "Connect a seller account, push listings and keep stock in sync with your eBay store.",
     group: "channels",
@@ -50,6 +53,7 @@ export const INTEGRATION_CATALOGUE: IntegrationDefinition[] = [
   },
   {
     id: "google",
+    registryKey: "google_merchant",
     name: "Google Shopping",
     description: "Send your catalogue to Google Merchant Center and configure feed defaults.",
     group: "channels",
@@ -59,6 +63,7 @@ export const INTEGRATION_CATALOGUE: IntegrationDefinition[] = [
   },
   {
     id: "meta",
+    registryKey: "meta",
     name: "Meta",
     description: "Sell on Facebook and Instagram Shops from a Meta catalog, with checkout on your storefront.",
     group: "channels",
@@ -75,6 +80,7 @@ export const INTEGRATION_CATALOGUE: IntegrationDefinition[] = [
   },
   {
     id: "stripe",
+    registryKey: "stripe",
     name: "Stripe payments",
     description: "Your own Stripe keys, used for checkout, payment links and refunds.",
     group: "storefront",
@@ -116,6 +122,7 @@ export const INTEGRATION_CATALOGUE: IntegrationDefinition[] = [
   },
   {
     id: "mailjet",
+    registryKey: "mailjet",
     name: "Mailjet email marketing",
     description: "Your own Mailjet account sends campaigns, follow-ups and popup codes, with opens, clicks and bounces tracked.",
     group: "operations",
@@ -139,6 +146,11 @@ export const INTEGRATION_STATUS_BADGE: Record<IntegrationStatus, { label: string
   coming_soon: { label: CHANNEL_COMING_SOON_LABEL, variant: "muted" },
   loading: { label: "Checking…", variant: "muted" },
 };
+
+/** Offered to this organisation; `enabled` undefined means not loaded yet. */
+export function isIntegrationOffered(integration: IntegrationDefinition, enabled: string[] | undefined): boolean {
+  return !integration.registryKey || !enabled || enabled.includes(integration.registryKey);
+}
 
 export function findIntegration(id: string | undefined): IntegrationDefinition | undefined {
   return INTEGRATION_CATALOGUE.find((i) => i.id === id);

@@ -50,6 +50,10 @@ import FollowUpEditorPage from "@/pages/erp/FollowUpEditorPage";
 import AutomationEditorPage from "@/pages/erp/AutomationEditorPage";
 import DiscountEditorPage from "@/pages/erp/DiscountEditorPage";
 import InvitePage from "@/pages/InvitePage";
+import OnboardingPage from "@/pages/OnboardingPage";
+import ImpersonatePage from "@/pages/ImpersonatePage";
+import ImpersonationEndedPage from "@/pages/ImpersonationEndedPage";
+import { IMPERSONATION_ENDED_PATH } from "@/config/impersonation";
 import PayOrderPage from "@/pages/PayOrderPage";
 import { DocumentTitle } from "@/components/shared/DocumentTitle";
 
@@ -66,6 +70,11 @@ export default function App() {
           <Route path="/invite" element={<InvitePage />} />
           {/* Admin-added members set their first password here. */}
           <Route path="/set-password" element={<SetPasswordPage />} />
+          {/* Prospective dealers, from the onboarding email; no account yet. */}
+          <Route path="/onboarding" element={<OnboardingPage />} />
+          {/* Super admin console entry; the token arrives in the fragment. */}
+          <Route path="/impersonate" element={<ImpersonatePage />} />
+          <Route path={IMPERSONATION_ENDED_PATH} element={<ImpersonationEndedPage />} />
 
           <Route
             path="/login"

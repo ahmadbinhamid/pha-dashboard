@@ -47,6 +47,18 @@ const tenantSchema = buildSchema({
   // Archived tenants are purged by the platform worker once this passes.
   delete_after: { type: Date, default: null },
 
+  // Enabled registry keys; null (every tenant before modules) means all active.
+  modules: { type: [String], default: null },
+  integrations: { type: [String], default: null },
+
+  // Dealer profile captured at onboarding and edited from the console.
+  primary_contact_name: { type: String, default: null, trim: true },
+  business_address: { type: String, default: null, trim: true },
+  employee_count: { type: Number, default: null, min: 0 },
+  business_notes: { type: String, default: null },
+  // Unique: one application can never produce two dealers.
+  onboarding_application_id: { type: Schema.Types.ObjectId, ref: "OnboardingApplication", default: null },
+
   // Snapshotted per order at creation, so a change never relabels past orders.
   order_number_prefix: { type: String, default: "ORD", trim: true, uppercase: true, maxlength: 10 },
   invoice_number_prefix: { type: String, default: "INV", trim: true, uppercase: true, maxlength: 10 },
@@ -119,6 +131,10 @@ const tenantSchema = buildSchema({
 
 tenantSchema.index({ status: 1, delete_after: 1 });
 tenantSchema.index({ created_at: -1 });
+tenantSchema.index(
+  { onboarding_application_id: 1 },
+  { unique: true, partialFilterExpression: { onboarding_application_id: { $type: "objectId" } } },
+);
 
 tenantSchema.index(
   { stripe_webhook_token: 1 },

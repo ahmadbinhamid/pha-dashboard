@@ -27,6 +27,7 @@ module.exports = {
   Discount: require("./Discount"),
   DiscountRedemption: require("./DiscountRedemption"),
   DiscountCode: require("./DiscountCode"),
+  OneTimeDiscount: require("./OneTimeDiscount"),
   Contact: require("./Contact"),
   Campaign: require("./Campaign"),
   CampaignRun: require("./CampaignRun"),

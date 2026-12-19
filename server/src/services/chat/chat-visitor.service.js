@@ -15,6 +15,7 @@ const {
   BOT_STEP,
   CHAT_LIMITS,
   CHAT_TOKEN_PURPOSE,
+  CHAT_SYSTEM_LINE,
 } = require("../../constants/chat.constants");
 
 const SESSION_LOST = "Your chat session has ended. Please start a new chat.";
@@ -92,11 +93,22 @@ async function postVisitorMessage(tenantId, token, { body = "", topic = null }) 
 
   const reopened = conv.status === CONVERSATION_STATUS.CLOSED;
   // A reply from the customer puts the ball back in staff's court.
-  const patch = conv.status === CONVERSATION_STATUS.BOT ? {} : { status: CONVERSATION_STATUS.OPEN, closed_at: null };
+  const patch = conv.status === CONVERSATION_STATUS.BOT ? {} : { status: CONVERSATION_STATUS.OPEN, closed_at: null, close_reason: null };
   const { conversation } = await appendMessages(conv, [{ sender: MESSAGE_SENDER.VISITOR, body: shown }], { patch });
 
   if (conv.status === CONVERSATION_STATUS.BOT) await advanceBot(conversation, { text, topic }, settings);
   else await chatAlerts.announceMessage(conversation, { reopened });
+  return getVisitorThread(tenantId, token);
+}
+
+/** "Reopen Chat": the same thread and history, back in staff's inbox. */
+async function reopenConversation(tenantId, token) {
+  await requireEnabled(tenantId);
+  const conv = await loadThread(tenantId, token);
+  if (conv.status !== CONVERSATION_STATUS.CLOSED) return getVisitorThread(tenantId, token);
+  const patch = { status: CONVERSATION_STATUS.OPEN, bot_step: BOT_STEP.HANDOFF, closed_at: null, close_reason: null, last_activity_at: new Date() };
+  const { conversation } = await appendMessages(conv, [{ sender: MESSAGE_SENDER.SYSTEM, body: CHAT_SYSTEM_LINE.REOPENED }], { patch });
+  await chatAlerts.announceMessage(conversation, { reopened: true });
   return getVisitorThread(tenantId, token);
 }
 
@@ -130,6 +142,7 @@ module.exports = {
   startConversation,
   getVisitorThread,
   postVisitorMessage,
+  reopenConversation,
   updateVisitorContact,
   markReadByVisitor,
 };

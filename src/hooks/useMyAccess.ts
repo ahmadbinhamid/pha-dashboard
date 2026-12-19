@@ -21,10 +21,11 @@ export function useMyAccess({ enabled = true }: { enabled?: boolean } = {}) {
   const permissions = useMemo(() => access?.permissions ?? [], [access]);
   const granted = useMemo(() => new Set(permissions), [permissions]);
 
-  const can = useCallback(
-    (permission: Permission) => isTenantAdmin || granted.has(permission),
-    [isTenantAdmin, granted],
-  );
+  // The Admin's list is module-masked too, so being Admin isn't a bypass.
+  const can = useCallback((permission: Permission) => granted.has(permission), [granted]);
+  const modules = useMemo(() => access?.modules ?? [], [access]);
+  // undefined until loaded, or from an API that predates the registry.
+  const integrations = access?.integrations;
 
   // NOTE: a missing flag (older API) means an organisation, as before.
   const hasOrganisation = access?.has_organisation !== false;
@@ -39,6 +40,9 @@ export function useMyAccess({ enabled = true }: { enabled?: boolean } = {}) {
     role: access?.role ?? null,
     permissions,
     can,
+    modules,
+    integrations,
+    impersonation: access?.impersonation ?? null,
     isLoading,
   };
 }

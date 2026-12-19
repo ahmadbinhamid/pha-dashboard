@@ -4,6 +4,7 @@
 const Order = require("../../models/Order");
 const Payment = require("../../models/Payment");
 const stripeKeysService = require("./stripe.keys.service");
+const { releaseOrderDiscounts } = require("../discount-pricing.service");
 const { ORDER_STATUS, ORDER_FULFILLMENT_STATUS, ORDER_CHANNEL } = require("../../constants/order.constants");
 const { PAYMENT_STATUS } = require("../../constants/payment.constants");
 const { logger } = require("../../loaders/logging");
@@ -78,6 +79,8 @@ async function cleanupAbandonedOrders() {
       // Keep the split fulfillment_status in sync with status.
       order.fulfillment_status = ORDER_FULFILLMENT_STATUS.CANCELLED;
       await order.save();
+      // An abandoned checkout must not keep a usage or a one-time code.
+      await releaseOrderDiscounts(order, "Checkout abandoned");
       summary.cancelled += 1;
     } catch (err) {
       summary.errors += 1;

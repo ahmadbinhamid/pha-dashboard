@@ -1,12 +1,21 @@
 import axios from "axios";
 import { clearCartStorage } from "@/context/cart";
 import { clearOrderDraft } from "@/lib/orderDraftStorage";
+import { IMPERSONATION_ENDED_PATH, IMPERSONATION_TOKEN_KEY } from "@/config/impersonation";
 
 const TOKEN_KEY = "auth_token";
 
 export const getToken   = ()           => localStorage.getItem(TOKEN_KEY);
 export const setToken   = (t: string)  => localStorage.setItem(TOKEN_KEY, t);
 export const clearToken = ()           => localStorage.removeItem(TOKEN_KEY);
+
+export const getImpersonationToken   = ()          => sessionStorage.getItem(IMPERSONATION_TOKEN_KEY);
+export const setImpersonationToken   = (t: string) => sessionStorage.setItem(IMPERSONATION_TOKEN_KEY, t);
+export const clearImpersonationToken = ()          => sessionStorage.removeItem(IMPERSONATION_TOKEN_KEY);
+export const isImpersonating         = ()          => !!getImpersonationToken();
+
+/** The token requests carry: an impersonation in this tab wins. */
+export const getActiveToken = () => getImpersonationToken() ?? getToken();
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:7000/api/v1",
@@ -15,7 +24,7 @@ export const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-  const token = getToken();
+  const token = getActiveToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -36,7 +45,11 @@ apiClient.interceptors.response.use(
     const message: string =
       err.response?.data?.message ?? err.message ?? "Something went wrong";
 
-    if (status === 401) {
+    // An ended impersonation must never sign the tab's real login out.
+    if (status === 401 && isImpersonating()) {
+      clearImpersonationToken();
+      if (window.location.pathname !== IMPERSONATION_ENDED_PATH) window.location.replace(IMPERSONATION_ENDED_PATH);
+    } else if (status === 401) {
       clearToken();
       clearCartStorage();
       clearOrderDraft();

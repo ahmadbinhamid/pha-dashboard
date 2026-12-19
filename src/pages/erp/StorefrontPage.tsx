@@ -11,6 +11,7 @@ import { FlashSalePanel } from "@/components/storefront/FlashSalePanel";
 import { HeroCarouselSettingsCard } from "@/components/storefront/HeroCarouselSettingsCard";
 import { HeroSlidesPanel } from "@/components/storefront/HeroSlidesPanel";
 import { SignupPopupPanel } from "@/components/storefront/SignupPopupPanel";
+import { OneTimeDiscountsPanel } from "@/components/discounts/OneTimeDiscountsPanel";
 import { DiscountsPanel } from "@/components/discounts/DiscountsPanel";
 import { StorefrontPreviewDialog } from "@/components/storefront/StorefrontPreviewDialog";
 import { StorefrontTabBar } from "@/components/storefront/StorefrontTabBar";
@@ -110,7 +111,10 @@ export default function StorefrontPage() {
             </TabsContent>
             {canSeeDiscounts ? (
               <TabsContent value="discounts">
-                <DiscountsPanel promotedId={settings.flash_sale.active ? settings.flash_sale.discount_id : null} />
+                <div className="space-y-6">
+                  <DiscountsPanel promotedId={settings.flash_sale.active ? settings.flash_sale.discount_id : null} />
+                  <OneTimeDiscountsPanel />
+                </div>
               </TabsContent>
             ) : null}
             <TabsContent value="flash-sale" forceMount className="data-[state=inactive]:hidden">

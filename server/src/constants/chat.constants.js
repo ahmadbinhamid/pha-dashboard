@@ -4,6 +4,9 @@
 // bot: with the greeter; open: waiting on staff; pending: on the customer.
 const CONVERSATION_STATUS = Object.freeze({ BOT: "bot", OPEN: "open", PENDING: "pending", CLOSED: "closed" });
 
+// Why a closed thread closed; "inactive" is the 48-hour sweep.
+const CLOSE_REASON = Object.freeze({ MANUAL: "manual", INACTIVE: "inactive" });
+
 const MESSAGE_SENDER = Object.freeze({ VISITOR: "visitor", STAFF: "staff", BOT: "bot", SYSTEM: "system" });
 
 const CHAT_TOPIC = Object.freeze({ PRODUCT: "product", ORDER: "order", STOCK: "stock", GENERAL: "general" });
@@ -36,6 +39,30 @@ const CHAT_LIMITS = Object.freeze({
   VISITOR_TOKEN_TTL: "30d",
   HISTORY_PAGE: 200,
   PREVIEW_LENGTH: 120,
+  // Stock links one staff message may carry.
+  LINKS_MAX: 10,
+  STOCK_SEARCH_LIMIT: 12,
+  SEARCH_MAX: 60,
+});
+
+// Why a stock record can't be shared as available in chat.
+const STOCK_SHARE_BLOCK = Object.freeze({
+  DRAFT: "draft",
+  UNPUBLISHED: "unpublished",
+  OUT_OF_STOCK: "out_of_stock",
+});
+
+const STOCK_SHARE_BLOCK_MESSAGE = Object.freeze({
+  [STOCK_SHARE_BLOCK.DRAFT]: "This stock is a draft, so it isn't on the storefront.",
+  [STOCK_SHARE_BLOCK.UNPUBLISHED]: "This stock isn't published on the storefront.",
+  [STOCK_SHARE_BLOCK.OUT_OF_STOCK]: "This stock is sold or out of stock.",
+});
+
+// Lines the system adds to a thread.
+const CHAT_SYSTEM_LINE = Object.freeze({
+  CLOSED: "This chat was closed. Send a message any time to start again.",
+  CLOSED_INACTIVE: "This chat was closed after 48 hours without a reply.",
+  REOPENED: "The customer reopened this chat.",
 });
 
 const CHAT_TOKEN_PURPOSE = "chat_visitor";
@@ -55,6 +82,7 @@ const CHAT_EVENT = Object.freeze({
 
 module.exports = {
   CONVERSATION_STATUS,
+  CLOSE_REASON,
   MESSAGE_SENDER,
   CHAT_TOPIC,
   CHAT_TOPIC_LABEL,
@@ -62,6 +90,9 @@ module.exports = {
   AVAILABILITY_MODE,
   CHAT_DEFAULTS,
   CHAT_LIMITS,
+  STOCK_SHARE_BLOCK,
+  STOCK_SHARE_BLOCK_MESSAGE,
+  CHAT_SYSTEM_LINE,
   CHAT_TOKEN_PURPOSE,
   CHAT_ROOM,
   CHAT_EVENT,

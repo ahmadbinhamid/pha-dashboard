@@ -90,3 +90,73 @@ export type DiscountPayload = Partial<
     | "active"
   >
 >;
+
+export type OneTimeDiscountStatus = "available" | "redeemed" | "disabled";
+export type OneTimeDiscountEventType =
+  | "generated"
+  | "emailed"
+  | "reserved"
+  | "released"
+  | "redeemed"
+  | "disabled"
+  | "duplicate_use";
+
+export interface OneTimeDiscountUser {
+  _id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+}
+
+export interface OneTimeDiscountOrderRef {
+  _id: string;
+  number: string;
+}
+
+export interface OneTimeDiscount {
+  _id: string;
+  code: string;
+  percent_off: number;
+  // Dollars; the server stores cents.
+  minimum_spend: number;
+  customer_email: string | null;
+  created_by: OneTimeDiscountUser | null;
+  status: OneTimeDiscountStatus;
+  // Set while an unpaid checkout holds the code.
+  reserved_order_id: string | null;
+  redeemed_order: OneTimeDiscountOrderRef | null;
+  redeemed_at: string | null;
+  disabled_at: string | null;
+  last_emailed_at: string | null;
+  created_at: string;
+}
+
+export interface OneTimeDiscountEvent {
+  type: OneTimeDiscountEventType;
+  at: string;
+  by: OneTimeDiscountUser | null;
+  order_id: string | null;
+  email: string | null;
+  note: string | null;
+}
+
+export interface OneTimeDiscountDetail extends OneTimeDiscount {
+  disabled_by: OneTimeDiscountUser | null;
+  // Newest first.
+  events: OneTimeDiscountEvent[];
+}
+
+export type OneTimeDiscountStatusFilter = OneTimeDiscountStatus | "all";
+
+export interface OneTimeDiscountListParams {
+  page: number;
+  limit: number;
+  status?: OneTimeDiscountStatus;
+  search?: string;
+}
+
+export interface GenerateOneTimeDiscountPayload {
+  minimum_spend: number;
+  percent_off: number;
+  customer_email?: string;
+}

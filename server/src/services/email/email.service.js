@@ -281,6 +281,25 @@ async function sendSignupOfferCode({ to, code, offerLabel, minimumOrder, expires
   });
 }
 
+/** Staff-sent, so transactional: no marketing consent applies. */
+async function sendOneTimeDiscountCode({ to, code, percentOff, minimumSpend, shopUrl, companyProfile, tenantId }) {
+  const brand = tenantBrandVars(companyProfile);
+  return enqueueEmailJob({
+    ...tenantSender(companyProfile, tenantId),
+    to,
+    subject: `Your Exclusive Discount Code – ${brand.app_name}`,
+    template: "oneTimeDiscountCode",
+    variables: {
+      code,
+      percent_off: percentOff,
+      minimum_spend: minimumSpend,
+      shop_url: shopUrl || null,
+      logo_url: /^https?:\/\//.test(companyProfile?.logo_url || "") ? companyProfile.logo_url : null,
+      ...brand,
+    },
+  });
+}
+
 /** To the store: a customer rated something low, worth a follow-up. */
 async function sendLowRatingAlert({ to, feedback, companyProfile }) {
   return enqueueEmailJob({
@@ -400,6 +419,57 @@ async function sendTeamSetPassword({ to, firstName, organisationName, inviterNam
   });
 }
 
+const longDate = (date) =>
+  date ? new Date(date).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" }) : null;
+
+/** A prospective dealer's link to the onboarding form. */
+async function sendOnboardingInvite({ to, contactName, formUrl, expiresAt }) {
+  return enqueueEmailJob({
+    from: defaultFrom(),
+    to,
+    subject: `Set up your business on ${config.emailBrand.appName}`,
+    template: "onboardingInvite",
+    variables: { contact_name: contactName, form_url: formUrl, expires_on: longDate(expiresAt), email: to, ...platformBrandVars() },
+  });
+}
+
+/** Super admins: a dealer finished the onboarding form. */
+async function sendOnboardingSubmitted({ to, businessName, contactName, contactEmail, reviewUrl }) {
+  return enqueueEmailJob({
+    from: defaultFrom(),
+    to,
+    subject: `[Onboarding] ${businessName} submitted their application`,
+    template: "onboardingSubmitted",
+    variables: {
+      business_name: businessName,
+      contact_name: contactName,
+      contact_email: contactEmail,
+      review_url: reviewUrl,
+      ...platformBrandVars(),
+    },
+  });
+}
+
+/** A new dealer's owner: welcome, enabled modules, and an activation link. */
+async function sendDealerWelcome({ to, firstName, dealerName, actionUrl, hasAccount, expiresInHours, modules = [] }) {
+  return enqueueEmailJob({
+    from: defaultFrom(),
+    to,
+    subject: `Welcome to ${config.emailBrand.appName}, ${dealerName}`,
+    template: "dealerWelcome",
+    variables: {
+      email: to,
+      first_name: firstName,
+      dealer_name: dealerName,
+      action_url: actionUrl,
+      has_account: hasAccount,
+      expires_in: `${expiresInHours} hour${expiresInHours === 1 ? "" : "s"}`,
+      modules,
+      ...platformBrandVars(),
+    },
+  });
+}
+
 /** Store's own inbox, from the platform mailbox: a chat nobody saw live. */
 async function sendChatNewConversation({ to, customer = {}, topic, message, siteName, companyProfile }) {
   return enqueueEmailJob({
@@ -443,8 +513,12 @@ module.exports = {
   sendChatReply,
   sendLowRatingAlert,
   sendSignupOfferCode,
+  sendOneTimeDiscountCode,
   sendTeamInvite,
   sendTeamSetPassword,
+  sendOnboardingInvite,
+  sendOnboardingSubmitted,
+  sendDealerWelcome,
   sendOTP,
   accountVerified,
   sendPasswordReset,

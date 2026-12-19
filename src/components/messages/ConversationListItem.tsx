@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/Badge";
-import { CONVERSATION_STATUS_BADGE } from "@/config/chat";
+import { conversationBadge } from "@/config/chat";
 import { formatRelativeTime } from "@/utils/formatRelativeTime";
 import { cn } from "@/utils/cn";
 import type { ConversationSummary } from "@/types/chat";
@@ -11,8 +11,8 @@ interface ConversationListItemProps {
 }
 
 export function ConversationListItem({ conversation, selected, onSelect }: ConversationListItemProps) {
-  const { customer, status, unread_by_staff: unread, assigned_to: assignee } = conversation;
-  const badge = CONVERSATION_STATUS_BADGE[status];
+  const { customer, unread_by_staff: unread, assigned_to: assignee } = conversation;
+  const badge = conversationBadge(conversation);
   const who = customer.name || customer.email || "Website visitor";
 
   return (

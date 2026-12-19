@@ -6,9 +6,11 @@ const { accountBlock } = require("../utils/auth/accountBlock");
 const userService = require("../services/user.service");
 const tenantService = require("../services/tenant.service");
 const membershipService = require("../services/membership.service");
+const { scopeForTenant } = require("../services/module-registry.service");
+const { applyImpersonation } = require("./impersonationAuth");
 const { MEMBERSHIP_STATUS } = require("../constants/access.constants");
 const { TENANT_STATUS, TENANT_ERROR_CODE } = require("../constants/tenant.constants");
-const { PLATFORM_AUDIENCE } = require("../constants/platform.constants");
+const { PLATFORM_AUDIENCE, IMPERSONATION_AUDIENCE } = require("../constants/platform.constants");
 
 const ROLES = { superadmin: "superadmin", admin: "admin", user: "user" };
 
@@ -58,6 +60,13 @@ const auth =
         return unauthorized(res, "Invalid or expired token");
       }
 
+      if (decoded.aud === IMPERSONATION_AUDIENCE) {
+        const refused = await applyImpersonation(req, res, decoded);
+        if (refused) return (refused.status === 401 ? unauthorized : forbidden)(res, refused.message, refused.code);
+        req.moduleScope = await scopeForTenant(req.tenant);
+        return next();
+      }
+
       // Parallel: both depend only on decoded.sub.
       const [user, memberships] = await Promise.all([
         userService.findUserForAuth(decoded.sub),
@@ -96,6 +105,7 @@ const auth =
       if (req.membership && req.membership.status !== MEMBERSHIP_STATUS.ACTIVE) {
         return forbidden(res, "Your access to this organisation has been suspended");
       }
+      if (req.tenant) req.moduleScope = await scopeForTenant(req.tenant);
 
       return next();
     } catch (err) {
@@ -103,14 +113,20 @@ const auth =
     }
   };
 
+const IMPERSONATING = "Not available while impersonating a dealer";
+
+// Account roles belong to the real sign-in, never to an impersonation.
 const requireRoles =
   (...allowed) =>
   (req, res, next) => {
     const role = req.user?.role;
     if (!role) return unauthorized(res, "Unauthorized");
-    if (!allowed.includes(role)) return forbidden(res, "Forbidden");
+    if (req.impersonation || !allowed.includes(role)) return forbidden(res, req.impersonation ? IMPERSONATING : "Forbidden");
     return next();
   };
+
+/** The admin's own account (password, 2FA, profile) is off-limits here. */
+const notImpersonating = (req, res, next) => (req.impersonation ? forbidden(res, IMPERSONATING) : next());
 
 /** Any of `permissions` in the tenant; membership reloads per request. */
 const requirePermission =
@@ -127,6 +143,14 @@ const requirePermission =
 const superadmin = requireRoles(ROLES.superadmin);
 const admin = requireRoles(ROLES.admin, ROLES.superadmin);
 const user = requireRoles(ROLES.user, ROLES.admin, ROLES.superadmin);
+
+/** Integration enabled for the tenant; `key` may be a resolver(req). */
+const requireIntegration = (key) => (req, res, next) => {
+  if (!req.tenantId) return forbidden(res, "Select an organisation to continue");
+  const needed = typeof key === "function" ? key(req) : key;
+  if (!needed || req.moduleScope?.integrations?.includes(needed)) return next();
+  return forbidden(res, "This integration isn't enabled for your organisation. Contact support to add it.");
+};
 
 /** Any active tenant member; Staff included while permissions are off. */
 const tenantMember = (req, res, next) => {
@@ -153,4 +177,6 @@ module.exports = {
   user,
   tenantMember,
   tenantAdmin,
+  requireIntegration,
+  notImpersonating,
 };

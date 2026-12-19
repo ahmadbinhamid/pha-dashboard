@@ -1,3 +1,4 @@
+import { ChatStockLinks } from "@/components/messages/ChatStockLinks";
 import { cn } from "@/utils/cn";
 import type { ChatMessage } from "@/types/chat";
 
@@ -32,6 +33,7 @@ export function ChatMessageBubble({ message, customerName }: ChatMessageBubblePr
       >
         {message.body}
       </div>
+      {message.links?.length ? <ChatStockLinks links={message.links} align={mine ? "end" : "start"} /> : null}
     </div>
   );
 }

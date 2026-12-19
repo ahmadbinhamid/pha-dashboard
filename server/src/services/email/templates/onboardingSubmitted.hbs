@@ -1,0 +1,25 @@
+{{> _header}}
+
+<div style="max-width: 600px; margin: 0 auto; padding: 20px; font-family: Arial, sans-serif;">
+  <h2 style="color: #18140f; text-align: center;">New onboarding application</h2>
+
+  <p style="color: #666; font-size: 16px; line-height: 1.5;">
+    <strong>{{business_name}}</strong> has submitted their onboarding form.
+  </p>
+
+  <p style="color: #666; font-size: 14px; line-height: 1.5;">
+    Contact: {{contact_name}} &lt;{{contact_email}}&gt;
+  </p>
+
+  <div style="text-align: center; margin: 30px 0;">
+    <a href="{{review_url}}" style="background-color: {{primary_color}}; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold;">
+      Review application
+    </a>
+  </div>
+
+  <p style="color: #999; font-size: 12px; word-break: break-all;">
+    Button not working? Paste this into your browser:<br />{{review_url}}
+  </p>
+</div>
+
+{{> _footer}}

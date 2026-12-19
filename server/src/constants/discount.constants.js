@@ -38,6 +38,38 @@ const UNIQUE_CODE = Object.freeze({
 
 const RECENT_REDEMPTIONS_LIMIT = 50;
 
+// Staff-issued single-use codes; each carries its own percent and minimum.
+const ONE_TIME_DISCOUNT_STATUS = Object.freeze({ AVAILABLE: "available", REDEEMED: "redeemed", DISABLED: "disabled" });
+
+const ONE_TIME_DISCOUNT_EVENT = Object.freeze({
+  GENERATED: "generated",
+  EMAILED: "emailed",
+  RESERVED: "reserved",
+  RELEASED: "released",
+  REDEEMED: "redeemed",
+  DISABLED: "disabled",
+  // A second paid order carried the code; kept for audit, never expected.
+  DUPLICATE_USE: "duplicate_use",
+});
+
+const ONE_TIME_DISCOUNT = Object.freeze({
+  CODE_PREFIX: "PM",
+  NAME: "One-time discount",
+  PERCENT_MIN: 0.5,
+  PERCENT_MAX: MAX_PERCENT_OFF,
+  MIN_SPEND_MAX_CENTS: 100_000_000,
+  // History entries kept per code; the oldest drop off first.
+  EVENTS_MAX: 50,
+});
+
+// Shopper-facing checkout messages, worded as the brief specifies.
+const ONE_TIME_DISCOUNT_MESSAGE = Object.freeze({
+  REDEEMED: "This discount code has already been used and is no longer valid.",
+  DISABLED: "This discount code is no longer valid.",
+  IN_USE: "This discount code is being used in another checkout.",
+  minimumSpend: (amount) => `Your order does not meet the minimum spend requirement of ${amount} for this discount.`,
+});
+
 module.exports = {
   DISCOUNT_TYPE,
   DISCOUNT_SCOPE,
@@ -47,4 +79,8 @@ module.exports = {
   MAX_PERCENT_OFF,
   UNIQUE_CODE,
   RECENT_REDEMPTIONS_LIMIT,
+  ONE_TIME_DISCOUNT_STATUS,
+  ONE_TIME_DISCOUNT_EVENT,
+  ONE_TIME_DISCOUNT,
+  ONE_TIME_DISCOUNT_MESSAGE,
 };

@@ -3,6 +3,8 @@
 const TENANT_STATUS = Object.freeze({
   ACTIVE: "active",
   SUSPENDED: "suspended",
+  // Closed by the platform but kept; reactivated with "activate".
+  INACTIVE: "inactive",
   // Pending permanent deletion; restorable until delete_after passes.
   ARCHIVED: "archived",
 });
@@ -23,11 +25,22 @@ const PAYMENT_DOMAIN_MODE = Object.freeze({
   VENDOR_SLUG: "vendor_slug",
 });
 
+// Free-text dealer profile limits, shared by onboarding and the console.
+const TENANT_PROFILE_LIMITS = Object.freeze({
+  NAME_MAX: 100,
+  CONTACT_MAX: 100,
+  PHONE_MAX: 30,
+  ADDRESS_MAX: 300,
+  NOTES_MAX: 2000,
+  EMPLOYEES_MAX: 100_000,
+});
+
 // NOTE: Google's brand cap (70) is under Meta's (100), so it caps both.
 const TENANT_DEFAULT_BRAND_MAX = 70;
 
 module.exports = {
   TENANT_DEFAULT_BRAND_MAX,
+  TENANT_PROFILE_LIMITS,
   TENANT_STATUS,
   TENANT_ERROR_CODE,
   CONNECTION_STATUS,

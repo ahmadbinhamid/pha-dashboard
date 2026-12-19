@@ -72,4 +72,4 @@ async function countIssuedCodes(discountId) {
   return DiscountCode.countDocuments({ discount_id: discountId });
 }
 
-module.exports = { issueCodeForEmail, findIssuedCode, countIssuedCodes };
+module.exports = { issueCodeForEmail, findIssuedCode, countIssuedCodes, randomSuffix };

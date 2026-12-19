@@ -114,6 +114,13 @@ const config = {
       .filter(Boolean),
     archiveGraceDays: getNum("PLATFORM_ARCHIVE_GRACE_DAYS", 30),
     purgeSweepIntervalHours: getNum("PLATFORM_PURGE_SWEEP_INTERVAL_HOURS", 24),
+    // Linked from submission emails; the console's own origin.
+    consoleUrl: get("ADMIN_CONSOLE_URL", "http://localhost:5176"),
+    // Public origin of the onboarding form (the dashboard app).
+    onboardingUrl: get("ONBOARDING_URL", get("CLIENT_URL", "http://localhost:3000")),
+    // Defaults until changed in the console's System Settings.
+    impersonationMinutes: getNum("PLATFORM_IMPERSONATION_MINUTES", 30),
+    onboardingLinkDays: getNum("PLATFORM_ONBOARDING_LINK_DAYS", 14),
   },
 
   cors: {
@@ -208,6 +215,12 @@ const config = {
     overdueSweepIntervalMinutes: getNum("ORDER_OVERDUE_SWEEP_INTERVAL_MINUTES", 60),
     // Checked at sweep time, so flipping it takes effect without a restart.
     overdueSweepEnabled: get("ORDER_OVERDUE_SWEEP_ENABLED", "true") === "true",
+  },
+  chat: {
+    // A thread with no customer or staff line for this long closes itself.
+    inactivityHours: getNum("CHAT_INACTIVITY_HOURS", 48),
+    inactivitySweepIntervalMinutes: getNum("CHAT_INACTIVITY_SWEEP_INTERVAL_MINUTES", 15),
+    inactivitySweepEnabled: get("CHAT_INACTIVITY_SWEEP_ENABLED", "true") === "true",
   },
 
   campaigns: {

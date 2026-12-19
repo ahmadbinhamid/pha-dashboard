@@ -28,6 +28,7 @@ const campaignStatsService = require("../services/campaign/campaign-stats.servic
 const { STATS_SYNC_INTERVAL_MINUTES } = require("../constants/mailjet.constants");
 const followUpService = require("../services/followup/follow-up.service");
 const automationService = require("../services/campaign/automation.service");
+const chatInactivity = require("../services/chat/chat-inactivity.service");
 const { CAMPAIGN_JOB } = require("../constants/campaign.constants");
 
 const { orderQueue } = require("../queues/order.queue");
@@ -193,14 +194,19 @@ platformQueue.process(PLATFORM_JOB.PURGE_SWEEP, 1, async () => {
   return tenantPurge.sweepExpiredArchives();
 });
 
+// ── chat inactivity ──
+
+platformQueue.process(PLATFORM_JOB.CHAT_INACTIVITY_SWEEP, 1, () => chatInactivity.sweepInactiveConversations());
+
 // ── image variants ──
 
 // NOTE: concurrency 2: sharp is CPU-bound and already uses its own threads.
 platformQueue.process(PLATFORM_JOB.IMAGE_VARIANTS, 2, (job) => generateAttachmentVariants(job.data.attachmentId));
 
-platformQueue.isReady().then(() =>
-  scheduleRepeatable(platformQueue, PLATFORM_JOB.PURGE_SWEEP, config.platform.purgeSweepIntervalHours * 60),
-);
+platformQueue.isReady().then(async () => {
+  await scheduleRepeatable(platformQueue, PLATFORM_JOB.PURGE_SWEEP, config.platform.purgeSweepIntervalHours * 60);
+  await scheduleRepeatable(platformQueue, PLATFORM_JOB.CHAT_INACTIVITY_SWEEP, config.chat.inactivitySweepIntervalMinutes);
+});
 platformQueue.on("completed", (job) => logger.info(`[platformQueue] completed job ${job.id} (${job.name})`));
 platformQueue.on("failed", (job, err) =>
   logger.error(`[platformQueue] failed job ${job?.id} (${job?.name}): ${err?.message}`),
