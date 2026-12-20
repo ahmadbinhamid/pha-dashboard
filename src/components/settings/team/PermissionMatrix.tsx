@@ -35,22 +35,17 @@ export function PermissionMatrix({
         const onCount = keys.filter(has).length;
 
         return (
-          <div key={group.key} className="rounded-xl border border-border">
+          <div key={group.key} className="overflow-hidden rounded-xl border border-border">
             <div className="flex items-start justify-between gap-4 border-b border-border bg-muted/40 px-4 py-3">
               <div className="min-w-0">
                 <h3 className="text-xs font-bold uppercase tracking-wide text-fg">{group.label}</h3>
                 <p className="mt-0.5 text-xs text-fg/55">{group.description}</p>
               </div>
-              <Button
-                type="button"
-                variant="link"
-                size="inline"
-                disabled={readOnly}
-                onClick={() => toggleGroup(group)}
-                className="shrink-0"
-              >
-                {onCount === keys.length ? "Clear all" : "Select all"}
-              </Button>
+              {!readOnly && (
+                <Button type="button" variant="link" size="inline" onClick={() => toggleGroup(group)} className="shrink-0">
+                  {onCount === keys.length ? "Clear all" : "Select all"}
+                </Button>
+              )}
             </div>
 
             <div className="grid grid-cols-1 gap-x-6 gap-y-3 p-4 sm:grid-cols-2">

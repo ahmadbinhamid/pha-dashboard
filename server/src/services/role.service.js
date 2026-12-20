@@ -80,6 +80,10 @@ async function createRoleFromTemplate(tenantId, templateKey) {
   return role;
 }
 
+/** Admin can do everything, even what was added after its row was saved. */
+const withEffectivePermissions = (role) =>
+  membershipService.isAdminRole(role) ? { ...role, permissions: [...ALL_PERMISSIONS] } : role;
+
 /** Roles for a tenant, each with how many members currently hold it. */
 async function listRoles(tenantId) {
   const [roles, countByRole] = await Promise.all([
@@ -87,11 +91,12 @@ async function listRoles(tenantId) {
     membershipService.countMembersByRole(tenantId),
   ]);
 
-  return roles.map((role) => ({ ...role, members_count: countByRole.get(String(role._id)) || 0 }));
+  return roles.map((role) => ({ ...withEffectivePermissions(role), members_count: countByRole.get(String(role._id)) || 0 }));
 }
 
 async function getRoleById(roleId, tenantId) {
-  return Role.findOne({ _id: roleId, tenant_id: tenantId }).lean();
+  const role = await Role.findOne({ _id: roleId, tenant_id: tenantId }).lean();
+  return role && withEffectivePermissions(role);
 }
 
 /** `held` is what the person making the change can do themselves. */
