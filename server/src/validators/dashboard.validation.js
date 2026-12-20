@@ -1,6 +1,9 @@
 // validators/dashboard.validation.js
 
 const Joi = require("joi");
+const { DASHBOARD_WIDGET, WIDGET_SIZE } = require("../constants/dashboard.constants");
+
+const widgetKey = Joi.string().valid(...Object.values(DASHBOARD_WIDGET));
 
 const getOrderVolume = {
   query: Joi.object({
@@ -41,7 +44,29 @@ const getActivityAnalytics = {
   }),
 };
 
+const getInsights = {
+  query: Joi.object({
+    days: Joi.number().integer().min(1).max(90).default(7),
+    from: Joi.date().iso(),
+    to: Joi.date().iso().min(Joi.ref("from")),
+    // Only what's on screen, so hidden widgets cost nothing.
+    widgets: Joi.string().max(500),
+  }).and("from", "to"),
+};
+
+const saveLayout = {
+  body: Joi.object({
+    widgets: Joi.array()
+      .items(Joi.object({ key: widgetKey.required(), size: Joi.string().valid(...Object.values(WIDGET_SIZE)).required() }))
+      .unique("key")
+      .required(),
+    hidden: Joi.array().items(widgetKey).unique().default([]),
+  }),
+};
+
 module.exports = {
+  getInsights,
+  saveLayout,
   getOrderVolume,
   getActivity,
   getCriticalStock,

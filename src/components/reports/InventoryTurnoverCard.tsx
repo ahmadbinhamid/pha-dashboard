@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   Area,
   AreaChart,
@@ -22,12 +22,15 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { DashboardSectionLabel } from "@/components/dashboard/DashboardSectionLabel";
 import { DashboardStatTile } from "@/components/dashboard/DashboardStatTile";
 import type { StatTileTone } from "@/components/dashboard/DashboardStatTile";
+import { useUrlParam } from "@/hooks/useUrlParam";
 import { downloadPdf } from "@/utils/pdf";
 import { formatCurrencyFromCents } from "@/utils/format";
 import { CATEGORICAL_COLOR_VARS as CATEGORY_COLOR_VARS } from "@/config/categoricalColors";
 import type { InventoryTurnoverResponse } from "@/types/reports";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl, type SegmentedOption } from "@/components/ui/SegmentedControl";
+
+const ALL_CATEGORIES = "All";
 
 type ViewMode = "rate" | "dsi" | "categories";
 
@@ -79,10 +82,13 @@ export function InventoryTurnoverCard({
   loading?: boolean;
   error?: boolean;
 }) {
-  const [viewMode, setViewMode] = useState<ViewMode>("rate");
-  const [categoryFilter, setCategoryFilter] = useState<string>("All");
-
+  const [viewMode, setViewMode] = useUrlParam<ViewMode>("turnover_view", "rate", VIEW_TABS);
   const categoryNames = useMemo(() => turnover?.categoryRanking.map((c) => c.name) ?? [], [turnover]);
+  const [categoryFilter, setCategoryFilter] = useUrlParam<string>(
+    "turnover_category",
+    ALL_CATEGORIES,
+    categoryNames.map((value) => ({ value })),
+  );
 
   const data = useMemo(
     () => (turnover?.points ?? []).map((p) => ({ ...p, label: formatDayLabel(p.date) })),
@@ -161,7 +167,7 @@ export function InventoryTurnoverCard({
               size="sm"
               options={[
                 {
-                  value: "All",
+                  value: ALL_CATEGORIES,
                   label: `All ${categoryNames.length} ${categoryNames.length === 1 ? "category" : "categories"}`,
                 },
                 ...categoryNames.map((name) => ({ value: name, label: name })),
@@ -268,7 +274,7 @@ export function InventoryTurnoverCard({
               <Tooltip content={renderTooltip} />
               <Legend verticalAlign="top" align="right" wrapperStyle={{ paddingBottom: 16, fontSize: 12, fontWeight: 600 }} />
               {categoryNames
-                .filter((name) => categoryFilter === "All" || categoryFilter === name)
+                .filter((name) => categoryFilter === ALL_CATEGORIES || categoryFilter === name)
                 .map((name, i) => (
                   <Line
                     key={name}

@@ -21,6 +21,8 @@ router.get("/public/redirect", guest, validate(v.publicRedirect), asyncHandler(c
 router.get("/public/sitemap", guest, asyncHandler(ctrl.publicSitemap));
 router.get("/public/sitemap/products", guest, validate(v.publicSitemapProducts), asyncHandler(ctrl.publicSitemapProducts));
 router.get("/public/vehicles", guest, asyncHandler(ctrl.publicVehicles));
+router.get("/public/vehicle-categories", guest, asyncHandler(ctrl.publicVehicleCategories));
+router.get("/public/listing-facts", guest, validate(v.publicListingFacts), asyncHandler(ctrl.publicListingFacts));
 
 const canView = requirePermission("seo.view");
 const canCreate = requirePermission("seo.create");

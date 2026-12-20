@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -11,6 +10,7 @@ import { FlashSalePanel } from "@/components/storefront/FlashSalePanel";
 import { HeroCarouselSettingsCard } from "@/components/storefront/HeroCarouselSettingsCard";
 import { HeroSlidesPanel } from "@/components/storefront/HeroSlidesPanel";
 import { SignupPopupPanel } from "@/components/storefront/SignupPopupPanel";
+import { OneTimeDiscountsPanel } from "@/components/discounts/OneTimeDiscountsPanel";
 import { DiscountsPanel } from "@/components/discounts/DiscountsPanel";
 import { StorefrontPreviewDialog } from "@/components/storefront/StorefrontPreviewDialog";
 import { StorefrontTabBar } from "@/components/storefront/StorefrontTabBar";
@@ -19,6 +19,7 @@ import { EMPTY_ANNOUNCEMENT, STOREFRONT_TABS } from "@/config/storefront";
 import { useOrgSettings } from "@/context/orgSettings";
 import { PageHeaderActionsScope } from "@/context/pageHeaderActions";
 import { useMyAccess } from "@/hooks/useMyAccess";
+import { useTabParam } from "@/hooks/useTabParam";
 import { getCategories } from "@/lib/api/categories";
 import { getDomains } from "@/lib/api/domains";
 import { getProducts } from "@/lib/api/products";
@@ -30,13 +31,13 @@ const PREVIEW_PRODUCT_COUNT = 8;
 const FALLBACK_HOST = "yourstore.com.au";
 
 export default function StorefrontPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const param = searchParams.get("tab") as StorefrontTab | null;
   const { can } = useMyAccess();
   const canEdit = can(PERMISSIONS.storefront.update);
-  const canSeeDiscounts = can(PERMISSIONS.discounts.view);
-  const allowed = param && STOREFRONT_TABS.includes(param) && (param !== "discounts" || canSeeDiscounts);
-  const tab: StorefrontTab = allowed ? param : "hero";
+  const canSeeShared = can(PERMISSIONS.discounts.view);
+  const canSeeOneTime = can(PERMISSIONS.oneTimeDiscounts.view);
+  const canSeeDiscounts = canSeeShared || canSeeOneTime;
+  const allowedTabs = STOREFRONT_TABS.filter((id) => id !== "discounts" || canSeeDiscounts);
+  const [tab, setTab] = useTabParam(allowedTabs, "hero");
   const { settings: org } = useOrgSettings();
 
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -59,17 +60,6 @@ export default function StorefrontPage() {
   const settings = data?.data;
   const categories = categoriesRes?.data?.items ?? [];
   const host = domainsRes?.data?.find((d) => d.is_default && d.status === "active")?.hostname ?? FALLBACK_HOST;
-
-  function setTab(next: StorefrontTab) {
-    setSearchParams(
-      (prev) => {
-        const params = new URLSearchParams(prev);
-        params.set("tab", next);
-        return params;
-      },
-      { replace: true },
-    );
-  }
 
   return (
     <StickyHeaderPage
@@ -110,7 +100,12 @@ export default function StorefrontPage() {
             </TabsContent>
             {canSeeDiscounts ? (
               <TabsContent value="discounts">
-                <DiscountsPanel promotedId={settings.flash_sale.active ? settings.flash_sale.discount_id : null} />
+                <div className="space-y-6">
+                  {canSeeShared && (
+                    <DiscountsPanel promotedId={settings.flash_sale.active ? settings.flash_sale.discount_id : null} />
+                  )}
+                  {canSeeOneTime && <OneTimeDiscountsPanel />}
+                </div>
               </TabsContent>
             ) : null}
             <TabsContent value="flash-sale" forceMount className="data-[state=inactive]:hidden">

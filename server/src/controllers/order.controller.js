@@ -65,7 +65,9 @@ exports.getOrderStats = async (req, res) => {
 
 exports.createManualOrder = async (req, res) => {
   try {
-    const order = await orderService.createManualOrder(req.body, req.tenant);
+    // Support staff acting as a dealer never earn the sale.
+    const salesPersonId = req.impersonation ? null : req.user._id;
+    const order = await orderService.createManualOrder(req.body, req.tenant, { salesPersonId });
     return created(res, order);
   } catch (err) {
     if (err.status) return requestfailure(res, err);

@@ -8,6 +8,7 @@ const MarketplaceListing = require("../models/MarketplaceListing");
 const InventorySettings = require("../models/InventorySettings");
 const Tenant = require("../models/Tenant");
 const { ORDER_STATUS, ORDER_CHANNEL } = require("../constants/order.constants");
+const { DASHBOARD_WIDGET } = require("../constants/dashboard.constants");
 const mongoose = require("mongoose");
 const {
   LISTING_STATE,
@@ -17,6 +18,7 @@ const {
 const { buildWordSearchOr } = require("../utils/regex");
 const { formatOrderNumber, stripOrderNumberPrefix } = require("../utils/orderNumberFormat");
 const { excludeAbandonedCheckouts, awaitingPayment } = require("../utils/orderVisibility");
+const { resolveRange, dayKey } = require("../utils/businessDays");
 const { tenantStockMatch } = require("./inventory.service");
 
 // Stat cards
@@ -180,54 +182,55 @@ async function getChannelHealth(tenantId) {
   return { channels, operationalCount, totalChannels: channels.length, stabilityPct };
 }
 
-async function getStats(tenantId) {
-  const settings = await InventorySettings.getOrCreate(tenantId);
-  // The change % needs this total as its baseline, so it can't join the batch.
+// The change % needs the total as its baseline, so these two run in turn.
+async function getInventoryValueStats(tenantId) {
   const totalInventoryValue = await getInventoryValue(tenantId);
-  const [inventoryValueChangePct, stockCounts, pendingOrders, channelHealth] = await Promise.all([
-    getInventoryValueChangePct(tenantId, totalInventoryValue),
-    getStockCounts(tenantId, settings.low_stock_threshold),
-    getPendingOrdersStats(tenantId),
-    getChannelHealth(tenantId),
-  ]);
+  return { totalInventoryValue, inventoryValueChangePct: await getInventoryValueChangePct(tenantId, totalInventoryValue) };
+}
 
+async function getLowStockStats(tenantId) {
+  const settings = await InventorySettings.getOrCreate(tenantId);
+  return getStockCounts(tenantId, settings.low_stock_threshold);
+}
+
+async function getPendingOrderFigures(tenantId) {
+  const { count, avgAgeHours } = await getPendingOrdersStats(tenantId);
+  return { pendingOrdersCount: count, pendingOrdersAvgAgeHours: avgAgeHours };
+}
+
+async function getSyncStats(tenantId) {
+  const health = await getChannelHealth(tenantId);
   return {
-    totalInventoryValue,
-    inventoryValueChangePct,
-    lowStockCount: stockCounts.lowStockCount,
-    outOfStockCount: stockCounts.outOfStockCount,
-    pendingOrdersCount: pendingOrders.count,
-    pendingOrdersAvgAgeHours: pendingOrders.avgAgeHours,
-    syncStabilityPct: channelHealth.stabilityPct,
-    channelsOperational: channelHealth.operationalCount,
-    channelsTotal: channelHealth.totalChannels,
+    syncStabilityPct: health.stabilityPct,
+    channelsOperational: health.operationalCount,
+    channelsTotal: health.totalChannels,
   };
+}
+
+const STAT_LOADERS = {
+  [DASHBOARD_WIDGET.INVENTORY_VALUE]: getInventoryValueStats,
+  [DASHBOARD_WIDGET.LOW_STOCK]: getLowStockStats,
+  [DASHBOARD_WIDGET.PENDING_ORDERS]: getPendingOrderFigures,
+  [DASHBOARD_WIDGET.SYNC_STABILITY]: getSyncStats,
+};
+
+/** Figures for the stat cards in `widgets`; the others are never queried. */
+async function getStats(tenantId, widgets = new Set(Object.keys(STAT_LOADERS))) {
+  const loaders = Object.entries(STAT_LOADERS).filter(([widget]) => widgets.has(widget));
+  return Object.assign({}, ...(await Promise.all(loaders.map(([, load]) => load(tenantId)))));
 }
 
 // Dashboard trend (order volume + revenue, by channel)
 
-// UTC boundaries: local midnights shifted every bucket a day on UTC+ hosts.
-function startOfUtcDay(date) {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-}
+/** The trend with its money removed, for roles without the revenue widget. */
+const countsOnly = (points) => ({ points: points.map(({ date, orders, items }) => ({ date, orders, items })) });
 
-async function getOrderVolumeTrend(tenantId, { days = 7, from, to } = {}) {
-  let sinceUtc, untilUtc;
-  if (from && to) {
-    sinceUtc = startOfUtcDay(new Date(from));
-    untilUtc = startOfUtcDay(new Date(to));
-  } else {
-    untilUtc = startOfUtcDay(new Date());
-    sinceUtc = new Date(Date.UTC(untilUtc.getUTCFullYear(), untilUtc.getUTCMonth(), untilUtc.getUTCDate() - (days - 1)));
-  }
-  // "to" is a whole day, so the bound is the start of the next day.
-  const exclusiveUntilUtc = new Date(Date.UTC(untilUtc.getUTCFullYear(), untilUtc.getUTCMonth(), untilUtc.getUTCDate() + 1));
-  const dayCount = Math.round((exclusiveUntilUtc - sinceUtc) / 86_400_000);
-  const previousSinceUtc = new Date(Date.UTC(sinceUtc.getUTCFullYear(), sinceUtc.getUTCMonth(), sinceUtc.getUTCDate() - dayCount));
+async function getOrderVolumeTrend(tenantId, { days = 7, from, to, withRevenue = true } = {}) {
+  const { since, until, previousSince, dayKeys } = resolveRange({ days, from, to });
 
   const orders = await Order.find({
     tenant_id: tenantId,
-    created_at: { $gte: previousSinceUtc, $lt: exclusiveUntilUtc },
+    created_at: { $gte: previousSince, $lt: until },
     status: { $ne: ORDER_STATUS.CANCELLED },
     ...excludeAbandonedCheckouts(),
   })
@@ -235,32 +238,26 @@ async function getOrderVolumeTrend(tenantId, { days = 7, from, to } = {}) {
     .lean();
 
   const channelKeys = Object.values(ORDER_CHANNEL);
-  const byDate = new Map();
-  for (let i = 0; i < dayCount; i++) {
-    const d = new Date(Date.UTC(sinceUtc.getUTCFullYear(), sinceUtc.getUTCMonth(), sinceUtc.getUTCDate() + i));
-    const key = d.toISOString().slice(0, 10);
-    const byChannel = {};
-    for (const channel of channelKeys) byChannel[channel] = 0;
-    byDate.set(key, { date: key, orders: 0, revenueCents: 0, items: 0, byChannel });
-  }
+  const noRevenue = () => Object.fromEntries(channelKeys.map((channel) => [channel, 0]));
+  const byDate = new Map(dayKeys.map((date) => [date, { date, orders: 0, revenueCents: 0, items: 0, byChannel: noRevenue() }]));
 
   let previousPeriodRevenueCents = 0;
   for (const order of orders) {
     const createdAt = new Date(order.created_at);
-    if (createdAt < sinceUtc) {
+    if (createdAt < since) {
       previousPeriodRevenueCents += order.total;
       continue;
     }
-    const key = createdAt.toISOString().slice(0, 10);
-    const bucket = byDate.get(key);
-    if (!bucket) continue; // order.created_at rounding edge case — ignore rather than crash
+    const bucket = byDate.get(dayKey(createdAt));
+    if (!bucket) continue;
     bucket.orders += 1;
     bucket.revenueCents += order.total;
     bucket.items += order.items.reduce((sum, i) => sum + i.quantity, 0);
     bucket.byChannel[order.channel] = (bucket.byChannel[order.channel] || 0) + order.total;
   }
 
-  return { points: Array.from(byDate.values()), previousPeriodRevenueCents };
+  const points = Array.from(byDate.values());
+  return withRevenue ? { points, previousPeriodRevenueCents } : countsOnly(points);
 }
 
 // Recent activity: no audit log exists, so merge Orders + InventoryHistory.

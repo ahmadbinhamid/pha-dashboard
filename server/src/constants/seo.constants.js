@@ -19,6 +19,8 @@ const SITEMAP_MAX_URLS = 45000;
 const SITEMAP_PRODUCTS_PER_FILE = 10000;
 // Fewer published parts than this makes a vehicle page thin, so none.
 const VEHICLE_PAGE_MIN_PRODUCTS = 3;
+// Model codes named in a listing's copy, most common first.
+const LISTING_FACTS_MAX_SERIES = 6;
 const READING_WORDS_PER_MINUTE = 220;
 const EXCERPT_LENGTH = 200;
 
@@ -26,8 +28,13 @@ const EXCERPT_LENGTH = 200;
 const PROTECTED_PATH_PREFIXES = Object.freeze(["/cart", "/checkout", "/api", "/sitemap.xml", "/sitemaps", "/robots.txt"]);
 
 const NOT_FOUND_RETENTION_DAYS = 90;
-// Bot probes for files and admin panels a storefront never has.
-const NOT_FOUND_IGNORED = /(\.(php|aspx?|jsp|cgi|env|ini|bak|sql|js|css|map|ico|png|jpe?g|gif|svg|webp|txt|xml)$)|^\/(wp-|\.well-known|admin|phpmyadmin)/i;
+// File types a storefront never serves; .html stays, old stores used it.
+const PROBE_EXTENSIONS =
+  "php\\d?|aspx?|jspx?|jsf|cgi|cfm|do|action|idq|ida|swf|dll|exe|sh|pl|py|env|ini|conf|config|cnf|ya?ml|json|log|bak|old|swp|sql|zip|rar|7z|tar|t?gz|js|css|map|ico|png|jpe?g|gif|svg|webp|txt|xml";
+// Scanner paths with no telltale extension, plus common admin panels.
+const PROBE_PREFIXES = "wp-|admin|phpmyadmin|nessus|(cgi-bin|xmldata|qip|home\\.htm)(/|$)";
+// Bot probes; "/." is any hidden file or folder, e.g. /.git/config.
+const NOT_FOUND_IGNORED = new RegExp(`\\.(${PROBE_EXTENSIONS})$|/\\.|^/(${PROBE_PREFIXES})`, "i");
 
 // Health check thresholds: below these a page reads thin to Google.
 const SEO_HEALTH = Object.freeze({ THIN_PRODUCT_CHARS: 200, THIN_PAGE_CHARS: 1500, SAMPLE_SIZE: 5 });
@@ -62,7 +69,7 @@ const PAGE_META_KEYS = Object.freeze([
   "shipping_policy",
 ]);
 
-// Dead paths remembered per store; the retention TTL frees room again.
+// Dead paths remembered per store; past this the stalest make room.
 const MAX_NOT_FOUND_PATHS = 2000;
 
 module.exports = {
@@ -78,6 +85,7 @@ module.exports = {
   SITEMAP_MAX_URLS,
   SITEMAP_PRODUCTS_PER_FILE,
   VEHICLE_PAGE_MIN_PRODUCTS,
+  LISTING_FACTS_MAX_SERIES,
   READING_WORDS_PER_MINUTE,
   EXCERPT_LENGTH,
   PROTECTED_PATH_PREFIXES,

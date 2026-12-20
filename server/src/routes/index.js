@@ -48,5 +48,7 @@ router.use("/seo", require("./seo.routes"));
 router.use("/chat", require("./chat.routes"));
 router.use("/feedback", require("./feedback.routes"));
 router.use("/platform", require("./platform.routes"));
+router.use("/onboarding", require("./onboarding.routes"));
+router.use("/impersonation", require("./impersonation.routes"));
 
 module.exports = router;

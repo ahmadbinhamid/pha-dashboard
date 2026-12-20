@@ -4,7 +4,7 @@ const User = require("../models/User");
 const pushService = require("./push.service");
 const websocketService = require("./websocket.service");
 const { PUBLIC_SELECT } = require("../utils/user");
-const { LOGIN_CODE } = require("../constants/user.constants");
+const { LOGIN_CODE, USER_ROLE, USER_STATUS } = require("../constants/user.constants");
 
 async function getPublicUserById(id) {
   return User.findById(id).select(PUBLIC_SELECT);
@@ -153,12 +153,21 @@ async function saveUser(user) {
   return user.save();
 }
 
+/** Where platform alerts go when no recipients are configured. */
+async function listSuperadminEmails() {
+  const admins = await User.find({ role: USER_ROLE.SUPERADMIN, status: USER_STATUS.ACTIVE, locked_at: null })
+    .select("email")
+    .lean();
+  return [...new Set(admins.map((a) => a.email))];
+}
+
 // Seeding relies on the per-tenant unique email index existing.
 async function syncUserIndexes() {
   return User.syncIndexes();
 }
 
 module.exports = {
+  listSuperadminEmails,
   syncUserIndexes,
   findUserForAuth,
   getPublicUserById,

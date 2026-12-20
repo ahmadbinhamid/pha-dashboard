@@ -1,3 +1,6 @@
+import { ChatNoteBubble } from "@/components/messages/ChatNoteBubble";
+import { ChatStockLinks } from "@/components/messages/ChatStockLinks";
+import { formatClock } from "@/lib/chat/conversation";
 import { cn } from "@/utils/cn";
 import type { ChatMessage } from "@/types/chat";
 
@@ -6,13 +9,12 @@ interface ChatMessageBubbleProps {
   customerName: string;
 }
 
-const timeOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-
 /** Staff lines sit right (our side); customer and greeter lines sit left. */
 export function ChatMessageBubble({ message, customerName }: ChatMessageBubbleProps) {
   if (message.sender === "system") {
     return <p className="py-1 text-center text-2xs text-fg/45">{message.body}</p>;
   }
+  if (message.sender === "note") return <ChatNoteBubble message={message} />;
   const mine = message.sender === "staff";
   const author =
     message.sender === "staff" ? (message.author_name ?? "Staff") : message.sender === "bot" ? "Assistant" : customerName;
@@ -20,7 +22,7 @@ export function ChatMessageBubble({ message, customerName }: ChatMessageBubblePr
   return (
     <div className={cn("flex flex-col gap-0.5", mine ? "items-end" : "items-start")}>
       <span className="px-1 text-2xs text-fg/45">
-        {author} · {timeOf(message.created_at)}
+        {author} · {formatClock(message.created_at)}
       </span>
       <div
         className={cn(
@@ -32,6 +34,7 @@ export function ChatMessageBubble({ message, customerName }: ChatMessageBubblePr
       >
         {message.body}
       </div>
+      {message.links?.length ? <ChatStockLinks links={message.links} align={mine ? "end" : "start"} /> : null}
     </div>
   );
 }

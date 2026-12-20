@@ -13,9 +13,8 @@ import { Switch } from "@/components/ui/Switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/Table";
 import { SeoMetaModal } from "@/components/seo/SeoMetaModal";
 import { SeoStatusBadge } from "@/components/seo/SeoStatusBadge";
-import { DEFAULT_PAGE_SIZE, SEARCH_DEBOUNCE_MS } from "@/config/pagination";
 import { PERMISSIONS } from "@/config/permissions";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useListQuery } from "@/hooks/useListQuery";
 import { useMyAccess } from "@/hooks/useMyAccess";
 import { CATALOG_SEO_PATH } from "@/config/seo";
 import { useCatalogSeoSave } from "@/hooks/useCatalogSeoSave";
@@ -67,14 +66,15 @@ async function fetchRows(kind: CatalogSeoPanelProps["kind"], params: CatalogPara
   return { rows, total: data.total, totalPages: data.totalPages };
 }
 
+const ON = "1";
+const DEFAULT_FILTERS = { missing: "" };
+const LIST_CONFIG = { options: { missing: [{ value: ON }] } };
+
 export function CatalogSeoPanel({ kind }: CatalogSeoPanelProps) {
   const { can } = useMyAccess();
   const canEdit = can(PERMISSIONS.seo.update);
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
-  const [input, setInput] = useState("");
-  const search = useDebouncedValue(input.trim(), SEARCH_DEBOUNCE_MS);
-  const [missing, setMissing] = useState(false);
+  const { input, setInput, search, filters, setFilters, page, setPage, limit, setLimit } = useListQuery(DEFAULT_FILTERS, LIST_CONFIG);
+  const missing = filters.missing === ON;
   const [editing, setEditing] = useState<SeoMetaTarget | null>(null);
   const isProducts = kind === "products";
 
@@ -96,14 +96,14 @@ export function CatalogSeoPanel({ kind }: CatalogSeoPanelProps) {
           <Input
             placeholder={isProducts ? "Search products…" : "Search categories…"}
             value={input}
-            onChange={(e) => { setInput(e.target.value); setPage(1); }}
+            onChange={(e) => setInput(e.target.value)}
             className="pl-9"
           />
         </div>
         <FieldDensityProvider density="compact">
           <Switch
             checked={missing}
-            onCheckedChange={(on) => { setMissing(on); setPage(1); }}
+            onCheckedChange={(on) => setFilters({ missing: on ? ON : "" })}
             label="Only automatic text"
             className="sm:w-72"
           />
@@ -162,7 +162,7 @@ export function CatalogSeoPanel({ kind }: CatalogSeoPanelProps) {
         totalPages={data?.totalPages ?? 1}
         totalItems={data?.total ?? 0}
         itemsPerPage={limit}
-        onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        onLimitChange={setLimit}
         isLoading={isFetching}
         onPageChange={setPage}
       />

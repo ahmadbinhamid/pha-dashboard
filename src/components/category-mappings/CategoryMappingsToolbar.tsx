@@ -1,8 +1,8 @@
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-
-export type MappingFilter = "all" | "todo";
+import { MAPPING_FILTER_OPTIONS } from "@/config/categoryMappings";
+import type { MappingFilter } from "@/types/categoryMapping";
 
 interface Props {
   mapped: number;
@@ -38,10 +38,7 @@ export function CategoryMappingsToolbar({ mapped, total, filter, onFilterChange,
           ariaLabel="Show categories"
           value={filter}
           onChange={onFilterChange}
-          options={[
-            { value: "all", label: "All" },
-            { value: "todo", label: "Needs mapping" },
-          ]}
+          options={MAPPING_FILTER_OPTIONS}
         />
       </div>
     </div>

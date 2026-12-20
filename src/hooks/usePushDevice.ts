@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/context";
 import { getPushConfig, registerPushDevice, removePushDevice } from "@/lib/api/push";
+import { isImpersonating } from "@/lib/api/client";
 import {
   clearPushSubscription,
   ensurePushSubscription,
@@ -38,6 +39,8 @@ export function usePushDevice() {
         await clearPushSubscription();
         return;
       }
+      // The device would belong to the super admin, not this organisation.
+      if (isImpersonating()) throw new Error("Not available while impersonating a dealer");
       // First, while the click still counts as a user gesture.
       if ((await Notification.requestPermission()) !== "granted") return;
       if (!data?.publicKey) return;
@@ -62,6 +65,7 @@ export function usePushDevice() {
 export function usePushDeviceSync() {
   useEffect(() => {
     async function sync() {
+      if (isImpersonating()) return;
       if (!(await getPushSubscription()) || Notification.permission !== "granted") return;
       const { data } = await getPushConfig();
       if (!data.public_key) return;

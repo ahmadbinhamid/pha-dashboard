@@ -8,12 +8,13 @@ const {
   TAG_LINE_SPACING,
   TAG_PRINT_SOURCE,
   TAG_QUEUE_MODE,
-  TAG_SIZES,
   TAG_FIELD,
   TAG_FONT_PT,
   TAG_MARGIN_MM,
+  TAG_SIZE_LIMITS_MM,
   MAX_TAG_COPIES,
 } = require("../constants/tag.constants");
+const { normalizeTagSize } = require("../utils/tagSize");
 
 const objectId = Joi.string().hex().length(24);
 const copies = Joi.number().integer().min(1).max(MAX_TAG_COPIES);
@@ -49,9 +50,14 @@ const tagField = Joi.object({
   bold: Joi.boolean().required(),
 });
 
+const { width, height } = TAG_SIZE_LIMITS_MM;
+const tagSize = Joi.string()
+  .custom((value, helpers) => normalizeTagSize(value) ?? helpers.error("any.invalid"))
+  .messages({ "any.invalid": `Label size must be ${width.min}-${width.max} mm wide and ${height.min}-${height.max} mm high` });
+
 const updateStyle = {
   body: Joi.object({
-    size: Joi.string().valid(...TAG_SIZES),
+    size: tagSize,
     font: Joi.string().valid(...Object.values(TAG_FONT)),
     qr_position: Joi.string().valid(...Object.values(TAG_QR_POSITION)),
     align: Joi.string().valid(...Object.values(TAG_ALIGN)),

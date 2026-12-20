@@ -6,12 +6,13 @@ const membershipService = require("../membership.service");
 const notificationService = require("../notification.service");
 const emailService = require("../email/email.service");
 const websocketService = require("../websocket.service");
+const { preview } = require("./chat-message.service");
 const { getCompanyProfile } = require("../tenant-settings.service");
 const { getSeoSettings } = require("../seo/seo-settings.service");
+const { CHAT_PERMISSION, ownerId } = require("./chat-access.service");
 const { CHAT_ROOM, CHAT_TOPIC_LABEL } = require("../../constants/chat.constants");
 const { logger } = require("../../loaders/logging");
 
-const VIEW_PERMISSION = "messages.view";
 // One "you have a reply" email per burst of staff messages.
 const OFFLINE_EMAIL_GAP_MS = 10 * 60 * 1000;
 
@@ -27,9 +28,9 @@ async function storeContext(tenantId) {
 async function recipientsFor(conv) {
   if (conv.assigned_to) {
     const id = conv.assigned_to._id ?? conv.assigned_to;
-    return (await membershipService.hasPermission(id, conv.tenant_id, VIEW_PERMISSION)) ? [id] : [];
+    return (await membershipService.hasPermission(id, conv.tenant_id, CHAT_PERMISSION.VIEW)) ? [id] : [];
   }
-  return (await membershipService.listUsersWithPermission(conv.tenant_id, VIEW_PERMISSION)).map((u) => u._id);
+  return (await membershipService.listUsersWithPermission(conv.tenant_id, CHAT_PERMISSION.VIEW)).map((u) => u._id);
 }
 
 /** The greeter handed a thread to staff: ring the bell. */
@@ -53,10 +54,22 @@ async function announceMessage(conv, { reopened = false } = {}) {
 }
 
 /** Tells one teammate a thread is now theirs. */
-async function announceAssignment(conv, assigneeId, assignerName) {
+async function announceAssignment(conv, assigneeId, assignerName, note) {
+  const handover = `${assignerName} assigned you the chat with ${customerLabel(conv.customer)}.`;
   await notificationService.notifyChat(conv.tenant_id, [assigneeId], {
     title: "Chat assigned to you",
-    message: `${assignerName} assigned you the chat with ${customerLabel(conv.customer)}.`,
+    message: note ? `${handover} Note: ${preview(note)}` : handover,
+    conversationId: conv._id,
+  });
+}
+
+/** An internal note on someone else's chat rings that person's bell. */
+async function announceNote(conv, author, authorName, note) {
+  const owner = ownerId(conv);
+  if (!owner || owner === String(author._id)) return;
+  await notificationService.notifyChat(conv.tenant_id, await recipientsFor(conv), {
+    title: `Note from ${authorName}`,
+    message: preview(note),
     conversationId: conv._id,
   });
 }
@@ -109,6 +122,7 @@ module.exports = {
   announceToStaff: safely("staff", announceToStaff),
   announceMessage: safely("message", announceMessage),
   announceAssignment: safely("assignment", announceAssignment),
+  announceNote: safely("note", announceNote),
   emailStoreIfUnattended: safely("store email", emailStoreIfUnattended),
   emailCustomerIfAway: safely("customer email", emailCustomerIfAway),
 };

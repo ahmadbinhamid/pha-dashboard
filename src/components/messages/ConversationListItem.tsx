@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/Badge";
-import { CONVERSATION_STATUS_BADGE } from "@/config/chat";
+import { conversationBadge } from "@/config/chat";
+import { customerLabel, personName } from "@/lib/chat/conversation";
 import { formatRelativeTime } from "@/utils/formatRelativeTime";
 import { cn } from "@/utils/cn";
 import type { ConversationSummary } from "@/types/chat";
@@ -11,9 +12,8 @@ interface ConversationListItemProps {
 }
 
 export function ConversationListItem({ conversation, selected, onSelect }: ConversationListItemProps) {
-  const { customer, status, unread_by_staff: unread, assigned_to: assignee } = conversation;
-  const badge = CONVERSATION_STATUS_BADGE[status];
-  const who = customer.name || customer.email || "Website visitor";
+  const { customer, unread_by_staff: unread, assigned_to: assignee } = conversation;
+  const badge = conversationBadge(conversation);
 
   return (
     <button
@@ -27,12 +27,12 @@ export function ConversationListItem({ conversation, selected, onSelect }: Conve
       )}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <span className={cn("truncate text-sm", unread ? "font-semibold text-fg" : "font-medium text-fg/85")}>{who}</span>
-        <span className="shrink-0 text-2xs text-fg/40">{formatRelativeTime(conversation.last_message_at)}</span>
+        <span className={cn("truncate text-sm", unread ? "font-semibold text-fg" : "font-medium text-fg/85")}>{customerLabel(customer)}</span>
+        <span className="shrink-0 text-2xs text-fg/40">{formatRelativeTime(conversation.closed_at ?? conversation.last_message_at)}</span>
       </div>
       <div className="flex items-center gap-2">
         <p className={cn("min-w-0 flex-1 truncate text-xs", unread ? "text-fg/80" : "text-fg/55")}>
-          {conversation.last_sender === "staff" ? "You: " : ""}
+          {conversation.last_sender === "staff" ? "Team: " : ""}
           {conversation.last_message_preview}
         </p>
         {unread > 0 && (
@@ -46,7 +46,7 @@ export function ConversationListItem({ conversation, selected, onSelect }: Conve
           {badge.label}
         </Badge>
         <span className="truncate text-2xs text-fg/45">
-          {assignee ? `${assignee.first_name} ${assignee.last_name}`.trim() : "Unassigned"}
+          {assignee ? personName(assignee) : "Unassigned"}
         </span>
       </div>
     </button>

@@ -27,6 +27,28 @@ async function makeTenant(suffix) {
   }).then(trackFixtureTenant);
 }
 
+test("roles: Admin reads as full access even when its saved list is old", async () => {
+  await mongoose.connect(config.mongoUri);
+  const tenant = await makeTenant(crypto.randomUUID().slice(0, 8));
+
+  try {
+    const seeded = await roleService.seedSystemRoles(tenant._id);
+    const old = ["products.view"];
+    await Role.updateMany({ tenant_id: tenant._id }, { $set: { permissions: old } });
+
+    const byName = new Map((await roleService.listRoles(tenant._id)).map((r) => [r.name, r.permissions]));
+    assert.deepEqual(byName.get(SYSTEM_ROLE.ADMIN), ALL_PERMISSIONS);
+    assert.deepEqual(byName.get(SYSTEM_ROLE.STAFF), old, "other roles show exactly what was saved");
+
+    const admin = await roleService.getRoleById(seeded[SYSTEM_ROLE.ADMIN]._id, tenant._id);
+    assert.deepEqual(admin.permissions, ALL_PERMISSIONS);
+  } finally {
+    await Role.deleteMany({ tenant_id: tenant._id });
+    await Tenant.deleteOne({ _id: tenant._id });
+    await mongoose.disconnect();
+  }
+});
+
 test("roles: seeding is idempotent, and the seeded set is what it claims", async () => {
   await mongoose.connect(config.mongoUri);
   const suffix = crypto.randomUUID().slice(0, 8);

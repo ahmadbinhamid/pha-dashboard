@@ -1,5 +1,6 @@
 const { enqueueEmailJob } = require("../../queues/email.queue");
 const config = require("../../config");
+const { formatValue, formatPeriod, formatChange, headlineFigures, isNumeric } = require("../../utils/reportFormat");
 
 const defaultFrom = () =>
   `"${config.emailBrand.fromName}" <${config.emailBrand.fromEmail}>`;
@@ -281,6 +282,25 @@ async function sendSignupOfferCode({ to, code, offerLabel, minimumOrder, expires
   });
 }
 
+/** Staff-sent, so transactional: no marketing consent applies. */
+async function sendOneTimeDiscountCode({ to, code, discount, minimumSpend, shopUrl, companyProfile, tenantId }) {
+  const brand = tenantBrandVars(companyProfile);
+  return enqueueEmailJob({
+    ...tenantSender(companyProfile, tenantId),
+    to,
+    subject: `Your Exclusive Discount Code – ${brand.app_name}`,
+    template: "oneTimeDiscountCode",
+    variables: {
+      code,
+      discount,
+      minimum_spend: minimumSpend,
+      shop_url: shopUrl || null,
+      logo_url: /^https?:\/\//.test(companyProfile?.logo_url || "") ? companyProfile.logo_url : null,
+      ...brand,
+    },
+  });
+}
+
 /** To the store: a customer rated something low, worth a follow-up. */
 async function sendLowRatingAlert({ to, feedback, companyProfile }) {
   return enqueueEmailJob({
@@ -360,6 +380,47 @@ async function sendLowStockDigest({ to, items, companyProfile, pdfBase64, pdfFil
   });
 }
 
+const CHANGE_COLOR = { up: "#16a34a", down: "#ef4444", none: "#6b7280" };
+
+// Six columns at most: an email table can't scroll sideways.
+const EMAIL_REPORT_COLUMNS = 6;
+
+function emailReportTable({ title, columns, rows, total_rows }) {
+  const shown = columns.slice(0, EMAIL_REPORT_COLUMNS).map((c) => ({ ...c, align: isNumeric(c.type) ? "right" : "left" }));
+  return {
+    title,
+    columns: shown,
+    rows: rows.map((row) => ({ cells: shown.map((c) => ({ align: c.align, text: formatValue(row[c.key], c.type) })) })),
+    more: total_rows - rows.length,
+  };
+}
+
+/** Always from the platform mailbox, like the low-stock digest. */
+async function sendScheduledReport({ to, name, title, range, summary, reports, companyProfile, attachments }) {
+  const period = formatPeriod(range);
+  return enqueueEmailJob({
+    from: defaultFrom(),
+    to,
+    subject: `${title} — ${companyProfile?.company_name || config.emailBrand.appName}: ${period}`,
+    template: "scheduledReport",
+    variables: {
+      title,
+      name,
+      period,
+      figures: headlineFigures(summary).map(({ label, value, type, change }) => ({
+        label,
+        value: formatValue(value, type),
+        change: formatChange(change),
+        color: CHANGE_COLOR[change === null ? "none" : change >= 0 ? "up" : "down"],
+      })),
+      reports: reports.map(emailReportTable),
+      reports_url: `${config.emailBrand.clientUrl.replace(/\/$/, "")}/reports`,
+      ...tenantBrandVars(companyProfile),
+    },
+    attachments,
+  });
+}
+
 /** Join link for someone who already has an account. */
 async function sendTeamInvite({ to, organisationName, inviterName, roleName, inviteUrl, expiresAt }) {
   return enqueueEmailJob({
@@ -395,6 +456,57 @@ async function sendTeamSetPassword({ to, firstName, organisationName, inviterNam
       inviter_name: inviterName,
       set_password_url: setPasswordUrl,
       expires_in: `${expiresInHours} hour${expiresInHours === 1 ? "" : "s"}`,
+      ...platformBrandVars(),
+    },
+  });
+}
+
+const longDate = (date) =>
+  date ? new Date(date).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" }) : null;
+
+/** A prospective dealer's link to the onboarding form. */
+async function sendOnboardingInvite({ to, contactName, formUrl, expiresAt }) {
+  return enqueueEmailJob({
+    from: defaultFrom(),
+    to,
+    subject: `Set up your business on ${config.emailBrand.appName}`,
+    template: "onboardingInvite",
+    variables: { contact_name: contactName, form_url: formUrl, expires_on: longDate(expiresAt), email: to, ...platformBrandVars() },
+  });
+}
+
+/** Super admins: a dealer finished the onboarding form. */
+async function sendOnboardingSubmitted({ to, businessName, contactName, contactEmail, reviewUrl }) {
+  return enqueueEmailJob({
+    from: defaultFrom(),
+    to,
+    subject: `[Onboarding] ${businessName} submitted their application`,
+    template: "onboardingSubmitted",
+    variables: {
+      business_name: businessName,
+      contact_name: contactName,
+      contact_email: contactEmail,
+      review_url: reviewUrl,
+      ...platformBrandVars(),
+    },
+  });
+}
+
+/** A new dealer's owner: welcome, enabled modules, and an activation link. */
+async function sendDealerWelcome({ to, firstName, dealerName, actionUrl, hasAccount, expiresInHours, modules = [] }) {
+  return enqueueEmailJob({
+    from: defaultFrom(),
+    to,
+    subject: `Welcome to ${config.emailBrand.appName}, ${dealerName}`,
+    template: "dealerWelcome",
+    variables: {
+      email: to,
+      first_name: firstName,
+      dealer_name: dealerName,
+      action_url: actionUrl,
+      has_account: hasAccount,
+      expires_in: `${expiresInHours} hour${expiresInHours === 1 ? "" : "s"}`,
+      modules,
       ...platformBrandVars(),
     },
   });
@@ -443,8 +555,12 @@ module.exports = {
   sendChatReply,
   sendLowRatingAlert,
   sendSignupOfferCode,
+  sendOneTimeDiscountCode,
   sendTeamInvite,
   sendTeamSetPassword,
+  sendOnboardingInvite,
+  sendOnboardingSubmitted,
+  sendDealerWelcome,
   sendOTP,
   accountVerified,
   sendPasswordReset,
@@ -460,5 +576,6 @@ module.exports = {
   sendPaymentLink,
   sendProductInfo,
   sendLowStockDigest,
+  sendScheduledReport,
   sendNewOrderToMerchant,
 };

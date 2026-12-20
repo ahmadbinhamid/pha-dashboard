@@ -116,7 +116,7 @@ export function DateRangePicker({
           onSelect={setDraftRange}
           numberOfMonths={1}
           defaultMonth={draftRange?.to ?? draftRange?.from}
-          disabled={{ after: new Date() }}
+          disabled={{ after: parseIsoDate(getPresetRange(1).to) }}
           className="w-full"
         />
 

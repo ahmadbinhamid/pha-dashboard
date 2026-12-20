@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { notifyManager, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/Tooltip";
@@ -53,7 +53,8 @@ export function RefreshControl({
     };
 
     read();
-    const unsubscribe = queryClient.getQueryCache().subscribe(read);
+    // Deferred: a query can join the cache while another component renders.
+    const unsubscribe = queryClient.getQueryCache().subscribe(() => notifyManager.schedule(read));
     const timer = setInterval(() => setTick((t) => t + 1), AGE_TICK_MS);
     return () => {
       unsubscribe();

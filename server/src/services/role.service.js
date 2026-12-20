@@ -7,6 +7,8 @@ const inviteService = require("./invite.service");
 const membershipService = require("./membership.service");
 const { SYSTEM_ROLE } = require("../constants/access.constants");
 const { ALL_PERMISSIONS, unknownPermissions } = require("../config/permissions");
+const { ROLE_TEMPLATES } = require("../config/roleTemplates");
+const { httpError } = require("../utils/http/httpError");
 
 const ADMIN_DESCRIPTION = "Owner of this organisation, with full access. Cannot be edited or removed.";
 
@@ -53,6 +55,35 @@ async function seedSystemRoles(tenantId) {
   return Object.fromEntries(byName.entries());
 }
 
+/** Adds the predefined roles a tenant lacks (by name); existing ones stay. */
+async function seedRoleTemplates(tenantId, keys = ROLE_TEMPLATES.map((t) => t.key)) {
+  const wanted = ROLE_TEMPLATES.filter((t) => keys.includes(t.key));
+  const taken = new Set(
+    (await Role.find({ tenant_id: tenantId, name: { $in: wanted.map((t) => t.name) } }).select("name").lean()).map(
+      (r) => r.name,
+    ),
+  );
+  const missing = wanted.filter((t) => !taken.has(t.name));
+  if (!missing.length) return [];
+  const created = await Role.insertMany(
+    missing.map((t) => ({ tenant_id: tenantId, name: t.name, description: t.description, permissions: t.permissions })),
+  );
+  return created.map((r) => r.toObject());
+}
+
+/** One predefined role, added to a tenant that doesn't have it yet. */
+async function createRoleFromTemplate(tenantId, templateKey) {
+  const template = ROLE_TEMPLATES.find((t) => t.key === templateKey);
+  if (!template) throw httpError("Unknown role template", 422);
+  const [role] = await seedRoleTemplates(tenantId, [templateKey]);
+  if (!role) throw httpError(`This dealer already has a ${template.name} role`, 409);
+  return role;
+}
+
+/** Admin can do everything, even what was added after its row was saved. */
+const withEffectivePermissions = (role) =>
+  membershipService.isAdminRole(role) ? { ...role, permissions: [...ALL_PERMISSIONS] } : role;
+
 /** Roles for a tenant, each with how many members currently hold it. */
 async function listRoles(tenantId) {
   const [roles, countByRole] = await Promise.all([
@@ -60,11 +91,12 @@ async function listRoles(tenantId) {
     membershipService.countMembersByRole(tenantId),
   ]);
 
-  return roles.map((role) => ({ ...role, members_count: countByRole.get(String(role._id)) || 0 }));
+  return roles.map((role) => ({ ...withEffectivePermissions(role), members_count: countByRole.get(String(role._id)) || 0 }));
 }
 
 async function getRoleById(roleId, tenantId) {
-  return Role.findOne({ _id: roleId, tenant_id: tenantId }).lean();
+  const role = await Role.findOne({ _id: roleId, tenant_id: tenantId }).lean();
+  return role && withEffectivePermissions(role);
 }
 
 /** `held` is what the person making the change can do themselves. */
@@ -139,6 +171,8 @@ module.exports = {
   SYSTEM_ROLE_DEFINITIONS,
   STAFF_DEFAULT_PERMISSIONS,
   seedSystemRoles,
+  seedRoleTemplates,
+  createRoleFromTemplate,
   listRoles,
   getRoleById,
   createRole,

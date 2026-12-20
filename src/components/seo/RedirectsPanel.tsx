@@ -12,20 +12,16 @@ import { Pagination } from "@/components/ui/Pagination";
 import { SkeletonText } from "@/components/ui/Skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/Table";
 import { RedirectFormModal } from "@/components/seo/RedirectFormModal";
-import { DEFAULT_PAGE_SIZE, SEARCH_DEBOUNCE_MS } from "@/config/pagination";
 import { PERMISSIONS } from "@/config/permissions";
 import { useToast } from "@/context";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useListQuery } from "@/hooks/useListQuery";
 import { SEO_QUERY_KEY, deleteRedirect, getRedirects } from "@/lib/api/seo";
 import type { Redirect } from "@/types/seo";
 
 export function RedirectsPanel() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
-  const [input, setInput] = useState("");
-  const search = useDebouncedValue(input.trim(), SEARCH_DEBOUNCE_MS);
+  const { input, setInput, search, page, setPage, limit, setLimit } = useListQuery();
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Redirect | null>(null);
   const [deleting, setDeleting] = useState<Redirect | null>(null);
@@ -58,7 +54,7 @@ export function RedirectsPanel() {
       <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg/40" />
-          <Input placeholder="Search addresses…" value={input} onChange={(e) => { setInput(e.target.value); setPage(1); }} className="pl-9" />
+          <Input placeholder="Search addresses…" value={input} onChange={(e) => setInput(e.target.value)} className="pl-9" />
         </div>
         <Can permission={PERMISSIONS.seo.create}>
           <Button variant="primary" onClick={() => openForm(null)}>
@@ -131,7 +127,7 @@ export function RedirectsPanel() {
         totalPages={data?.data?.totalPages ?? 1}
         totalItems={data?.data?.total ?? 0}
         itemsPerPage={limit}
-        onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        onLimitChange={setLimit}
         isLoading={isFetching}
         onPageChange={setPage}
       />

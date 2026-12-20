@@ -14,6 +14,7 @@ const {
 } = require("../constants/access.constants");
 const { ALL_PERMISSIONS } = require("../config/permissions");
 const { httpError } = require("../utils/http/httpError");
+const { maskPermissions, scopeForTenantId } = require("./module-registry.service");
 
 function isAdminRole(role) {
   return role?.name === SYSTEM_ROLE.ADMIN;
@@ -177,7 +178,11 @@ function findActiveMembership(userId, tenantId) {
 
 /** Permissions a user holds in a tenant; same rules as a live request. */
 async function getPermissions(userId, tenantId) {
-  return requestPermissions({ membership: await findActiveMembership(userId, tenantId) });
+  const [membership, moduleScope] = await Promise.all([
+    findActiveMembership(userId, tenantId),
+    scopeForTenantId(tenantId),
+  ]);
+  return requestPermissions({ membership, moduleScope });
 }
 
 /** Does this user hold `permission` in this organisation right now? */
@@ -191,10 +196,15 @@ function isRequestTenantAdmin({ membership, user, tenantId }) {
   return Boolean(tenantId) && OWNER_ACCOUNT_ROLES.includes(user?.role);
 }
 
-/** Permissions in the request's tenant; the Admin holds them all. */
-function requestPermissions({ membership, user, tenantId }) {
+/** Role permissions, unmasked: what may be granted, whatever is enabled. */
+function heldPermissions({ membership, user, tenantId }) {
   if (isRequestTenantAdmin({ membership, user, tenantId })) return ALL_PERMISSIONS;
   return membership?.status === MEMBERSHIP_STATUS.ACTIVE ? membership.role_id?.permissions ?? [] : [];
+}
+
+/** What the request may use: held permissions less disabled modules. */
+function requestPermissions(req) {
+  return maskPermissions(heldPermissions(req), req.moduleScope);
 }
 
 /** Active members who hold `permission` here (Admins always do). */
@@ -250,6 +260,7 @@ module.exports = {
   isTenantAdmin,
   isRequestTenantAdmin,
   requestPermissions,
+  heldPermissions,
   touchLastActive,
   countMembersByRole,
 };

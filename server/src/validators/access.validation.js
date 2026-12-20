@@ -98,6 +98,7 @@ const activateInvitation = {
 };
 
 module.exports = {
+  permissionList,
   activateInvitation,
   updateMember,
   memberIdParam,

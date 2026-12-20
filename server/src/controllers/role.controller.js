@@ -1,7 +1,7 @@
 // controllers/role.controller.js
 
 const roleService = require("../services/role.service");
-const { requestPermissions } = require("../services/membership.service");
+const { heldPermissions } = require("../services/membership.service");
 const { PERMISSION_GROUPS } = require("../config/permissions");
 const { success, created, notFound, systemfailure } = require("../utils/http/response");
 
@@ -35,7 +35,7 @@ exports.getRole = async (req, res) => {
 
 exports.createRole = async (req, res) => {
   try {
-    const role = await roleService.createRole(req.tenantId, req.body, requestPermissions(req));
+    const role = await roleService.createRole(req.tenantId, req.body, heldPermissions(req));
     return created(res, role);
   } catch (err) {
     return systemfailure(res, err);
@@ -44,7 +44,7 @@ exports.createRole = async (req, res) => {
 
 exports.updateRole = async (req, res) => {
   try {
-    const role = await roleService.updateRole(req.params.id, req.tenantId, req.body, requestPermissions(req));
+    const role = await roleService.updateRole(req.params.id, req.tenantId, req.body, heldPermissions(req));
     if (!role) return notFound(res, "Role not found");
     return success(res, role);
   } catch (err) {

@@ -63,7 +63,7 @@ export default function AutomationEditorPage() {
         )
       }
       actions={
-        automation?.configured && can(PERMISSIONS.campaigns.send) ? (
+        automation?.configured && can(PERMISSIONS.automations.send) ? (
           <Button variant="secondary" size="sm" disabled={toggle.isPending} onClick={() => toggle.mutate(!automation.enabled)}>
             {automation.enabled ? "Pause" : "Switch on"}
           </Button>
@@ -75,7 +75,7 @@ export default function AutomationEditorPage() {
       ) : (
         <AutomationForm
           automation={automation}
-          canEdit={can(PERMISSIONS.campaigns.update)}
+          canEdit={can(PERMISSIONS.automations.update)}
           saving={save.isPending}
           onSubmit={(v) => save.mutate(v)}
         />

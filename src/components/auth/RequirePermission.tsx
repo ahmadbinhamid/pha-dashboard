@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 import { Lock } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useMyAccess } from "@/hooks/useMyAccess";
-import type { Permission } from "@/config/permissions";
+import type { PermissionCheck } from "@/config/permissions";
 
 interface RequirePermissionProps {
-  permission: Permission;
+  permission: PermissionCheck;
   children: ReactNode;
 }
 

@@ -104,13 +104,13 @@ export default function BusinessDetailPage() {
           </p>
         </div>
         <div className="flex gap-2 self-start">
-          <Can permission={PERMISSIONS.customers.update}>
+          <Can permission={PERMISSIONS.businesses.update}>
             <Button variant="secondary" size="md" className="gap-2" onClick={() => setEditOpen(true)}>
               <Pencil className="h-4 w-4" />
               Edit
             </Button>
           </Can>
-          <Can permission={PERMISSIONS.customers.delete}>
+          <Can permission={PERMISSIONS.businesses.delete}>
             <Button variant="danger" size="md" className="gap-2" onClick={() => setDeleteOpen(true)}>
               <Trash2 className="h-4 w-4" />
               Delete

@@ -34,6 +34,14 @@ async function getPaymentTotalsForOrder(orderId) {
   return sumPaymentTotals(payments);
 }
 
+/** Map of order id to its payment totals, one query for the whole list. */
+async function getPaymentTotalsForOrders(orderIds) {
+  const payments = await Payment.find({ order: { $in: orderIds } }).select("order amount amount_refunded status").lean();
+  const byOrder = new Map();
+  for (const p of payments) byOrder.set(String(p.order), [...(byOrder.get(String(p.order)) ?? []), p]);
+  return new Map(orderIds.map((id) => [String(id), sumPaymentTotals(byOrder.get(String(id)) ?? [])]));
+}
+
 /** payment_status from the order's current payments and credit notes. */
 async function getOrderPaymentStatus(order) {
   const totals = await getPaymentTotalsForOrder(order._id);
@@ -206,6 +214,7 @@ module.exports = {
   hasEarlierPayment,
   sumPaymentTotals,
   getPaymentTotalsForOrder,
+  getPaymentTotalsForOrders,
   getOrderPaymentStatus,
   getTotalRefundedForOrder,
   getPaymentsForOrder,

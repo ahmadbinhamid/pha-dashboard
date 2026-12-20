@@ -571,7 +571,7 @@ export const PRODUCT_ARTICLES: HelpArticle[] = [
     summary: "Match tags to the labels in your printer and choose what's printed on them.",
     category: "products",
     permission: "tags.update",
-    keywords: ["tag style", "label size", "font", "qr code", "layout", "printer", "margins"],
+    keywords: ["tag style", "label size", "custom size", "font", "qr code", "layout", "printer", "margins"],
     steps: [
       {
         title: "Open Tag style",
@@ -581,7 +581,7 @@ export const PRODUCT_ARTICLES: HelpArticle[] = [
       },
       {
         title: "Set the layout",
-        body: "Under Layout, choose the Label size (W × H) loaded in your printer, then the Font, QR code, Alignment, Line spacing and Margins.",
+        body: "Under Layout, choose the Label size (W × H) loaded in your printer, then the Font, QR code, Alignment, Line spacing and Margins.\n\nIf your label isn't in the list, choose Custom size… and type its width and height in mm.",
         image: "/help/products/tag-style-layout.webp",
         imageAlt: "Label size drop-down highlighted under Layout",
       },

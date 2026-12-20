@@ -2,10 +2,12 @@
 // Tenant lookups, status gates and signup (a tenant plus its first Admin).
 
 const Tenant = require("../models/Tenant");
+const Location = require("../models/Location");
 const { createUser } = require("./user.service");
 const { generateSlug, ensureUniqueSlug } = require("../utils/slug");
 const { USER_ROLE, USER_STATUS } = require("../constants/user.constants");
 const { seedSystemRoles } = require("./role.service");
+const { seedMainWarehouse } = require("./warehouse-seed.service");
 const { addMember } = require("./membership.service");
 const { SYSTEM_ROLE } = require("../constants/access.constants");
 const { TENANT_STATUS } = require("../constants/tenant.constants");
@@ -56,9 +58,9 @@ async function tenantIdsWithStatus(statuses) {
   return ids;
 }
 
-/** Suspended and archived tenants: no mail, sweeps or channel pushes. */
+/** Suspended, deactivated and archived: no mail, sweeps or channel pushes. */
 function inactiveTenantIds() {
-  return tenantIdsWithStatus([TENANT_STATUS.SUSPENDED, TENANT_STATUS.ARCHIVED]);
+  return tenantIdsWithStatus([TENANT_STATUS.SUSPENDED, TENANT_STATUS.INACTIVE, TENANT_STATUS.ARCHIVED]);
 }
 
 /** Archived only: inbound eBay sync keeps running while suspended. */
@@ -88,30 +90,27 @@ async function ensureUniqueCode(baseCode) {
   }
 }
 
-async function registerTenantWithAdmin({ company_name, first_name, last_name, email, password }) {
+/** Tenant with a unique slug/code; retries a lost check-then-create race. */
+async function createTenantRecord({ company_name, ...fields }) {
   const baseSlug = generateSlug(company_name);
   if (!baseSlug) throw httpError("Company name must contain at least one letter or number", 400);
 
-  // Check-then-create can race; retry on a real slug/code unique conflict.
   const MAX_ATTEMPTS = 5;
-  let tenant;
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+  for (let attempt = 0; ; attempt++) {
     const slug = await ensureUniqueSlug(Tenant, baseSlug);
     const code = await ensureUniqueCode(baseCodeFromCompanyName(company_name));
     try {
-      tenant = await Tenant.create({
-        name: company_name,
-        slug,
-        code,
-        company_name,
-      });
-      break;
+      return await Tenant.create({ name: company_name, company_name, ...fields, slug, code });
     } catch (err) {
       const isSlugOrCodeConflict =
         err.code === 11000 && err.keyPattern && ("slug" in err.keyPattern || "code" in err.keyPattern);
       if (!isSlugOrCodeConflict || attempt === MAX_ATTEMPTS - 1) throw err;
     }
   }
+}
+
+async function registerTenantWithAdmin({ company_name, first_name, last_name, email, password }) {
+  const tenant = await createTenantRecord({ company_name });
 
   try {
     const user = await createUser({
@@ -132,16 +131,18 @@ async function registerTenantWithAdmin({ company_name, first_name, last_name, em
       userId: user._id,
       roleId: roles[SYSTEM_ROLE.ADMIN]._id,
     });
+    await seedMainWarehouse(tenant._id);
 
     return { tenant, user };
   } catch (err) {
     // No transactions on standalone Mongo; drop the orphan to free its slug/code.
-    await Tenant.deleteOne({ _id: tenant._id });
+    await Promise.all([Tenant.deleteOne({ _id: tenant._id }), Location.collection.deleteMany({ tenant_id: tenant._id })]);
     throw err;
   }
 }
 
 module.exports = {
+  createTenantRecord,
   registerTenantWithAdmin,
   findTenantsByIds,
   findTenantById,

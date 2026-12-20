@@ -5,12 +5,19 @@ const NotFoundHit = require("../../models/NotFoundHit");
 const { httpError } = require("../../utils/http/httpError");
 const { NOT_FOUND_IGNORED, MAX_NOT_FOUND_PATHS } = require("../../constants/seo.constants");
 
+/** Drops the stalest paths once a store is over its cap. */
+async function trimMisses(tenantId, max = MAX_NOT_FOUND_PATHS) {
+  const excess = (await countMisses(tenantId)) - max;
+  if (excess <= 0) return;
+  const stalest = await NotFoundHit.find({ tenant_id: tenantId }, { _id: 1 }).sort({ last_hit_at: 1 }).limit(excess).lean();
+  await NotFoundHit.deleteMany({ _id: { $in: stalest.map((h) => h._id) } });
+}
+
 // Anyone can request made-up paths, so a store keeps a bounded number.
 async function saveMiss(tenantId, path) {
   const seen = { $inc: { hits: 1 }, $set: { last_hit_at: new Date() } };
-  const { matchedCount } = await NotFoundHit.updateOne({ tenant_id: tenantId, path }, seen);
-  if (matchedCount || (await countMisses(tenantId)) >= MAX_NOT_FOUND_PATHS) return;
-  await NotFoundHit.updateOne({ tenant_id: tenantId, path }, seen, { upsert: true });
+  const { upsertedCount } = await NotFoundHit.updateOne({ tenant_id: tenantId, path }, seen, { upsert: true });
+  if (upsertedCount) await trimMisses(tenantId);
 }
 
 /** Counts a dead path; never throws, a log failure must not break a page. */
@@ -43,4 +50,32 @@ function countMisses(tenantId) {
   return NotFoundHit.countDocuments({ tenant_id: tenantId });
 }
 
-module.exports = { recordMiss, listMisses, dismissMiss, clearMiss, countMisses };
+const probeFilter = (tenantId) => ({ path: NOT_FOUND_IGNORED, ...(tenantId && { tenant_id: tenantId }) });
+
+/** Logged bot probes: how many, and the most requested paths. */
+async function previewProbes({ tenantId = null, sampleSize = 50 } = {}) {
+  const filter = probeFilter(tenantId);
+  const [matched, total, sample] = await Promise.all([
+    NotFoundHit.countDocuments(filter),
+    NotFoundHit.countDocuments(tenantId ? { tenant_id: tenantId } : {}),
+    NotFoundHit.find(filter, { path: 1, hits: 1 }).sort({ hits: -1 }).limit(sampleSize).lean(),
+  ]);
+  return { matched, total, sample };
+}
+
+/** Deletes probes logged before the filter knew them. */
+async function deleteProbes({ tenantId = null } = {}) {
+  const { deletedCount } = await NotFoundHit.deleteMany(probeFilter(tenantId));
+  return deletedCount;
+}
+
+module.exports = {
+  recordMiss,
+  trimMisses,
+  listMisses,
+  dismissMiss,
+  clearMiss,
+  countMisses,
+  previewProbes,
+  deleteProbes,
+};

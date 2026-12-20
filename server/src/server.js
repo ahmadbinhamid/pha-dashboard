@@ -5,6 +5,8 @@ const mongoose = require("mongoose");
 const app = require("./app");
 const config = require("./config");
 const { connectMongo } = require("./loaders/mongoose");
+const { upgradeStoredPermissions } = require("./services/permission-upgrade.service");
+const { seedMissingWarehouses } = require("./services/warehouse-seed.service");
 const { logger } = require("./loaders/logging");
 const webSocketService = require("./services/websocket.service");
 const { identifySocket } = require("./services/socket-auth.service");
@@ -29,6 +31,9 @@ async function closeServer(server) {
 void (async () => {
   try {
     await connectMongo();
+    // Before listening, so no request meets a role that lost access.
+    await upgradeStoredPermissions();
+    await seedMissingWarehouses();
 
     const server = http.createServer(app);
 

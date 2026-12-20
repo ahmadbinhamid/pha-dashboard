@@ -4,7 +4,7 @@ import { cn } from "@/utils/cn";
 
 interface MetricGridProps {
   // Columns on wide screens.
-  columns?: 3 | 4 | 5;
+  columns?: 1 | 2 | 3 | 4 | 5;
   // Cells per row in the phone panel; 3 suits short values.
   phoneColumns?: 2 | 3;
   className?: string;
@@ -12,6 +12,8 @@ interface MetricGridProps {
 }
 
 const COLUMNS: Record<NonNullable<MetricGridProps["columns"]>, string> = {
+  1: "sm:grid-cols-1",
+  2: "sm:grid-cols-2",
   3: "sm:grid-cols-3",
   4: "sm:grid-cols-2 lg:grid-cols-4",
   5: "sm:grid-cols-2 lg:grid-cols-5",

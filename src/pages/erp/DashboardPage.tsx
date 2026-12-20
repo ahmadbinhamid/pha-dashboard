@@ -1,168 +1,82 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { LayoutDashboard, SlidersHorizontal } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { RefreshControl } from "@/components/shared/RefreshControl";
-import { MetricCard } from "@/components/dashboard/MetricCard";
-import { RevenueTrendChart } from "@/components/dashboard/RevenueTrendChart";
-import { OrderVolumeChart } from "@/components/dashboard/OrderVolumeChart";
-import { ActiveChannelsCard } from "@/components/dashboard/ActiveChannelsCard";
-import { RecentActivityCard } from "@/components/dashboard/RecentActivityCard";
-import { CriticalStockCard } from "@/components/dashboard/CriticalStockCard";
+import { DashboardEditBar } from "@/components/dashboard/DashboardEditBar";
+import { DashboardGrid } from "@/components/dashboard/DashboardGrid";
+import { WidgetLibrarySheet } from "@/components/dashboard/WidgetLibrarySheet";
+import { Button } from "@/components/ui/Button";
 import { DateRangePicker } from "@/components/ui/DateRangePicker";
-import {
-  getDashboardStats,
-  getActiveChannels,
-  getOrderVolume,
-  getRecentActivity,
-  getCriticalStock,
-} from "@/lib/api/dashboard";
-import { getTenantSettings } from "@/lib/api/tenantSettings";
-import { formatCurrency } from "@/utils/format";
-import { PAGE_REFETCH_MS } from "@/config/refresh";
-import { formatDateRangeLabel, getPresetRange } from "@/utils/dateRange";
-import type { DateRangeValue } from "@/utils/dateRange";
-import { Boxes, AlertTriangle, Clock, Radio } from "lucide-react";
-import { MetricGrid } from "@/components/dashboard/MetricGrid";
-
-// Polls faster than PAGE_REFETCH_MS: lag here reads as "nothing is happening".
-const ACTIVITY_REFETCH_MS = 30_000;
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { DASHBOARD_WIDGETS } from "@/config/dashboardWidgets";
+import { DEFAULT_RANGE_DAYS } from "@/config/dateRange";
+import { useDashboardData } from "@/hooks/useDashboardData";
+import { useDashboardLayout } from "@/hooks/useDashboardLayout";
+import { useDateRangeParam } from "@/hooks/useDateRangeParam";
 
 export default function DashboardPage() {
-  const navigate = useNavigate();
-  const [orderVolumeRange, setOrderVolumeRange] = useState<DateRangeValue>(() => getPresetRange(7));
-
-  const { data: statsRes, isLoading: statsLoading } = useQuery({
-    queryKey: ["dashboard", "stats"],
-    queryFn: getDashboardStats,
-    refetchInterval: PAGE_REFETCH_MS,
-  });
-
-  const { data: channelsRes, isLoading: channelsLoading } = useQuery({
-    queryKey: ["dashboard", "channels"],
-    queryFn: getActiveChannels,
-    refetchInterval: PAGE_REFETCH_MS,
-  });
-
-  // Shared ["tenant-settings"] query key; supplies the storefront row's logo.
-  const { data: tenantSettingsRes } = useQuery({
-    queryKey: ["tenant-settings"],
-    queryFn: getTenantSettings,
-  });
-
-  // One series for Order Volume and Revenue Trends so their periods always agree.
-  const { data: volumeRes, isLoading: volumeLoading } = useQuery({
-    queryKey: ["dashboard", "order-volume", orderVolumeRange],
-    queryFn: () => getOrderVolume(orderVolumeRange),
-    refetchInterval: PAGE_REFETCH_MS,
-  });
-
-  const { data: activityRes, isLoading: activityLoading } = useQuery({
-    queryKey: ["dashboard", "activity"],
-    queryFn: () => getRecentActivity(10),
-    refetchInterval: ACTIVITY_REFETCH_MS,
-  });
-
-  const { data: criticalStockRes, isLoading: criticalStockLoading } = useQuery({
-    queryKey: ["dashboard", "critical-stock"],
-    queryFn: () => getCriticalStock(10),
-    refetchInterval: PAGE_REFETCH_MS,
-  });
-
-  const stats = statsRes?.data;
-  const channels = channelsRes?.data ?? [];
-  const volumePoints = volumeRes?.data?.points ?? [];
-  const previousPeriodRevenueCents = volumeRes?.data?.previousPeriodRevenueCents;
-  const rangeLabel = formatDateRangeLabel(orderVolumeRange);
-  const activityEvents = activityRes?.data ?? [];
-  const criticalStock = criticalStockRes?.data ?? [];
-
-  const syncPct = stats?.syncStabilityPct ?? null;
-  const syncHealthy = syncPct === null || syncPct >= 90;
+  const [range, setRange] = useDateRangeParam(DEFAULT_RANGE_DAYS);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const dashboard = useDashboardLayout();
+  const { widgets, hidden } = dashboard.layout;
+  // Nothing loads until we know which widgets are on screen.
+  const shown = dashboard.isLoading ? [] : widgets.map((w) => w.key);
+  const data = useDashboardData(shown, range);
+  const hasNone = widgets.length === 0 && hidden.length === 0;
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Home"
-        description="Store performance overview, sales volume & real time inventory telemetry"
-      >
-        <DateRangePicker value={orderVolumeRange} onChange={setOrderVolumeRange} />
+      <PageHeader title="Home" description="Store performance overview, sales volume & real time inventory telemetry">
+        {shown.some((key) => DASHBOARD_WIDGETS[key].ranged) && <DateRangePicker value={range} onChange={setRange} />}
+        {!dashboard.isEditing && !dashboard.isLoading && !hasNone && (
+          <Button type="button" variant="outline" size="sm" onClick={dashboard.startEditing}>
+            <SlidersHorizontal className="h-4 w-4" />
+            Customise
+          </Button>
+        )}
         <RefreshControl queryKeys={[["dashboard"]]} />
       </PageHeader>
 
-      <MetricGrid>
-        <MetricCard
-          label="Total Inventory Value"
-          value={stats ? formatCurrency(stats.totalInventoryValue) : "—"}
-          badge={
-            stats && stats.inventoryValueChangePct !== null
-              ? `${stats.inventoryValueChangePct >= 0 ? "+" : ""}${stats.inventoryValueChangePct.toFixed(1)}%`
-              : undefined
-          }
-          subLabel="Across all locations"
-          icon={<Boxes className="h-4 w-4" />}
-          tone={stats && stats.inventoryValueChangePct !== null && stats.inventoryValueChangePct < 0 ? "danger" : "accent"}
-          loading={statsLoading}
-          onClick={() => navigate("/inventory")}
+      {dashboard.isEditing && (
+        <DashboardEditBar
+          isSaving={dashboard.isSaving}
+          canReset={dashboard.isCustomised}
+          onAdd={() => setLibraryOpen(true)}
+          onReset={dashboard.reset}
+          onCancel={dashboard.cancel}
+          onSave={dashboard.save}
         />
-        <MetricCard
-          label="Low Stock Items"
-          value={stats?.lowStockCount ?? 0}
-          badge={stats && stats.outOfStockCount > 0 ? `${stats.outOfStockCount} critical` : "Stable"}
-          subLabel={
-            stats && stats.outOfStockCount > 0 ? "Restock required urgently" : "All stock levels healthy"
-          }
-          icon={<AlertTriangle className="h-4 w-4" />}
-          tone={stats && stats.outOfStockCount > 0 ? "danger" : "ok"}
-          loading={statsLoading}
-          onClick={() =>
-            navigate(`/products?stock=${stats && stats.outOfStockCount > 0 ? "out_of_stock" : "low_stock"}`)
-          }
-        />
-        <MetricCard
-          label="Pending Orders"
-          value={stats?.pendingOrdersCount ?? 0}
-          badge={
-            stats && stats.pendingOrdersCount > 0
-              ? `Avg ${stats.pendingOrdersAvgAgeHours.toFixed(1)}h`
-              : "Settled"
-          }
-          subLabel={stats && stats.pendingOrdersCount > 0 ? "Ready for warehouse pack" : "All orders settled"}
-          icon={<Clock className="h-4 w-4" />}
-          tone={stats && stats.pendingOrdersCount > 0 ? "warn" : "ok"}
-          loading={statsLoading}
-          onClick={() => navigate("/orders?fulfillment_status=pending")}
-        />
-        <MetricCard
-          label="Sync Stability"
-          value={syncPct !== null ? `${syncPct}%` : "—"}
-          badge={stats ? (syncPct === null ? "No syncs yet" : syncHealthy ? "Healthy" : "Attention") : undefined}
-          subLabel={stats ? `${stats.channelsOperational}/${stats.channelsTotal} channels operational` : undefined}
-          icon={<Radio className="h-4 w-4" />}
-          tone={syncHealthy ? "ok" : "danger"}
-          loading={statsLoading}
-          onClick={() => navigate("/channel-sync")}
-        />
-      </MetricGrid>
+      )}
 
-      <RevenueTrendChart
-        points={volumePoints}
-        previousPeriodRevenueCents={previousPeriodRevenueCents}
-        rangeLabel={rangeLabel}
-        loading={volumeLoading}
-      />
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <OrderVolumeChart points={volumePoints} loading={volumeLoading} />
+      {dashboard.isLoading ? (
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-32 rounded-2xl" />
+          ))}
+          <Skeleton className="col-span-full h-80 rounded-2xl" />
         </div>
-        <ActiveChannelsCard channels={channels} loading={channelsLoading} tenantLogoUrl={tenantSettingsRes?.data?.logo_url} />
-      </div>
+      ) : widgets.length === 0 ? (
+        <EmptyState
+          icon={LayoutDashboard}
+          title="No widgets to show"
+          description={
+            hasNone ? "Ask your organisation's Admin to add dashboard widgets to your role." : "Add the widgets you want to see here."
+          }
+          className="py-24"
+        />
+      ) : (
+        <DashboardGrid
+          widgets={widgets}
+          data={data}
+          isEditing={dashboard.isEditing}
+          onMove={dashboard.move}
+          onResize={dashboard.resize}
+          onHide={dashboard.hide}
+        />
+      )}
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <RecentActivityCard events={activityEvents} loading={activityLoading} />
-        <CriticalStockCard items={criticalStock} loading={criticalStockLoading} />
-      </div>
+      <WidgetLibrarySheet open={libraryOpen} onOpenChange={setLibraryOpen} available={hidden} onAdd={dashboard.add} />
     </div>
   );
 }

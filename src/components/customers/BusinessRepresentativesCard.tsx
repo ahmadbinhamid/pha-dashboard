@@ -26,9 +26,11 @@ export function BusinessRepresentativesCard({ customer }: BusinessRepresentative
       <CardHeader
         title="Business"
         description={
-          <Link href={`/businesses/${customer.business._id}`} className="text-accent hover:underline">
-            {customer.business.name}
-          </Link>
+          <Can permission={PERMISSIONS.businesses.view} fallback={customer.business.name}>
+            <Link href={`/businesses/${customer.business._id}`} className="text-accent hover:underline">
+              {customer.business.name}
+            </Link>
+          </Can>
         }
         right={
           <Can permission={PERMISSIONS.customers.create}>

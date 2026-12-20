@@ -7,7 +7,8 @@ const { auth, requirePermission } = require("../middlewares/auth");
 const pagination = require("../middlewares/pagination");
 const ctrl = require("../controllers/channel.controller");
 
-router.get("/", auth(), requirePermission("listings.view"), asyncHandler(ctrl.listChannels));
+// Settings shows channel status to stores without the listings module.
+router.get("/", auth(), requirePermission("listings.view", "integrations.view"), asyncHandler(ctrl.listChannels));
 router.get("/:platform/logs", auth(), requirePermission("listings.view"), pagination(), asyncHandler(ctrl.getLogs));
 router.post("/:platform/retry/:logId", auth(), requirePermission("listings.update"), asyncHandler(ctrl.retryLog));
 // Re-pushes every active listing on the channel, e.g. after a domain change.

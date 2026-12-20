@@ -8,31 +8,57 @@ const membershipService = require("../membership.service");
 const notificationService = require("../notification.service");
 const chatSettings = require("./chat-settings.service");
 const chatAlerts = require("./chat-alerts.service");
+const chatStock = require("./chat-stock.service");
+const { CHAT_PERMISSION, visibleFilter, assertCanSee } = require("./chat-access.service");
 const { AUTHOR_FIELDS, appendMessages, toMessage, listMessages, toSummary, broadcastSummary } = require("./chat-message.service");
 const { escapeRegex } = require("../../utils/regex");
 const { httpError } = require("../../utils/http/httpError");
-const { CONVERSATION_STATUS, MESSAGE_SENDER, BOT_STEP } = require("../../constants/chat.constants");
+const {
+  CONVERSATION_STATUS,
+  CLOSE_REASON,
+  MESSAGE_SENDER,
+  BOT_STEP,
+  CHAT_LIMITS,
+  CHAT_SYSTEM_LINE,
+} = require("../../constants/chat.constants");
 
-const VIEW_PERMISSION = "messages.view";
 // Inbox filter values beyond the stored statuses.
-const STATUS_FILTER = Object.freeze({ ACTIVE: "active", ALL: "all" });
+const STATUS_FILTER = Object.freeze({ ACTIVE: "active", ALL: "all", INACTIVE: "inactive", MANUAL: "manual" });
 const ACTIVE_STATUSES = [CONVERSATION_STATUS.OPEN, CONVERSATION_STATUS.PENDING];
 // Message-body search looks at this many matching threads at most.
 const BODY_SEARCH_CAP = 500;
 
 const fullName = (u) => `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim();
 
-async function findOwned(tenantId, id) {
+/** The store's thread, if this teammate may see it. */
+async function findVisible(tenantId, id, viewer) {
   if (!mongoose.isValidObjectId(id)) throw httpError("Conversation not found", 404);
   const conv = await Conversation.findOne({ _id: id, tenant_id: tenantId }).lean();
   if (!conv) throw httpError("Conversation not found", 404);
+  assertCanSee(conv, viewer);
   return conv;
 }
 
 function statusFilter(status) {
-  if (!status || status === STATUS_FILTER.ACTIVE) return { $in: ACTIVE_STATUSES };
-  if (status === STATUS_FILTER.ALL) return undefined;
-  return status;
+  if (!status || status === STATUS_FILTER.ACTIVE) return { status: { $in: ACTIVE_STATUSES } };
+  if (status === STATUS_FILTER.ALL) return {};
+  if (status === STATUS_FILTER.INACTIVE) return { status: CONVERSATION_STATUS.CLOSED, close_reason: CLOSE_REASON.INACTIVE };
+  // Threads closed before reasons were stored count as closed by hand.
+  if (status === STATUS_FILTER.MANUAL) return { status: CONVERSATION_STATUS.CLOSED, close_reason: { $ne: CLOSE_REASON.INACTIVE } };
+  return { status };
+}
+
+/** "me", "unassigned" or one teammate's id. */
+function assignedFilter(assigned, userId) {
+  if (!assigned) return {};
+  if (assigned === "unassigned") return { assigned_to: null };
+  return { assigned_to: assigned === "me" ? userId : assigned };
+}
+
+/** Instants, so the browser decides where the staff member's day starts. */
+function closedFilter(from, to) {
+  if (!from && !to) return {};
+  return { closed_at: { ...(from && { $gte: from }), ...(to && { $lt: to }) } };
 }
 
 /** Threads whose customer or any line matches `search`, this tenant only. */
@@ -44,13 +70,15 @@ async function searchFilter(tenantId, search) {
   return { $or: [{ "customer.name": re }, { "customer.email": re }, { "customer.phone": re }, { _id: { $in: byBody } }] };
 }
 
-async function listConversations(tenantId, userId, { status, assigned, search, skip = 0, limit = 30 } = {}) {
-  const filter = { tenant_id: tenantId };
-  const byStatus = statusFilter(status);
-  if (byStatus) filter.status = byStatus;
-  if (assigned === "me") filter.assigned_to = userId;
-  else if (assigned === "unassigned") filter.assigned_to = null;
-  if (search?.trim()) Object.assign(filter, await searchFilter(tenantId, search));
+async function listConversations(tenantId, viewer, { status, assigned, search, from, to, skip = 0, limit = 30 } = {}) {
+  const filter = {
+    tenant_id: tenantId,
+    ...statusFilter(status),
+    ...closedFilter(from, to),
+    // ANDed, so asking for a teammate's chats can't widen what is visible.
+    $and: [visibleFilter(viewer), assignedFilter(assigned, viewer.user._id)],
+    ...(search?.trim() && (await searchFilter(tenantId, search))),
+  };
 
   const [items, total] = await Promise.all([
     Conversation.find(filter)
@@ -64,68 +92,119 @@ async function listConversations(tenantId, userId, { status, assigned, search, s
   return { items: items.map(toSummary), total };
 }
 
-async function getConversation(tenantId, id) {
-  const conv = await findOwned(tenantId, id);
-  const populated = await Conversation.findById(conv._id).populate("assigned_to", AUTHOR_FIELDS).lean();
-  return { conversation: toSummary(populated), messages: await listMessages(conv._id) };
+async function loadThread(id) {
+  const [conv, messages] = await Promise.all([
+    Conversation.findById(id).populate("assigned_to", AUTHOR_FIELDS).lean(),
+    listMessages(id),
+  ]);
+  return { conversation: toSummary(conv), messages };
 }
 
+async function getConversation(tenantId, id, viewer) {
+  return loadThread((await findVisible(tenantId, id, viewer))._id);
+}
+
+/** The same customer's other chats, matched on email or phone, newest first. */
+async function listPreviousConversations(tenantId, id, viewer) {
+  const conv = await findVisible(tenantId, id, viewer);
+  const { email, phone } = conv.customer ?? {};
+  const sameCustomer = [email && { "customer.email": email }, phone && { "customer.phone": phone }].filter(Boolean);
+  if (!sameCustomer.length) return [];
+  const items = await Conversation.find({
+    tenant_id: tenantId,
+    _id: { $ne: conv._id },
+    $or: sameCustomer,
+    ...visibleFilter(viewer),
+  })
+    .sort({ last_message_at: -1 })
+    .limit(CHAT_LIMITS.PREVIOUS_MAX)
+    .populate("assigned_to", AUTHOR_FIELDS)
+    .lean();
+  return items.map(toSummary);
+}
+
+// Shared stock with no typed text still needs a readable line.
+const linksBody = (links) =>
+  links.length === 1 ? `View vehicle: ${links[0].title}` : `View vehicles: ${links.map((l) => l.title).join(", ")}`;
+
+const staffLine = (sender, user, body) => ({
+  sender,
+  user_id: user._id,
+  author: { first_name: user.first_name, last_name: user.last_name },
+  body,
+});
+
 /** Staff reply: takes the thread off the greeter and claims it if unowned. */
-async function postStaffMessage(tenantId, id, user, body) {
-  const conv = await findOwned(tenantId, id);
+async function postStaffMessage(tenantId, id, viewer, { body = "", product_ids: productIds = [] }) {
+  const { user } = viewer;
+  const conv = await findVisible(tenantId, id, viewer);
+  const links = await chatStock.resolveStockLinks(tenantId, productIds);
+  const text = body.trim() || (links.length ? linksBody(links) : "");
+  if (!text) throw httpError("Type a message first", 400);
   const patch = {
     status: CONVERSATION_STATUS.PENDING,
     bot_step: BOT_STEP.HANDOFF,
     closed_at: null,
+    close_reason: null,
     ...(conv.assigned_to ? {} : { assigned_to: user._id }),
   };
-  const author = { first_name: user.first_name, last_name: user.last_name };
-  const { conversation, messages } = await appendMessages(
-    conv,
-    [{ sender: MESSAGE_SENDER.STAFF, user_id: user._id, author, body: body.trim() }],
-    { patch },
-  );
+  const line = { ...staffLine(MESSAGE_SENDER.STAFF, user, text), ...(links.length && { links }) };
+  const { conversation, messages } = await appendMessages(conv, [line], { patch });
   const settings = await chatSettings.getChatSettings(tenantId);
-  await chatAlerts.emailCustomerIfAway(conversation, body.trim(), user.first_name || "Our team", settings);
+  await chatAlerts.emailCustomerIfAway(conversation, text, user.first_name || "Our team", settings);
   return { conversation: toSummary(conversation), message: toMessage(messages[0]) };
 }
 
-async function assertAssignable(tenantId, userId) {
-  if (!(await membershipService.hasPermission(userId, tenantId, VIEW_PERMISSION))) {
-    throw httpError("That teammate can't see Messages", 400);
-  }
+/** A line only the team sees; the customer is never sent it. */
+async function addNote(tenantId, id, viewer, { body }) {
+  const { user } = viewer;
+  const conv = await findVisible(tenantId, id, viewer);
+  const { messages } = await appendMessages(conv, [staffLine(MESSAGE_SENDER.NOTE, user, body)]);
+  await chatAlerts.announceNote(conv, user, fullName(user) || "A teammate", body);
+  return { message: toMessage(messages[0]) };
 }
 
-/** Status and owner changes; closing leaves a note the customer sees. */
-async function updateConversation(tenantId, id, { status, assigned_to }, actor) {
-  const conv = await findOwned(tenantId, id);
+async function findAssignee(tenantId, userId) {
+  const users = await membershipService.listUsersWithPermission(tenantId, CHAT_PERMISSION.VIEW);
+  const assignee = users.find((u) => String(u._id) === String(userId));
+  if (!assignee) throw httpError("That teammate can't see Messages", 400);
+  return assignee;
+}
+
+/** Status and owner changes; a handover can carry a note for the new owner. */
+async function updateConversation(tenantId, id, { status, assigned_to, note }, viewer) {
+  const { user: actor } = viewer;
+  const conv = await findVisible(tenantId, id, viewer);
   const patch = {};
   const lines = [];
-  if (assigned_to !== undefined && String(assigned_to) !== String(conv.assigned_to)) {
-    if (assigned_to) await assertAssignable(tenantId, assigned_to);
-    patch.assigned_to = assigned_to || null;
+  const reassigned = assigned_to !== undefined && String(assigned_to) !== String(conv.assigned_to);
+  const assignee = assigned_to && (reassigned || note) ? await findAssignee(tenantId, assigned_to) : null;
+  if (reassigned) patch.assigned_to = assignee?._id ?? null;
+  if (assignee && note) {
+    const noteFor = { first_name: assignee.first_name, last_name: assignee.last_name };
+    lines.push({ ...staffLine(MESSAGE_SENDER.NOTE, actor, note), note_for: noteFor });
   }
   if (status && status !== conv.status) {
     patch.status = status;
     patch.closed_at = status === CONVERSATION_STATUS.CLOSED ? new Date() : null;
+    patch.close_reason = status === CONVERSATION_STATUS.CLOSED ? CLOSE_REASON.MANUAL : null;
     if (status !== CONVERSATION_STATUS.BOT) patch.bot_step = BOT_STEP.HANDOFF;
     if (status === CONVERSATION_STATUS.CLOSED) {
-      lines.push({ sender: MESSAGE_SENDER.SYSTEM, body: "This chat was closed. Send a message any time to start again." });
+      lines.push({ sender: MESSAGE_SENDER.SYSTEM, body: CHAT_SYSTEM_LINE.CLOSED });
     }
   }
-  if (!Object.keys(patch).length) return getConversation(tenantId, id);
-
   await appendMessages(conv, lines, { patch });
-  if (patch.assigned_to && String(patch.assigned_to) !== String(actor._id)) {
-    await chatAlerts.announceAssignment({ ...conv, ...patch }, patch.assigned_to, fullName(actor) || "A teammate");
+  if (assignee && String(assignee._id) !== String(actor._id)) {
+    await chatAlerts.announceAssignment({ ...conv, ...patch }, assignee._id, fullName(actor) || "A teammate", note);
   }
-  return getConversation(tenantId, id);
+  // Unchecked: handing a chat on may end the actor's own access to it.
+  return loadThread(conv._id);
 }
 
 /** Clears the shared unread count, and this reader's own alerts for it. */
-async function markReadByStaff(tenantId, id, userId) {
-  const conv = await findOwned(tenantId, id);
-  await notificationService.markChatRead(tenantId, userId, conv._id);
+async function markReadByStaff(tenantId, id, viewer) {
+  const conv = await findVisible(tenantId, id, viewer);
+  await notificationService.markChatRead(tenantId, viewer.user._id, conv._id);
   if (conv.unread_by_staff) {
     await Conversation.updateOne({ _id: conv._id }, { $set: { unread_by_staff: 0 } });
     await broadcastSummary(conv._id);
@@ -134,18 +213,19 @@ async function markReadByStaff(tenantId, id, userId) {
 }
 
 /** Threads with unread customer lines, for the nav badge. */
-async function unreadCount(tenantId) {
+async function unreadCount(tenantId, viewer) {
   const count = await Conversation.countDocuments({
     tenant_id: tenantId,
     status: { $in: ACTIVE_STATUSES },
     unread_by_staff: { $gt: 0 },
+    ...visibleFilter(viewer),
   });
   return { count };
 }
 
 /** Teammates a thread can be assigned to. */
 async function listAssignees(tenantId) {
-  const users = await membershipService.listUsersWithPermission(tenantId, VIEW_PERMISSION);
+  const users = await membershipService.listUsersWithPermission(tenantId, CHAT_PERMISSION.VIEW);
   return users.map((u) => ({ _id: u._id, name: fullName(u) || u.email, email: u.email }));
 }
 
@@ -153,7 +233,9 @@ module.exports = {
   STATUS_FILTER,
   listConversations,
   getConversation,
+  listPreviousConversations,
   postStaffMessage,
+  addNote,
   updateConversation,
   markReadByStaff,
   unreadCount,

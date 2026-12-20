@@ -2,7 +2,8 @@
 
 const router = require("express").Router();
 const asyncHandler = require("../middlewares/asyncHandler");
-const { auth, requirePermission } = require("../middlewares/auth");
+const { auth, requirePermission, requireIntegration } = require("../middlewares/auth");
+const { INTEGRATION_KEY } = require("../constants/module.constants");
 const validate = require("../middlewares/validate");
 const connectV = require("../validators/oauth-connect.validation");
 const pagination = require("../middlewares/pagination");
@@ -22,13 +23,14 @@ router.get("/settings", auth(), requirePermission("integrations.view"), asyncHan
 router.put("/settings", auth(), requirePermission("integrations.update"), validate(settingsV.updateSettings), asyncHandler(ctrl.updateSettings));
 router.get("/category-suggestions", auth(), requirePermission("listings.view"), asyncHandler(ctrl.getCategorySuggestions));
 router.get("/condition-policies", auth(), requirePermission("listings.view"), asyncHandler(ctrl.getConditionPolicies));
-router.get("/business-policies", auth(), requirePermission("listings.view"), asyncHandler(ctrl.getBusinessPolicies));
+// The eBay settings form needs these without the listings module.
+router.get("/business-policies", auth(), requirePermission("listings.view", "integrations.view"), asyncHandler(ctrl.getBusinessPolicies));
 router.get("/category-aspects", auth(), requirePermission("listings.view"), asyncHandler(ctrl.getCategoryAspects));
 
 // ── eBay listings: list/read/delete/push stay eBay-shaped ──
 
 // NOTE: deprecated alias of POST /listings; kept for cached frontends.
-router.post("/listings", auth(), requirePermission("listings.create"), forPlatform(EBAY), validateListingCreate, asyncHandler(genericListingCtrl.createListing));
+router.post("/listings", auth(), requirePermission("listings.create"), requireIntegration(INTEGRATION_KEY.EBAY), forPlatform(EBAY), validateListingCreate, asyncHandler(genericListingCtrl.createListing));
 router.get(
   "/listings",
   auth(), requirePermission("listings.view"),
@@ -54,9 +56,9 @@ router.post("/webhook", asyncHandler(ctrl.handleWebhook));
 router.post("/webhook/subscribe", auth(), requirePermission("integrations.update"), asyncHandler(ctrl.subscribeWebhook));
 
 // ── OAuth consent flow ──
-router.get("/oauth/connect-url", auth(), requirePermission("integrations.update"), asyncHandler(ctrl.getConnectUrl));
+router.get("/oauth/connect-url", auth(), requirePermission("integrations.update"), requireIntegration(INTEGRATION_KEY.EBAY), asyncHandler(ctrl.getConnectUrl));
 // Public — eBay redirects the browser here directly, no JWT available.
 router.get("/oauth/callback", asyncHandler(ctrl.oauthCallback));
-router.post("/oauth/finish", auth(), requirePermission("integrations.update"), validate(connectV.finishConnect), asyncHandler(ctrl.finishOAuth));
+router.post("/oauth/finish", auth(), requirePermission("integrations.update"), requireIntegration(INTEGRATION_KEY.EBAY), validate(connectV.finishConnect), asyncHandler(ctrl.finishOAuth));
 
 module.exports = router;

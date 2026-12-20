@@ -4,6 +4,7 @@ const articleService = require("../services/seo/article.service");
 const pageService = require("../services/seo/page.service");
 const redirectService = require("../services/seo/redirect.service");
 const catalogSeo = require("../services/seo/catalog-seo.service");
+const vehicleCategory = require("../services/seo/vehicle-category.service");
 const seoSettings = require("../services/seo/seo-settings.service");
 const seoHealth = require("../services/seo/seo-health.service");
 const notFoundService = require("../services/seo/not-found.service");
@@ -119,6 +120,8 @@ exports.publicRedirect = handle((req) => redirectService.resolveRedirect(req.ten
 exports.publicSitemap = handle((req) => seoSettings.getSitemapEntries(req.tenantId));
 exports.publicSitemapProducts = handle((req) => catalogSeo.listSitemapProducts(req.tenantId, req.query.page ?? 1));
 exports.publicVehicles = handle((req) => catalogSeo.listVehicleLandings(req.tenantId));
+exports.publicVehicleCategories = handle((req) => vehicleCategory.listVehicleCategories(req.tenantId));
+exports.publicListingFacts = handle((req) => vehicleCategory.getListingFacts(req.tenantId, req.query));
 
 // Exported for tests; routes go through the handlers above.
 exports.assertCanPublish = assertCanPublish;

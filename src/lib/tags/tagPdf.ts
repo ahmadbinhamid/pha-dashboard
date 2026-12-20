@@ -2,7 +2,7 @@ import { jsPDF } from "jspdf";
 import QRCode from "qrcode";
 import { TAG_BODY_FIELDS, TAG_LINE_HEIGHT, productTagDeepLink, tagSizeMm } from "@/config/productTag";
 import type { Product } from "@/types/product";
-import type { TagContent, TagFieldKey, TagFieldStyle, TagLayout, TagPrintItem, TagPrintJob, TagProduct, TagQueueItem, TagStyle, TagTextBlock } from "@/types/tags";
+import type { TagContent, TagFieldKey, TagFieldStyle, TagLayout, TagPrintItem, TagPrintJob, TagProduct, TagQueueItem, TagSizeMm, TagStyle, TagTextBlock } from "@/types/tags";
 
 const PRINT_FRAME_ID = "tag-print-frame";
 const GAP = 2.5;
@@ -64,6 +64,9 @@ function fitTitle(doc: jsPDF, text: string, field: TagFieldStyle, style: TagStyl
   }
   return null;
 }
+
+// jsPDF swaps the sides unless the orientation matches the label's shape.
+const orientationOf = ({ width, height }: TagSizeMm) => (width >= height ? "landscape" : "portrait");
 
 let measurer: jsPDF | null = null;
 
@@ -194,14 +197,16 @@ function drawTag(doc: jsPDF, content: TagContent, style: TagStyle, layout: TagLa
 
 /** One PDF, one label-sized page per copy of every job, in order. */
 export function buildTagsPdf(jobs: TagPrintJob[], style: TagStyle): jsPDF {
-  const { width: W, height: H } = tagSizeMm(style);
-  const doc = new jsPDF({ unit: "mm", format: [W, H], orientation: "landscape" });
+  const size = tagSizeMm(style);
+  const format = [size.width, size.height];
+  const orientation = orientationOf(size);
+  const doc = new jsPDF({ unit: "mm", format, orientation });
   let first = true;
   for (const { content, copies } of jobs) {
     // Copies are identical, so fit the text once per job, not per page.
     const layout = layoutTag(content, style, doc);
     for (let i = 0; i < copies; i++) {
-      if (!first) doc.addPage([W, H], "landscape");
+      if (!first) doc.addPage(format, orientation);
       drawTag(doc, content, style, layout);
       first = false;
     }

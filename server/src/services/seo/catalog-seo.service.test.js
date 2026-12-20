@@ -51,3 +51,22 @@ test("a make below the minimum gets no page", async () => {
   await product(tenantId, { vehicle: { make: "Isuzu", model: "D-Max" } });
   assert.deepEqual(await listVehicleLandings(tenantId), []);
 });
+
+test("the commonest spelling names a page, whatever order parts were added", async () => {
+  const tenantId = fixtureId();
+  await product(tenantId, { vehicle: { make: "LAND ROVER", model: "VOGUE" } });
+  await product(tenantId, { vehicle: { make: "Land Rover", model: "Vogue " } });
+  await product(tenantId, { vehicle: { make: "Land Rover", model: "Vogue" } });
+  const [make] = await listVehicleLandings(tenantId);
+  assert.deepEqual([make.make, make.count], ["Land Rover", 3]);
+  assert.deepEqual(make.models, [{ model: "Vogue", slug: "vogue", count: 3 }]);
+});
+
+test("equal counts sharing a URL always pick the same spelling", async () => {
+  const tenantId = fixtureId();
+  for (const model of ["Land-Cruiser", "Land Cruiser"]) {
+    for (let i = 0; i < 3; i += 1) await product(tenantId, { vehicle: { make: "Toyota", model } });
+  }
+  const [toyota] = await listVehicleLandings(tenantId);
+  assert.deepEqual(toyota.models.map((m) => m.model), ["Land Cruiser"]);
+});

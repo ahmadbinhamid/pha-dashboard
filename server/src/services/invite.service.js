@@ -26,12 +26,12 @@ function hashToken(token) {
 }
 
 /** Resets a row to pending with a fresh link; returns the plaintext token. */
-function reopen(invite) {
+function reopen(invite, expiryHours = config.invites.expiryHours) {
   const token = crypto.randomBytes(TOKEN_BYTES).toString("hex");
 
   invite.status = INVITE_STATUS.PENDING;
   invite.token_hash = hashToken(token);
-  invite.expires_at = new Date(Date.now() + config.invites.expiryHours * 60 * 60 * 1000);
+  invite.expires_at = new Date(Date.now() + expiryHours * 60 * 60 * 1000);
   invite.sent_at = new Date();
   invite.accepted_at = null;
   invite.declined_at = null;
@@ -97,22 +97,21 @@ function resendWaitSeconds(invite) {
 }
 
 /** Opens (or reopens) the one invitation row this email has in the tenant. */
-async function openInvitation({ tenantId, email, roleId, invitedBy }) {
+async function openInvitation({ tenantId, email, roleId, invitedBy, expiryHours }) {
   const invite =
     (await Invitation.findOne({ tenant_id: tenantId, email }).select("+token_hash")) ||
     new Invitation({ tenant_id: tenantId, email });
   invite.role_id = roleId;
   invite.invited_by = invitedBy ?? invite.invited_by;
-  const token = reopen(invite);
+  const token = reopen(invite, expiryHours);
   await invite.save();
   return { invitation: await getInvitationById(invite._id, tenantId), token };
 }
 
-/** Invites by email; `held` is what the inviter can do themselves. */
-async function inviteUser({ tenantId, firstName, lastName, email, roleId = null, invitedBy = null, held }) {
+/** Shared by team and platform invites once the role has been vetted. */
+async function inviteWithRole({ tenantId, firstName, lastName, email, role, invitedBy, expiryHours }) {
   const address = normaliseEmail(email);
   if (!address) throw httpError("An email address is required.", 422);
-  const role = await membershipService.assignableRole(tenantId, roleId ?? (await staffRole(tenantId))._id, held);
   const account = await findAccountByEmail(address);
 
   if (account && (await Membership.exists({ tenant_id: tenantId, user_id: account._id }))) {
@@ -120,7 +119,7 @@ async function inviteUser({ tenantId, firstName, lastName, email, roleId = null,
     throw httpError(pending ? "They're already invited; resend the invite instead." : "That person is already a member of this organisation.", 422);
   }
 
-  const opening = { tenantId, email: address, roleId: role._id, invitedBy };
+  const opening = { tenantId, email: address, roleId: role._id, invitedBy, expiryHours };
 
   // NOTE: joins only via the emailed link; signup never proved the mailbox.
   if (account && account.status !== USER_STATUS.INVITED) {
@@ -144,8 +143,22 @@ async function inviteUser({ tenantId, firstName, lastName, email, roleId = null,
   return { mode: "invited", user, ...(await openInvitation(opening)) };
 }
 
+/** Invites by email; `held` is what the inviter can do themselves. */
+async function inviteUser({ tenantId, firstName, lastName, email, roleId = null, invitedBy = null, held, expiryHours }) {
+  if (!normaliseEmail(email)) throw httpError("An email address is required.", 422);
+  const role = await membershipService.assignableRole(tenantId, roleId ?? (await staffRole(tenantId))._id, held);
+  return inviteWithRole({ tenantId, firstName, lastName, email, role, invitedBy, expiryHours });
+}
+
+/** A new dealer's owner: the only invite that may carry the Admin role. */
+async function inviteDealerAdmin({ tenantId, firstName, lastName, email, invitedBy = null, expiryHours }) {
+  const role = await Role.findOne({ tenant_id: tenantId, name: SYSTEM_ROLE.ADMIN, is_system: true }).lean();
+  if (!role) throw httpError("This dealer has no Admin role yet.", 409);
+  return inviteWithRole({ tenantId, firstName, lastName, email, role, invitedBy, expiryHours });
+}
+
 /** Same row, new link; the old link dies. Refused once accepted. */
-async function resendInvite({ invitationId, tenantId, invitedBy = null }) {
+async function resendInvite({ invitationId, tenantId, invitedBy = null, expiryHours }) {
   const invite = await Invitation.findOne({ _id: invitationId, tenant_id: tenantId }).select("+token_hash");
   if (!invite) return null;
   if (invite.status === INVITE_STATUS.ACCEPTED) {
@@ -155,7 +168,7 @@ async function resendInvite({ invitationId, tenantId, invitedBy = null }) {
   if (wait > 0) throw httpError(`You can resend this invite in ${wait}s.`, 429, { retry_after: wait });
 
   invite.invited_by = invitedBy ?? invite.invited_by;
-  const token = reopen(invite);
+  const token = reopen(invite, expiryHours);
   await invite.save();
 
   // Pre-flow invites have no pending account; they keep the old join link.
@@ -339,6 +352,7 @@ module.exports = {
   normaliseEmail,
   hashToken,
   inviteUser,
+  inviteDealerAdmin,
   activateInvite,
   resendWaitSeconds,
   resendInvite,

@@ -142,11 +142,21 @@ const FITMENTS_STAGE = {
 };
 
 // Distinct products per key, so a part fitting 3 Hilux years counts once.
-const countDistinct = (key) => [
-  { $group: { _id: { p: "$_id", ...key }, make: { $first: "$fits.make" }, model: { $first: "$fits.model" } } },
-  { $group: { _id: { mk: "$_id.mk", ...(key.md ? { md: "$_id.md" } : {}) }, make: { $first: "$make" }, model: { $first: "$model" }, count: { $sum: 1 } } },
-  { $match: { count: { $gte: VEHICLE_PAGE_MIN_PRODUCTS } } },
-];
+const countDistinct = (key) => {
+  const fields = key.md ? ["make", "model"] : ["make"];
+  const eachField = (build) => Object.fromEntries(fields.map((field) => [field, build(field)]));
+  const pageKey = { mk: "$_id.mk", ...(key.md ? { md: "$_id.md" } : {}) };
+  return [
+    { $group: { _id: { p: "$_id", ...key }, ...eachField((f) => ({ $max: { $trim: { input: `$fits.${f}` } } })) } },
+    { $group: { _id: { ...pageKey, ...eachField((f) => `$${f}`) }, count: { $sum: 1 } } },
+    // Commonest spelling names the page, so its title never flips.
+    { $sort: { count: -1, _id: -1 } },
+    { $group: { _id: pageKey, ...eachField((f) => ({ $first: `$_id.${f}` })), count: { $sum: "$count" } } },
+    { $match: { count: { $gte: VEHICLE_PAGE_MIN_PRODUCTS } } },
+    // Fixed order, so equal counts sharing a URL always resolve the same.
+    { $sort: { _id: 1 } },
+  ];
+};
 
 const trimmed = (path) => ({ $toLower: { $trim: { input: { $ifNull: [path, ""] } } } });
 
@@ -193,11 +203,16 @@ function groupModelsByMake(makes, models) {
     .sort((a, b) => a.make.localeCompare(b.make));
 }
 
-function cursorSitemapCategories(tenantId) {
-  return Category.find({ tenant_id: tenantId, "seo.noindex": { $ne: true } }).select("slug updated_at").lean().cursor();
+/** Categories with at least one part to show; empty pages read as thin. */
+async function cursorSitemapCategories(tenantId) {
+  const stocked = await Product.distinct("categories", publicProductFilter(tenantId));
+  return Category.find({ _id: { $in: stocked }, tenant_id: tenantId, "seo.noindex": { $ne: true } }).select("slug updated_at").lean().cursor();
 }
 
 module.exports = {
+  publicProductFilter,
+  FITMENTS_STAGE,
+  trimmed,
   listProductSeo,
   updateProductSeo,
   listCategorySeo,

@@ -3,6 +3,7 @@ import { AppProviders } from "@/components/providers/AppProviders";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { GuestRoute } from "@/components/auth/GuestRoute";
 import { RequirePermission } from "@/components/auth/RequirePermission";
+import { CAMPAIGNS_PAGE_PERMISSIONS } from "@/config/campaigns";
 import { PERMISSIONS } from "@/config/permissions";
 import { ErpLayout } from "@/components/layouts/ErpLayout";
 
@@ -50,6 +51,10 @@ import FollowUpEditorPage from "@/pages/erp/FollowUpEditorPage";
 import AutomationEditorPage from "@/pages/erp/AutomationEditorPage";
 import DiscountEditorPage from "@/pages/erp/DiscountEditorPage";
 import InvitePage from "@/pages/InvitePage";
+import OnboardingPage from "@/pages/OnboardingPage";
+import ImpersonatePage from "@/pages/ImpersonatePage";
+import ImpersonationEndedPage from "@/pages/ImpersonationEndedPage";
+import { IMPERSONATION_ENDED_PATH } from "@/config/impersonation";
 import PayOrderPage from "@/pages/PayOrderPage";
 import { DocumentTitle } from "@/components/shared/DocumentTitle";
 
@@ -66,6 +71,11 @@ export default function App() {
           <Route path="/invite" element={<InvitePage />} />
           {/* Admin-added members set their first password here. */}
           <Route path="/set-password" element={<SetPasswordPage />} />
+          {/* Prospective dealers, from the onboarding email; no account yet. */}
+          <Route path="/onboarding" element={<OnboardingPage />} />
+          {/* Super admin console entry; the token arrives in the fragment. */}
+          <Route path="/impersonate" element={<ImpersonatePage />} />
+          <Route path={IMPERSONATION_ENDED_PATH} element={<ImpersonationEndedPage />} />
 
           <Route
             path="/login"
@@ -120,8 +130,8 @@ export default function App() {
             <Route path="/tags" element={<RequirePermission permission={PERMISSIONS.tags.view}><TagManagerPage /></RequirePermission>} />
             <Route path="/customers" element={<RequirePermission permission={PERMISSIONS.customers.view}><CustomersPage /></RequirePermission>} />
             <Route path="/customers/:id" element={<RequirePermission permission={PERMISSIONS.customers.view}><CustomerDetailPage /></RequirePermission>} />
-            <Route path="/businesses" element={<RequirePermission permission={PERMISSIONS.customers.view}><BusinessesPage /></RequirePermission>} />
-            <Route path="/businesses/:id" element={<RequirePermission permission={PERMISSIONS.customers.view}><BusinessDetailPage /></RequirePermission>} />
+            <Route path="/businesses" element={<RequirePermission permission={PERMISSIONS.businesses.view}><BusinessesPage /></RequirePermission>} />
+            <Route path="/businesses/:id" element={<RequirePermission permission={PERMISSIONS.businesses.view}><BusinessDetailPage /></RequirePermission>} />
             <Route path="/create-order" element={<RequirePermission permission={PERMISSIONS.orders.create}><CreateOrderPage /></RequirePermission>} />
             <Route path="/orders" element={<RequirePermission permission={PERMISSIONS.orders.view}><OrdersPage /></RequirePermission>} />
             <Route path="/orders/:id" element={<RequirePermission permission={PERMISSIONS.orders.view}><OrderDetailPage /></RequirePermission>} />
@@ -137,10 +147,10 @@ export default function App() {
             <Route path="/seo/articles/:id" element={<RequirePermission permission={PERMISSIONS.seo.view}><ArticleEditorPage /></RequirePermission>} />
             <Route path="/seo/pages/new" element={<RequirePermission permission={PERMISSIONS.seo.create}><ContentPageEditorPage /></RequirePermission>} />
             <Route path="/seo/pages/:id" element={<RequirePermission permission={PERMISSIONS.seo.view}><ContentPageEditorPage /></RequirePermission>} />
-            <Route path="/campaigns" element={<RequirePermission permission={PERMISSIONS.campaigns.view}><CampaignsPage /></RequirePermission>} />
-            <Route path="/campaigns/follow-ups/new" element={<RequirePermission permission={PERMISSIONS.campaigns.create}><FollowUpEditorPage /></RequirePermission>} />
-            <Route path="/campaigns/follow-ups/:id" element={<RequirePermission permission={PERMISSIONS.campaigns.view}><FollowUpEditorPage /></RequirePermission>} />
-            <Route path="/campaigns/automations/:kind" element={<RequirePermission permission={PERMISSIONS.campaigns.view}><AutomationEditorPage /></RequirePermission>} />
+            <Route path="/campaigns" element={<RequirePermission permission={CAMPAIGNS_PAGE_PERMISSIONS}><CampaignsPage /></RequirePermission>} />
+            <Route path="/campaigns/follow-ups/new" element={<RequirePermission permission={PERMISSIONS.followUps.create}><FollowUpEditorPage /></RequirePermission>} />
+            <Route path="/campaigns/follow-ups/:id" element={<RequirePermission permission={PERMISSIONS.followUps.view}><FollowUpEditorPage /></RequirePermission>} />
+            <Route path="/campaigns/automations/:kind" element={<RequirePermission permission={PERMISSIONS.automations.view}><AutomationEditorPage /></RequirePermission>} />
             <Route path="/campaigns/new" element={<RequirePermission permission={PERMISSIONS.campaigns.create}><CampaignEditorPage /></RequirePermission>} />
             <Route path="/campaigns/:id" element={<RequirePermission permission={PERMISSIONS.campaigns.view}><CampaignEditorPage /></RequirePermission>} />
             <Route path="/reports" element={<RequirePermission permission={PERMISSIONS.reports.view}><ReportsPage /></RequirePermission>} />

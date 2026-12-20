@@ -1,0 +1,47 @@
+{{> _header}}
+
+<div style="max-width: 600px; margin: 0 auto; padding: 20px; font-family: Arial, sans-serif;">
+  {{#if logo_url}}
+  <div style="text-align: center; margin-bottom: 16px;">
+    <img src="{{logo_url}}" alt="{{app_name}}" style="max-height: 64px; max-width: 220px;" />
+  </div>
+  {{/if}}
+
+  <p style="color: #333; font-size: 16px; line-height: 1.5;">Hello,</p>
+
+  <p style="color: #666; font-size: 16px; line-height: 1.5;">We are pleased to offer you an exclusive discount for your next purchase.</p>
+
+  <div style="text-align: center; margin: 24px 0; padding: 20px; border: 2px dashed {{primary_color}}; border-radius: 8px;">
+    <div style="color: #999; font-size: 13px; margin-bottom: 6px;">Your discount code</div>
+    <div style="color: {{primary_color}}; font-size: 26px; font-weight: bold; letter-spacing: 3px;">{{code}}</div>
+  </div>
+
+  <table cellpadding="0" cellspacing="0" style="margin: 0 auto 20px; font-size: 15px; color: #333;">
+    <tr>
+      <td style="padding: 4px 16px 4px 0; color: #999;">Discount</td>
+      <td style="padding: 4px 0; font-weight: bold;">{{discount}} OFF</td>
+    </tr>
+    {{#if minimum_spend}}
+    <tr>
+      <td style="padding: 4px 16px 4px 0; color: #999;">Minimum order spend</td>
+      <td style="padding: 4px 0; font-weight: bold;">{{minimum_spend}}</td>
+    </tr>
+    {{/if}}
+  </table>
+
+  <p style="color: #666; font-size: 14px; line-height: 1.5;">You can apply this code during checkout on our online store.</p>
+
+  <p style="color: #666; font-size: 14px; line-height: 1.5;">Please note that this discount code is valid for one use only. Once redeemed, it cannot be used again.</p>
+
+  {{#if shop_url}}
+  <div style="text-align: center; margin: 30px 0;">
+    <a href="{{shop_url}}" style="background-color: {{primary_color}}; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 6px; font-size: 16px; display: inline-block;">
+      Shop now
+    </a>
+  </div>
+  {{/if}}
+
+  <p style="color: #666; font-size: 14px; line-height: 1.5;">Thank you for choosing us.</p>
+</div>
+
+{{> _footer}}

@@ -15,17 +15,15 @@ import { ContentStateBadge } from "@/components/seo/ContentStateBadge";
 import { PERMISSIONS } from "@/config/permissions";
 import { SEO_BASE_PATH } from "@/config/seo";
 import { useToast } from "@/context";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useListQuery } from "@/hooks/useListQuery";
 import { SEO_QUERY_KEY, deleteContentPage, getContentPages } from "@/lib/api/seo";
-import { SEARCH_DEBOUNCE_MS } from "@/config/pagination";
 import type { ContentPage } from "@/types/seo";
 
 export function PagesPanel() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [input, setInput] = useState("");
-  const search = useDebouncedValue(input.trim(), SEARCH_DEBOUNCE_MS);
+  const { input, setInput, search } = useListQuery();
   const [deleting, setDeleting] = useState<ContentPage | null>(null);
 
   const { data, isLoading } = useQuery({

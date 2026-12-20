@@ -21,10 +21,9 @@ import { ContactRowActionsMenu } from "@/components/campaigns/ContactRowActionsM
 import { ContactStatCards } from "@/components/campaigns/ContactStatCards";
 import { ContactStatusBadge } from "@/components/campaigns/ContactStatusBadge";
 import { CONTACT_SOURCE_LABEL, CONTACT_STATUS_FILTER_OPTIONS } from "@/config/campaigns";
-import { DEFAULT_PAGE_SIZE, SEARCH_DEBOUNCE_MS } from "@/config/pagination";
 import { PERMISSIONS } from "@/config/permissions";
 import { useToast } from "@/context";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useListQuery } from "@/hooks/useListQuery";
 import { useMyAccess } from "@/hooks/useMyAccess";
 import {
   CONTACTS_QUERY_KEY,
@@ -39,6 +38,9 @@ import type { Contact, ContactFilters, ContactStatus } from "@/types/campaign";
 
 const ALL = "all";
 
+const DEFAULT_FILTERS = { status: ALL, list: ALL };
+const LIST_CONFIG = { options: { status: CONTACT_STATUS_FILTER_OPTIONS } };
+
 type PendingAction = { kind: "delete" | "unsubscribe"; contact: Contact } | null;
 
 const fullName = (c: Contact) => [c.first_name, c.last_name].filter(Boolean).join(" ");
@@ -46,12 +48,9 @@ const fullName = (c: Contact) => [c.first_name, c.last_name].filter(Boolean).joi
 export function ContactsPanel() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
-  const [searchInput, setSearchInput] = useState("");
-  const search = useDebouncedValue(searchInput.trim(), SEARCH_DEBOUNCE_MS);
-  const [status, setStatus] = useState(ALL);
-  const [list, setList] = useState(ALL);
+  const listQuery = useListQuery(DEFAULT_FILTERS, LIST_CONFIG);
+  const { input, setInput, search, page, setPage, limit, setLimit, setFilters } = listQuery;
+  const { status, list } = listQuery.filters;
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Contact | null>(null);
   const [importOpen, setImportOpen] = useState(false);
@@ -59,8 +58,7 @@ export function ContactsPanel() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkMode, setBulkMode] = useState<"add" | "remove" | null>(null);
   const { can } = useMyAccess();
-  const canBulk = can(PERMISSIONS.campaigns.update);
-
+  const canBulk = can(PERMISSIONS.contacts.update);
 
   const filters: ContactFilters = {
     search: search || undefined,
@@ -81,7 +79,7 @@ export function ContactsPanel() {
     { value: ALL, label: "All lists" },
     ...(listsRes?.data ?? []).map((l) => ({ value: l.name, label: `${l.name} (${l.subscribed})` })),
   ];
-  const hasFilters = Boolean(search || status !== ALL || list !== ALL);
+  const hasFilters = Boolean(search) || listQuery.filterCount > 0;
   const pageIds = contacts.map((c) => c._id);
   const allOnPage = pageIds.length > 0 && pageIds.every((id) => selected.has(id));
   const toggle = (id: string, on: boolean) => {
@@ -95,10 +93,7 @@ export function ContactsPanel() {
     pageIds.forEach((id) => (on ? next.add(id) : next.delete(id)));
     setSelected(next);
   };
-  const selectList = (name: string | null) => {
-    setList(name ?? ALL);
-    setPage(1);
-  };
+  const selectList = (name: string | null) => setFilters({ list: name ?? ALL });
 
   const actionMutation = useMutation({
     mutationFn: (action: NonNullable<PendingAction>) =>
@@ -134,42 +129,33 @@ export function ContactsPanel() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg/40" />
               <Input
                 placeholder="Search email or name…"
-                value={searchInput}
-                onChange={(e) => {
-                setSearchInput(e.target.value);
-                setPage(1);
-              }}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
                 className="pl-9"
               />
             </div>
             <SingleSelect
               options={CONTACT_STATUS_FILTER_OPTIONS}
               value={status}
-              onChange={(v) => {
-                setStatus(v);
-                setPage(1);
-              }}
+              onChange={(v) => setFilters({ status: v })}
               className="sm:w-44 sm:shrink-0"
             />
             <SingleSelect
               options={listOptions}
               value={list}
-              onChange={(v) => {
-                setList(v);
-                setPage(1);
-              }}
+              onChange={selectList}
               className="sm:w-48 sm:shrink-0"
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {isFetching && !isLoading ? <span className="text-xs text-fg/40">Updating…</span> : null}
-            <Can permission={PERMISSIONS.campaigns.export}>
+            <Can permission={PERMISSIONS.contacts.export}>
               <Button variant="secondary" onClick={() => exportMutation.mutate()} disabled={exportMutation.isPending || !total}>
                 <Download className="h-4 w-4" />
                 Export
               </Button>
             </Can>
-            <Can permission={PERMISSIONS.campaigns.create}>
+            <Can permission={PERMISSIONS.contacts.create}>
               <Button variant="secondary" onClick={() => setImportOpen(true)}>
                 <Upload className="h-4 w-4" />
                 Import
@@ -288,10 +274,7 @@ export function ContactsPanel() {
           totalPages={data?.data?.totalPages ?? 1}
           totalItems={total}
           itemsPerPage={limit}
-          onLimitChange={(l) => {
-            setLimit(l);
-            setPage(1);
-          }}
+          onLimitChange={setLimit}
           isLoading={isFetching}
           onPageChange={setPage}
         />

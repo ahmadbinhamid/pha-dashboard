@@ -68,7 +68,7 @@ before(async () => {
 
 after(async () => {
   mock.restoreAll();
-  await PlatformAuditLog.deleteMany({ actor_email: { $regex: run } });
+  await PlatformAuditLog.collection.deleteMany({ actor_email: { $regex: run } });
   await new Promise((r) => server.close(r));
   await mongoose.disconnect();
 });

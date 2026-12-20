@@ -30,6 +30,10 @@ export type IntegrationDefinition = {
   needs?: string[];
   // Needed to save its form, when not integrations.update.
   permission?: Permission;
+  // Needed to read its status, when not integrations.view.
+  viewPermission?: Permission;
+  // Platform registry key; unset means always offered (not registry-gated).
+  registryKey?: string;
 };
 
 export const INTEGRATION_GROUPS: { id: IntegrationGroupId; label: string; description: string }[] = [
@@ -41,6 +45,7 @@ export const INTEGRATION_GROUPS: { id: IntegrationGroupId; label: string; descri
 export const INTEGRATION_CATALOGUE: IntegrationDefinition[] = [
   {
     id: "ebay",
+    registryKey: "ebay",
     name: "eBay",
     description: "Connect a seller account, push listings and keep stock in sync with your eBay store.",
     group: "channels",
@@ -50,6 +55,7 @@ export const INTEGRATION_CATALOGUE: IntegrationDefinition[] = [
   },
   {
     id: "google",
+    registryKey: "google_merchant",
     name: "Google Shopping",
     description: "Send your catalogue to Google Merchant Center and configure feed defaults.",
     group: "channels",
@@ -59,6 +65,7 @@ export const INTEGRATION_CATALOGUE: IntegrationDefinition[] = [
   },
   {
     id: "meta",
+    registryKey: "meta",
     name: "Meta",
     description: "Sell on Facebook and Instagram Shops from a Meta catalog, with checkout on your storefront.",
     group: "channels",
@@ -75,6 +82,7 @@ export const INTEGRATION_CATALOGUE: IntegrationDefinition[] = [
   },
   {
     id: "stripe",
+    registryKey: "stripe",
     name: "Stripe payments",
     description: "Your own Stripe keys, used for checkout, payment links and refunds.",
     group: "storefront",
@@ -104,6 +112,7 @@ export const INTEGRATION_CATALOGUE: IntegrationDefinition[] = [
     group: "operations",
     icon: (p) => <Truck {...p} />,
     needs: ["A Transdirect account", "Its API key, from the members area → API modules", "The postcode you ship from"],
+    viewPermission: PERMISSIONS.shipping.view,
     permission: PERMISSIONS.shipping.update,
   },
   {
@@ -116,6 +125,7 @@ export const INTEGRATION_CATALOGUE: IntegrationDefinition[] = [
   },
   {
     id: "mailjet",
+    registryKey: "mailjet",
     name: "Mailjet email marketing",
     description: "Your own Mailjet account sends campaigns, follow-ups and popup codes, with opens, clicks and bounces tracked.",
     group: "operations",
@@ -136,12 +146,19 @@ export const INTEGRATION_STATUS_BADGE: Record<IntegrationStatus, { label: string
   not_connected: { label: "Not connected", variant: "muted" },
   error: { label: CHANNEL_NEEDS_ATTENTION_LABEL, variant: "danger" },
   unavailable: { label: CHANNEL_UNAVAILABLE_LABEL, variant: "muted" },
+  unknown: { label: "Couldn't check", variant: "warn" },
   coming_soon: { label: CHANNEL_COMING_SOON_LABEL, variant: "muted" },
   loading: { label: "Checking…", variant: "muted" },
 };
 
-export function findIntegration(id: string | undefined): IntegrationDefinition | undefined {
-  return INTEGRATION_CATALOGUE.find((i) => i.id === id);
+/** Offered to this user; `enabled` undefined means not loaded yet. */
+export function isIntegrationOffered(
+  integration: IntegrationDefinition,
+  enabled: string[] | undefined,
+  can: (permission: Permission) => boolean,
+): boolean {
+  if (integration.viewPermission && !can(integration.viewPermission)) return false;
+  return !integration.registryKey || !enabled || enabled.includes(integration.registryKey);
 }
 
 export function integrationPath(id?: IntegrationId): string {

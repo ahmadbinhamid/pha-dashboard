@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { FormField } from "@/components/ui/FormField";
 import { SingleSelect } from "@/components/ui/SingleSelect";
 import { TagFieldStyleRow } from "@/components/tags/TagFieldStyleRow";
+import { TagSizeField } from "@/components/tags/TagSizeField";
 import { TagPreview } from "@/components/tags/TagPreview";
 import { Can } from "@/components/auth/Can";
 import { PERMISSIONS } from "@/config/permissions";
@@ -16,7 +17,7 @@ import {
   TAG_LINE_SPACING_OPTIONS,
   TAG_MARGIN_MM,
   TAG_QR_POSITION_OPTIONS,
-  TAG_SIZE_OPTIONS,
+  parseTagSize,
 } from "@/config/productTag";
 import { useToast } from "@/context";
 import { TAG_QUERY_KEYS, updateTagStyle } from "@/lib/api/tags";
@@ -45,6 +46,7 @@ export function TagStyleEditor({ style, sample }: TagStyleEditorProps) {
   const [draft, setDraft] = useState(style);
   useEffect(() => setDraft(style), [style]);
   const dirty = JSON.stringify(draft) !== JSON.stringify(style);
+  const sizeOk = parseTagSize(draft.size) !== null;
   const set = <K extends keyof TagStyle>(key: K, value: TagStyle[K]) => setDraft((d) => ({ ...d, [key]: value }));
 
   const body = draft.fields.filter((f) => TAG_BODY_FIELDS.includes(f.key));
@@ -80,7 +82,7 @@ export function TagStyleEditor({ style, sample }: TagStyleEditorProps) {
                 <Button type="button" variant="ghost" size="sm" disabled={saveMutation.isPending} onClick={() => setDraft((d) => ({ ...DEFAULT_TAG_STYLE, size: d.size }))}>
                   Reset
                 </Button>
-                <Button type="button" variant="primary" size="sm" disabled={!dirty || saveMutation.isPending} onClick={() => saveMutation.mutate()}>
+                <Button type="button" variant="primary" size="sm" disabled={!dirty || !sizeOk || saveMutation.isPending} onClick={() => saveMutation.mutate()}>
                   {saveMutation.isPending ? "Saving…" : "Save style"}
                 </Button>
               </div>
@@ -91,9 +93,7 @@ export function TagStyleEditor({ style, sample }: TagStyleEditorProps) {
           <section className="space-y-3">
             <p className="text-2xs font-semibold uppercase tracking-wider text-fg/55">Layout</p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              <FormField label="Label size (W × H)">
-                <SingleSelect options={TAG_SIZE_OPTIONS} value={draft.size} onChange={(v) => set("size", v as TagStyle["size"])} />
-              </FormField>
+              <TagSizeField value={draft.size} onChange={(size) => set("size", size)} />
               <FormField label="Font">
                 <SingleSelect options={TAG_FONT_OPTIONS} value={draft.font} onChange={(v) => set("font", v as TagStyle["font"])} />
               </FormField>
@@ -139,7 +139,8 @@ export function TagStyleEditor({ style, sample }: TagStyleEditorProps) {
         <CardHeader title="Preview" description="Updates as you edit, the print matches it." />
         <CardContent>
           <div className="flex justify-center rounded-xl bg-bg-2 px-3 py-6">
-            <TagPreview content={sample} style={draft} />
+            {/* A half-typed size keeps the saved one on screen. */}
+            <TagPreview content={sample} style={sizeOk ? draft : { ...draft, size: style.size }} />
           </div>
         </CardContent>
       </Card>

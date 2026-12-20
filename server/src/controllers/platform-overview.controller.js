@@ -16,8 +16,17 @@ exports.overview = async (req, res) => {
 exports.auditLog = async (req, res) => {
   try {
     const page = pageOf(req.query);
-    const { action, tenant_id: tenantId } = req.query;
-    return success(res, paged(await audit.listAuditLogs({ action, tenantId, ...page }), page));
+    const { action, tenant_id: tenantId, actor_id: actorId, session_id: sessionId, from, to, search } = req.query;
+    const criteria = { action, tenantId, actorId, sessionId, from, to, search };
+    return success(res, paged(await audit.listAuditLogs({ ...criteria, ...page }), page));
+  } catch (err) {
+    return systemfailure(res, err);
+  }
+};
+
+exports.auditActors = async (req, res) => {
+  try {
+    return success(res, await audit.listAuditActors());
   } catch (err) {
     return systemfailure(res, err);
   }

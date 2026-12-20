@@ -9,9 +9,9 @@ import { Pagination } from "@/components/ui/Pagination";
 import { SkeletonText } from "@/components/ui/Skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/Table";
 import { RedirectFormModal } from "@/components/seo/RedirectFormModal";
-import { DEFAULT_PAGE_SIZE } from "@/config/pagination";
 import { PERMISSIONS } from "@/config/permissions";
 import { useToast } from "@/context";
+import { useListQuery } from "@/hooks/useListQuery";
 import { SEO_QUERY_KEY, dismissNotFoundHit, getNotFoundHits } from "@/lib/api/seo";
 import { formatRelativeTime } from "@/utils/format";
 
@@ -19,8 +19,7 @@ import { formatRelativeTime } from "@/utils/format";
 export function NotFoundHitsPanel() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
+  const { page, setPage, limit, setLimit } = useListQuery();
   const [redirectFrom, setRedirectFrom] = useState<string | null>(null);
 
   const params = { page, limit };
@@ -92,7 +91,7 @@ export function NotFoundHitsPanel() {
         totalPages={data?.data?.totalPages ?? 1}
         totalItems={data?.data?.total ?? 0}
         itemsPerPage={limit}
-        onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        onLimitChange={setLimit}
         isLoading={isFetching}
         onPageChange={setPage}
       />

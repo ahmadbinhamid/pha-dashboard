@@ -6,10 +6,9 @@ const Conversation = require("../../models/Conversation");
 const membershipService = require("../membership.service");
 const websocketService = require("../websocket.service");
 const { readToken } = require("./chat-visitor.service");
+const { CHAT_PERMISSION, toViewer, canSee, staffRooms, viewerRooms } = require("./chat-access.service");
 const { logger } = require("../../loaders/logging");
 const { CHAT_ROOM, CHAT_EVENT, MESSAGE_SENDER } = require("../../constants/chat.constants");
-
-const VIEW_PERMISSION = "messages.view";
 
 const ack = (cb, payload) => (typeof cb === "function" ? cb(payload) : undefined);
 
@@ -26,10 +25,13 @@ async function joinVisitor(socket, token) {
 /** Staff pick a tenant to watch; one at a time, re-checked each time. */
 async function subscribeStaff(socket, tenantId) {
   if (!socket.user?.sub || !mongoose.isValidObjectId(tenantId)) return false;
-  if (!(await membershipService.hasPermission(socket.user.sub, tenantId, VIEW_PERMISSION))) return false;
-  if (socket.data.staffTenant) await socket.leave(CHAT_ROOM.staff(socket.data.staffTenant));
-  socket.data.staffTenant = String(tenantId);
-  await socket.join(CHAT_ROOM.staff(tenantId));
+  const permissions = await membershipService.getPermissions(socket.user.sub, tenantId);
+  if (!permissions.includes(CHAT_PERMISSION.VIEW)) return false;
+  const viewer = toViewer({ _id: socket.user.sub }, permissions);
+  const rooms = viewerRooms(tenantId, viewer);
+  for (const room of socket.data.staff?.rooms ?? []) await socket.leave(room);
+  socket.data.staff = { tenantId: String(tenantId), viewer, rooms };
+  await socket.join(rooms);
   return true;
 }
 
@@ -39,12 +41,14 @@ async function relayTyping(socket, { conversation_id: conversationId, typing } =
   const visitor = socket.data.chat;
   if (visitor) {
     const payload = { conversation_id: visitor.conversationId, sender: MESSAGE_SENDER.VISITOR, typing: flag };
-    websocketService.emitToRoom(CHAT_ROOM.staff(visitor.tenantId), CHAT_EVENT.TYPING, payload);
+    const conv = await Conversation.findById(visitor.conversationId).select("tenant_id assigned_to").lean();
+    if (conv) websocketService.emitToRoom(staffRooms(conv), CHAT_EVENT.TYPING, payload);
     return;
   }
-  const tenantId = socket.data.staffTenant;
-  if (!tenantId || !mongoose.isValidObjectId(conversationId)) return;
-  if (!(await Conversation.exists({ _id: conversationId, tenant_id: tenantId }))) return;
+  const staff = socket.data.staff;
+  if (!staff || !mongoose.isValidObjectId(conversationId)) return;
+  const conv = await Conversation.findOne({ _id: conversationId, tenant_id: staff.tenantId }).select("assigned_to").lean();
+  if (!conv || !canSee(conv, staff.viewer)) return;
   const payload = { conversation_id: conversationId, sender: MESSAGE_SENDER.STAFF, typing: flag };
   websocketService.emitToRoom(CHAT_ROOM.conversation(conversationId), CHAT_EVENT.TYPING, payload);
 }

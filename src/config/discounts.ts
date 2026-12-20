@@ -1,6 +1,16 @@
 import { Gift, HeartHandshake, PartyPopper, Sparkles, Ticket, Truck } from "lucide-react";
 import type { SegmentedOption } from "@/components/ui/SegmentedControl";
-import type { DiscountListFilter, DiscountScope, DiscountStatus, DiscountType, OrderRule } from "@/types/discount";
+import type {
+  DiscountListFilter,
+  DiscountScope,
+  DiscountStatus,
+  DiscountType,
+  OneTimeDiscountType,
+  OneTimeDiscountEventType,
+  OneTimeDiscountStatus,
+  OneTimeDiscountStatusFilter,
+  OrderRule,
+} from "@/types/discount";
 import type { DiscountFormValues } from "@/lib/validation/discount";
 
 export const MAX_PERCENT_OFF = 90;
@@ -127,3 +137,34 @@ export const DISCOUNT_TEMPLATES = [
   icon: unknown;
   values: Partial<DiscountFormValues>;
 }[];
+
+// Mirrors server ONE_TIME_DISCOUNT limits.
+export const ONE_TIME_DISCOUNT_LIMITS = { percentMin: 0.5, percentMax: MAX_PERCENT_OFF, amountMin: 1, amountMax: 100_000, minSpendMax: 1_000_000 } as const;
+export const ONE_TIME_DISCOUNT_TYPE_OPTIONS: SegmentedOption<OneTimeDiscountType>[] = [
+  { value: "fixed", label: "$ Off" },
+  { value: "percent", label: "% Off" },
+];
+export const ONE_TIME_DISCOUNT_PAGE_SIZE = 10;
+
+export const ONE_TIME_DISCOUNT_STATUS_CONFIG: Record<OneTimeDiscountStatus, { label: string; variant: "ok" | "muted" | "default" }> = {
+  available: { label: "Available", variant: "ok" },
+  redeemed: { label: "Redeemed", variant: "default" },
+  disabled: { label: "Disabled", variant: "muted" },
+};
+
+export const ONE_TIME_DISCOUNT_FILTERS: { value: OneTimeDiscountStatusFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "available", label: "Available" },
+  { value: "redeemed", label: "Redeemed" },
+  { value: "disabled", label: "Disabled" },
+];
+
+export const ONE_TIME_DISCOUNT_EVENT_LABEL: Record<OneTimeDiscountEventType, string> = {
+  generated: "Code generated",
+  emailed: "Emailed",
+  reserved: "Held by a checkout",
+  released: "Released by a checkout",
+  redeemed: "Redeemed",
+  disabled: "Disabled",
+  duplicate_use: "Second paid order with this code",
+};

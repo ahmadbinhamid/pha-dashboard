@@ -58,7 +58,8 @@ export function CampaignAudienceFields({ audience, onChange, knownContacts, canE
   const chips = audience.contact_ids.slice(0, CHIP_LIMIT).map((id) => known.get(id)).filter(Boolean);
 
   const setType = (type: AudienceType) => onChange({ ...audience, type, segment: audience.segment ?? EMPTY_SEGMENT });
-  const canImport = can(PERMISSIONS.campaigns.create) && canEdit;
+  const canPick = can(PERMISSIONS.contacts.view);
+  const canImport = can(PERMISSIONS.contacts.create) && canEdit;
 
   return (
     <div className="space-y-4">
@@ -83,7 +84,7 @@ export function CampaignAudienceFields({ audience, onChange, knownContacts, canE
               <span className="text-sm text-fg/70">
                 <span className="font-medium text-fg">{audience.contact_ids.length}</span> picked
               </span>
-              <Button type="button" variant="secondary" size="sm" disabled={!canEdit} onClick={() => setPickerOpen(true)}>
+              <Button type="button" variant="secondary" size="sm" disabled={!canEdit || !canPick} onClick={() => setPickerOpen(true)}>
                 <UserCheck className="h-4 w-4" />
                 {audience.contact_ids.length ? "Edit selection" : "Choose contacts"}
               </Button>
@@ -149,9 +150,11 @@ export function CampaignAudienceFields({ audience, onChange, knownContacts, canE
       <p className="text-xs text-fg/55">
         Only subscribed contacts receive campaigns: website signups, imports and customers who opted in. Customers who
         never opted in are left out of every audience, segments included.{" "}
-        <Link to={CONTACTS_TAB} className="font-medium text-accent hover:underline">
-          View contacts and lists
-        </Link>
+        {canPick ? (
+          <Link to={CONTACTS_TAB} className="font-medium text-accent hover:underline">
+            View contacts and lists
+          </Link>
+        ) : null}
       </p>
 
       <ContactPickerModal

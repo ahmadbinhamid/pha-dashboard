@@ -27,6 +27,7 @@ module.exports = {
   Discount: require("./Discount"),
   DiscountRedemption: require("./DiscountRedemption"),
   DiscountCode: require("./DiscountCode"),
+  OneTimeDiscount: require("./OneTimeDiscount"),
   Contact: require("./Contact"),
   Campaign: require("./Campaign"),
   CampaignRun: require("./CampaignRun"),
@@ -49,4 +50,6 @@ module.exports = {
   FollowUpSend: require("./FollowUpSend"),
   Feedback: require("./Feedback"),
   PushSubscription: require("./PushSubscription"),
+  DashboardLayout: require("./DashboardLayout"),
+  ReportSchedule: require("./ReportSchedule"),
 };

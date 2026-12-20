@@ -21,6 +21,7 @@ const CTA: Record<IntegrationStatus, string | null> = {
   not_connected: "Set up",
   error: "Fix it",
   unavailable: "See what's needed",
+  unknown: "Open",
   coming_soon: null,
   loading: "Open",
 };

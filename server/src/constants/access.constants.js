@@ -6,6 +6,9 @@ const SYSTEM_ROLE = Object.freeze({
   STAFF: "Staff",
 });
 
+// Key that picks the Staff role when provisioning a dealer's users.
+const STAFF_ROLE_KEY = "staff";
+
 // Account roles that owned a tenant before memberships existed.
 const OWNER_ACCOUNT_ROLES = Object.freeze(["admin", "superadmin"]);
 
@@ -27,6 +30,7 @@ const INVITE_STATUS = Object.freeze({
 
 module.exports = {
   SYSTEM_ROLE,
+  STAFF_ROLE_KEY,
   OWNER_ACCOUNT_ROLES,
   MEMBERSHIP_STATUS,
   LAST_ACTIVE_THROTTLE_MS,

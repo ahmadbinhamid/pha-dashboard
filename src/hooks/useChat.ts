@@ -10,16 +10,21 @@ import { CHAT_EVENT } from "@/config/chat";
 import {
   CHAT_ASSIGNEES_QUERY_KEY,
   CHAT_LIST_QUERY_KEY,
+  CHAT_PREVIOUS_QUERY_KEY,
   CHAT_QUERY_KEY,
   CHAT_SETTINGS_QUERY_KEY,
+  CHAT_STOCK_QUERY_KEY,
   CHAT_UNREAD_QUERY_KEY,
+  addChatNote,
   conversationQueryKey,
   getChatAssignees,
   getChatSettings,
   getChatUnreadCount,
   getConversation,
   getConversations,
+  getPreviousConversations,
   markConversationRead,
+  searchChatStock,
   sendStaffMessage,
   updateChatSettings,
   updateConversation,
@@ -33,6 +38,7 @@ import type {
   ConversationSummary,
   ConversationThread,
   ConversationUpdate,
+  StaffMessagePayload,
 } from "@/types/chat";
 
 // Socket push is primary; these refetches only cover a dropped socket.
@@ -59,6 +65,16 @@ export function useConversation(id: string | null) {
     queryFn: () => getConversation(id!),
     enabled: Boolean(id),
   });
+}
+
+/** The same customer's other chats; needs an email or phone to match on. */
+export function usePreviousConversations({ _id, customer }: ConversationSummary) {
+  const { data } = useQuery({
+    queryKey: [...CHAT_PREVIOUS_QUERY_KEY, _id, customer.email, customer.phone],
+    queryFn: () => getPreviousConversations(_id),
+    enabled: Boolean(customer.email || customer.phone),
+  });
+  return data?.data ?? [];
 }
 
 /** Threads with unread customer lines; drives the nav badge. */
@@ -112,7 +128,7 @@ export function useSendStaffMessage(conversationId: string) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   return useMutation({
-    mutationFn: (body: string) => sendStaffMessage(conversationId, body),
+    mutationFn: (payload: StaffMessagePayload) => sendStaffMessage(conversationId, payload),
     onSuccess: (res) => {
       queryClient.setQueryData<ThreadCache>(conversationQueryKey(conversationId), (c) =>
         withSummary(withMessage(c, res.data.message), res.data.conversation),
@@ -121,6 +137,29 @@ export function useSendStaffMessage(conversationId: string) {
     },
     onError: (err: Error) => toast({ title: "Message not sent", description: err.message, tone: "danger" }),
   });
+}
+
+/** An internal note: the team sees it in the thread, the customer never. */
+export function useAddChatNote(conversationId: string) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  return useMutation({
+    mutationFn: (body: string) => addChatNote(conversationId, body),
+    onSuccess: (res) =>
+      queryClient.setQueryData<ThreadCache>(conversationQueryKey(conversationId), (c) => withMessage(c, res.data.message)),
+    onError: (err: Error) => toast({ title: "Note not saved", description: err.message, tone: "danger" }),
+  });
+}
+
+/** Stock for the "Add Link Stock" picker; idle until something is typed. */
+export function useChatStockSearch(search: string) {
+  const { data, isFetching } = useQuery({
+    queryKey: [...CHAT_STOCK_QUERY_KEY, search],
+    queryFn: () => searchChatStock(search),
+    enabled: Boolean(search),
+    placeholderData: keepPreviousData,
+  });
+  return { results: search ? (data?.data ?? []) : [], isFetching };
 }
 
 export function useUpdateConversation(conversationId: string) {
@@ -166,6 +205,16 @@ export function useChatRealtime() {
       queryClient.setQueryData<ThreadCache>(conversationQueryKey(message.conversation_id), (c) => withMessage(c, message));
     const onConversation = (summary: ConversationSummary) => {
       queryClient.setQueryData<ThreadCache>(conversationQueryKey(summary._id), (c) => withSummary(c, summary));
+      // Open but refused until now: this chat has just been handed to us.
+      if (queryClient.getQueryState(conversationQueryKey(summary._id))?.status === "error") {
+        void queryClient.resetQueries({ queryKey: conversationQueryKey(summary._id) });
+      }
+      void queryClient.invalidateQueries({ queryKey: CHAT_LIST_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: CHAT_UNREAD_QUERY_KEY });
+    };
+    // Reset, not refetch: a chat handed to someone else must leave the screen.
+    const onMoved = ({ conversation_id: id }: { conversation_id: string }) => {
+      void queryClient.resetQueries({ queryKey: conversationQueryKey(id) });
       void queryClient.invalidateQueries({ queryKey: CHAT_LIST_QUERY_KEY });
       void queryClient.invalidateQueries({ queryKey: CHAT_UNREAD_QUERY_KEY });
     };
@@ -174,10 +223,12 @@ export function useChatRealtime() {
     socket.on("connect", subscribe);
     socket.on(CHAT_EVENT.MESSAGE, onMessage);
     socket.on(CHAT_EVENT.CONVERSATION, onConversation);
+    socket.on(CHAT_EVENT.MOVED, onMoved);
     return () => {
       socket.off("connect", subscribe);
       socket.off(CHAT_EVENT.MESSAGE, onMessage);
       socket.off(CHAT_EVENT.CONVERSATION, onConversation);
+      socket.off(CHAT_EVENT.MOVED, onMoved);
     };
   }, [socket, tenantId, allowed, queryClient]);
 

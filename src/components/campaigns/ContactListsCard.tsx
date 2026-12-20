@@ -29,7 +29,7 @@ export function ContactListsCard({ active, onSelect }: ContactListsCardProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { can } = useMyAccess();
-  const canManage = can(PERMISSIONS.campaigns.update);
+  const canManage = can(PERMISSIONS.contacts.update);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [deleting, setDeleting] = useState<string | null>(null);

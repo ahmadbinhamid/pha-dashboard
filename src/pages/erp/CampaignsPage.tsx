@@ -1,4 +1,3 @@
-import { useSearchParams } from "react-router-dom";
 import { PageTabBar } from "@/components/shared/PageTabBar";
 import { StickyHeaderPage } from "@/components/layouts/StickyHeaderPage";
 import { Tabs, TabsContent } from "@/components/ui/Tabs";
@@ -9,25 +8,19 @@ import { CampaignsPanel } from "@/components/campaigns/CampaignsPanel";
 import { ContactsPanel } from "@/components/campaigns/ContactsPanel";
 import { FeedbackPanel } from "@/components/campaigns/FeedbackPanel";
 import { FollowUpsPanel } from "@/components/campaigns/FollowUpsPanel";
-import { CAMPAIGNS_TABS, CAMPAIGNS_TAB_LABEL } from "@/config/campaigns";
-import type { CampaignsTab } from "@/types/campaign";
+import { CAMPAIGNS_TABS, CAMPAIGNS_TAB_LABEL, CAMPAIGNS_TAB_PERMISSION } from "@/config/campaigns";
+import { useMyAccess } from "@/hooks/useMyAccess";
+import { useTabParam } from "@/hooks/useTabParam";
 
 export default function CampaignsPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const param = searchParams.get("tab") as CampaignsTab | null;
-  const tab: CampaignsTab = param && CAMPAIGNS_TABS.includes(param) ? param : "campaigns";
+  const { can } = useMyAccess();
+  const allowed = CAMPAIGNS_TABS.filter((id) => can(CAMPAIGNS_TAB_PERMISSION[id]));
+  const [tab, setTab] = useTabParam(allowed, allowed[0]);
 
-  const tabs = CAMPAIGNS_TABS.map((id) => ({ id, label: CAMPAIGNS_TAB_LABEL[id] }));
+  const tabs = allowed.map((id) => ({ id, label: CAMPAIGNS_TAB_LABEL[id] }));
 
-  const setTab = (next: string) =>
-    setSearchParams(
-      (prev) => {
-        const params = new URLSearchParams(prev);
-        params.set("tab", next);
-        return params;
-      },
-      { replace: true },
-    );
+  // RequirePermission guards the route; this covers access changing mid-visit.
+  if (!tab) return null;
 
   return (
     <StickyHeaderPage

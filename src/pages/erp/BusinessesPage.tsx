@@ -62,7 +62,7 @@ export default function BusinessesPage() {
         title="Businesses"
         description={total > 0 ? `${total} business${total !== 1 ? "es" : ""} on file` : "Group customers who represent one business"}
       >
-        <Can permission={PERMISSIONS.customers.create}>
+        <Can permission={PERMISSIONS.businesses.create}>
           <Button variant="primary" size="md" className="gap-2" onClick={() => setFormOpen(true)}>
             <Plus className="h-4 w-4" />
             New Business

@@ -61,7 +61,7 @@ export function FollowUpsPanel() {
           Automatic emails a few days after an order is shipped or collected, asking customers to rate what they bought. Only orders completed after
           you switch one on are emailed. eBay orders are never included.
         </p>
-        <Can permission={PERMISSIONS.campaigns.create}>
+        <Can permission={PERMISSIONS.followUps.create}>
           <Button variant="primary" className="shrink-0" onClick={() => navigate(`${FOLLOW_UPS_BASE_PATH}/new`)}>
             <Plus className="h-4 w-4" />
             New follow-up
@@ -98,13 +98,13 @@ export function FollowUpsPanel() {
                 <Switch
                   checked={f.enabled}
                   onCheckedChange={(enabled) => toggle.mutate({ id: f._id, enabled })}
-                  disabled={!can(PERMISSIONS.campaigns.send) || toggle.isPending}
+                  disabled={!can(PERMISSIONS.followUps.send) || toggle.isPending}
                   label={f.enabled ? "On" : "Off"}
                 />
                 <Button variant="ghost" size="icon" aria-label={`Edit ${f.name}`} onClick={() => navigate(`${FOLLOW_UPS_BASE_PATH}/${f._id}`)}>
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
-                <Can permission={PERMISSIONS.campaigns.delete}>
+                <Can permission={PERMISSIONS.followUps.delete}>
                   <Button variant="ghost" size="icon" aria-label={`Delete ${f.name}`} onClick={() => setDeleting(f)}>
                     <Trash2 className="h-3.5 w-3.5 text-danger" />
                   </Button>

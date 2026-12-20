@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { History } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
@@ -14,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/Table";
+import { useListQuery } from "@/hooks/useListQuery";
 import { TAG_QUERY_KEYS, getTagHistory } from "@/lib/api/tags";
 import { formatRelativeTime } from "@/utils/format";
 import type { TagPrintLog } from "@/types/tags";
@@ -35,7 +35,7 @@ function summarise(log: TagPrintLog) {
 
 // Past print runs, newest first; pending tags live in the queue.
 export function TagPrintHistory({ pendingTags }: { pendingTags: number }) {
-  const [page, setPage] = useState(1);
+  const { page, setPage } = useListQuery();
   const { data, isLoading } = useQuery({
     queryKey: [...TAG_QUERY_KEYS.history, page],
     queryFn: () => getTagHistory({ page, limit: PAGE_SIZE }),

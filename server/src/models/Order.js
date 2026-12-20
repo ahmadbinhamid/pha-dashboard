@@ -145,6 +145,8 @@ const orderSchema = buildSchema({
   // Storefront discount applied as line discounts, code null if automatic.
   discount_id: { type: Schema.Types.ObjectId, ref: "Discount", default: null },
   promo_code: { type: String, default: null },
+  // A staff-issued single-use code; redeemed when this order is paid.
+  one_time_discount_id: { type: Schema.Types.ObjectId, ref: "OneTimeDiscount", default: null },
   shipping_cost: { type: Number, required: true, default: 0 },
   tax_amount: { type: Number, required: true }, // GST in cents, display-only
   // False on legacy orders, whose tax_amount left out freight GST.
@@ -187,6 +189,8 @@ const orderSchema = buildSchema({
   },
   // Channel's own order id (null for storefront), stops duplicate imports.
   external_order_id: { type: String },
+  // Staff member who made an in-store sale; null online and on old orders.
+  sales_person_id: { type: Schema.Types.ObjectId, ref: "User", default: null },
   // The channel's buyer identifier when it doesn't expose a real name/email.
   external_buyer_username: { type: String, default: null },
   // Full raw payload snapshot for audit/debugging. Not returned by default.

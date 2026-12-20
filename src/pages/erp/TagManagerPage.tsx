@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
 import { Clock, Layers, Tags } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { StatCard } from "@/components/ui/StatCard";
@@ -12,6 +11,7 @@ import { TagPrintSummaryCard } from "@/components/tags/TagPrintSummaryCard";
 import { TagQueuePanel } from "@/components/tags/TagQueuePanel";
 import { TagStyleEditor } from "@/components/tags/TagStyleEditor";
 import { productTagDeepLink } from "@/config/productTag";
+import { useTabParam } from "@/hooks/useTabParam";
 import { useTagQueueActions } from "@/hooks/useTagQueueActions";
 import { useTagStyle } from "@/hooks/useTagStyle";
 import { TAG_QUERY_KEYS, getTagHistory, getTagQueue } from "@/lib/api/tags";
@@ -29,7 +29,6 @@ const TABS = [
   "history",
   "style",
 ] as const;
-type TagTab = (typeof TABS)[number];
 
 // Preview content while the queue is empty.
 const SAMPLE_TAG: TagContent = {
@@ -41,9 +40,7 @@ const SAMPLE_TAG: TagContent = {
 };
 
 export default function TagManagerPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const param = searchParams.get("tab") as TagTab | null;
-  const tab: TagTab = param && TABS.includes(param) ? param : "products";
+  const [tab, setTab] = useTabParam(TABS, "products");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const { style } = useTagStyle();
@@ -62,17 +59,6 @@ export default function TagManagerPage() {
   const pendingTags = queue.reduce((sum, i) => sum + i.copies, 0);
   const lastPrint = latest?.data?.items[0];
   const selected = queue.find((i) => i._id === selectedId) ?? queue[0];
-
-  function setTab(next: string) {
-    setSearchParams(
-      (prev) => {
-        const params = new URLSearchParams(prev);
-        params.set("tab", next);
-        return params;
-      },
-      { replace: true },
-    );
-  }
 
   return (
     <div className="space-y-6">
