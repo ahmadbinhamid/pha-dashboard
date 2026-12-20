@@ -53,6 +53,15 @@ test.before(async () => {
 });
 test.after(() => mongoose.disconnect());
 
+test("stock with no vehicle can be found and shared", async () => {
+  const product = await stock(SHOP_A, `N${RUN}`, { vehicle: null });
+  const [found] = await chatStock.searchStock(SHOP_A, `N${RUN}`);
+  assert.equal(found.sku, `N${RUN}`);
+  assert.equal(found.year, null);
+  const [link] = await chatStock.resolveStockLinks(SHOP_A, [product._id]);
+  assert.equal(link.subtitle, `N${RUN}`);
+});
+
 test("search finds the stock number first and says why items can't be shared", async () => {
   const results = await chatStock.searchStock(SHOP_A, `L${RUN}`);
   assert.equal(results[0].sku, `L${RUN}`);

@@ -62,6 +62,11 @@ const { quoteCart, hasCalculatedShipping, findPickupOnlyTitles } = require("./sh
 const { computeOrderTotals } = require("../utils/orderTotals");
 const { addDays } = require("../utils/date");
 
+// Stripe refuses smaller AUD charges, which would strand the checkout.
+const MIN_CARD_CHARGE_CENTS = 50;
+const TOO_LITTLE_TO_CHARGE =
+  "This discount leaves nothing to pay by card. Add another item or choose delivery to use it.";
+
 function httpError(message, status) {
   return Object.assign(new Error(message), { status });
 }
@@ -527,6 +532,7 @@ async function createOrder(
   });
   const { shipping_cost, discount } = priced;
   const { subtotal, tax_amount, gst_includes_shipping, total } = computeOrderTotals(priced.items, { shippingCost: shipping_cost });
+  if (discount && total < MIN_CARD_CHARGE_CENTS) throw httpError(TOO_LITTLE_TO_CHARGE, 400);
 
   return createWithRedemption(discount, { tenantId: tenant._id, customerEmail: customer.email, amount: priced.amount, orderTotal: total }, async (orderId) =>
     Order.create({

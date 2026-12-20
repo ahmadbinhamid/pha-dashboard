@@ -148,7 +148,7 @@ async function findCodeDiscount(tenantId, code, customerEmail) {
   return parent ? { ...parent, code: issued.code } : null;
 }
 
-// Whole-subtotal percent off; the brief's own minimum spend wording.
+// Off the whole subtotal, with the brief's own minimum spend wording.
 async function resolveOneTimeCode(tenantId, code, ctx) {
   const discount = await oneTimeCheckout.findCheckoutCode(tenantId, code, ctx.customerEmail);
   if (!discount) return null;

@@ -38,7 +38,7 @@ const UNIQUE_CODE = Object.freeze({
 
 const RECENT_REDEMPTIONS_LIMIT = 50;
 
-// Staff-issued single-use codes; each carries its own percent and minimum.
+// Staff-issued single-use codes; each carries its own amount and minimum.
 const ONE_TIME_DISCOUNT_STATUS = Object.freeze({ AVAILABLE: "available", REDEEMED: "redeemed", DISABLED: "disabled" });
 
 const ONE_TIME_DISCOUNT_EVENT = Object.freeze({
@@ -57,6 +57,8 @@ const ONE_TIME_DISCOUNT = Object.freeze({
   NAME: "One-time discount",
   PERCENT_MIN: 0.5,
   PERCENT_MAX: MAX_PERCENT_OFF,
+  AMOUNT_MIN: 1,
+  AMOUNT_MAX: 100_000,
   MIN_SPEND_MAX_CENTS: 100_000_000,
   // History entries kept per code; the oldest drop off first.
   EVENTS_MAX: 50,

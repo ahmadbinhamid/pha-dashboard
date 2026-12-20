@@ -1,9 +1,9 @@
 // models/OneTimeDiscount.js
-// A staff-issued, single-use code with its own percent off and minimum spend.
+// A staff-issued, single-use code for an amount or percent off.
 
 const { model, Schema } = require("mongoose");
 const { buildSchema } = require("./base.model");
-const { ONE_TIME_DISCOUNT_STATUS, ONE_TIME_DISCOUNT_EVENT } = require("../constants/discount.constants");
+const { DISCOUNT_TYPE, ONE_TIME_DISCOUNT_STATUS, ONE_TIME_DISCOUNT_EVENT } = require("../constants/discount.constants");
 
 const eventSchema = new Schema(
   {
@@ -21,8 +21,12 @@ const oneTimeDiscountSchema = buildSchema(
   {
     tenant_id: { type: Schema.Types.ObjectId, ref: "Tenant", required: true },
     code: { type: String, required: true, trim: true, uppercase: true },
-    percent_off: { type: Number, required: true },
-    minimum_order_cents: { type: Number, required: true, min: 0 },
+    discount_type: { type: String, enum: [DISCOUNT_TYPE.PERCENT, DISCOUNT_TYPE.FIXED], default: DISCOUNT_TYPE.PERCENT },
+    // One of these is set, matching discount_type.
+    percent_off: { type: Number, default: null },
+    amount_off_cents: { type: Number, default: null },
+    // 0 is no minimum.
+    minimum_order_cents: { type: Number, default: 0, min: 0 },
     customer_email: { type: String, default: null, trim: true, lowercase: true },
     created_by: { type: Schema.Types.ObjectId, ref: "User", required: true },
     status: { type: String, enum: Object.values(ONE_TIME_DISCOUNT_STATUS), default: ONE_TIME_DISCOUNT_STATUS.AVAILABLE },

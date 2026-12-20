@@ -116,8 +116,12 @@ export interface OneTimeDiscountOrderRef {
 export interface OneTimeDiscount {
   _id: string;
   code: string;
-  percent_off: number;
-  // Dollars; the server stores cents.
+  discount_type: OneTimeDiscountType;
+  // Set for percent codes, else null.
+  percent_off: number | null;
+  // Dollars, set for fixed codes, else null.
+  amount_off: number | null;
+  // Dollars; 0 is no minimum.
   minimum_spend: number;
   customer_email: string | null;
   created_by: OneTimeDiscountUser | null;
@@ -146,6 +150,8 @@ export interface OneTimeDiscountDetail extends OneTimeDiscount {
   events: OneTimeDiscountEvent[];
 }
 
+export type OneTimeDiscountType = Exclude<DiscountType, "free_shipping">;
+
 export type OneTimeDiscountStatusFilter = OneTimeDiscountStatus | "all";
 
 export interface OneTimeDiscountListParams {
@@ -156,7 +162,9 @@ export interface OneTimeDiscountListParams {
 }
 
 export interface GenerateOneTimeDiscountPayload {
-  minimum_spend: number;
-  percent_off: number;
+  discount_type: OneTimeDiscountType;
+  percent_off?: number;
+  amount_off?: number;
+  minimum_spend?: number;
   customer_email?: string;
 }

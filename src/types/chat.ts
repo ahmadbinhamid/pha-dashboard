@@ -1,13 +1,15 @@
 // Storefront live chat; mirrors the server Conversation/ChatMessage shapes.
 
 export type ConversationStatus = "bot" | "open" | "pending" | "closed";
-export type ChatSender = "visitor" | "staff" | "bot" | "system";
+// "note" is internal: the server never sends it to the visitor.
+export type ChatSender = "visitor" | "staff" | "bot" | "system" | "note";
 export type ChatTopic = "product" | "order" | "stock" | "general";
 export type ChatAvailabilityMode = "hours" | "staff_online" | "always";
 export type ConversationCloseReason = "manual" | "inactive";
-// Stored statuses plus "active" (open + pending), "inactive" and "all".
-export type ConversationStatusFilter = ConversationStatus | "active" | "inactive" | "all";
-export type ConversationAssignedFilter = "me" | "unassigned";
+// "active" is open + pending; "manual" and "inactive" split closed chats.
+export type ConversationStatusFilter = ConversationStatus | "active" | "manual" | "inactive";
+// "inbox" is live chats, "history" the closed ones.
+export type ConversationView = "inbox" | "history";
 
 export interface ChatCustomer {
   name: string;
@@ -56,6 +58,8 @@ export interface ChatMessage {
   prompt: string | null;
   author_name: string | null;
   links?: ChatStockLink[];
+  // On notes left with a handover: who it was for.
+  note_for?: string | null;
   created_at: string;
 }
 
@@ -68,14 +72,20 @@ export interface ConversationListParams {
   page: number;
   limit: number;
   status?: ConversationStatusFilter;
-  assigned?: ConversationAssignedFilter;
+  // "me", "unassigned" or a teammate's id.
+  assigned?: string;
   search?: string;
+  // When the chat closed, as instants; `to` is exclusive.
+  from?: string;
+  to?: string;
 }
 
 // PATCH /chat/conversations/:id: only the keys sent change.
 export interface ConversationUpdate {
   status?: Exclude<ConversationStatus, "bot">;
   assigned_to?: string | null;
+  // Internal; only sent along with assigned_to.
+  note?: string;
 }
 
 export interface StaffMessagePayload {

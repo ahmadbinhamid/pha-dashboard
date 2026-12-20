@@ -55,7 +55,7 @@ export function OneTimeDiscountsPanel() {
           <Can permission={PERMISSIONS.oneTimeDiscounts.create}>
             <Button size="sm" className="gap-1.5" onClick={() => setGenerating(true)}>
               <Plus className="h-4 w-4" />
-              Generate One-Time Discount
+              Create one-time discount
             </Button>
           </Can>
         }
@@ -107,12 +107,12 @@ export function OneTimeDiscountsPanel() {
         <EmptyState
           icon={Ticket}
           title={filtered ? "No codes match" : "No one-time discounts yet"}
-          description={filtered ? "Try another filter or search." : "Generate a code to reward a single customer."}
+          description={filtered ? "Try another filter or search." : "Create a code to reward a single customer."}
           className="py-10"
         />
       )}
 
-      <GenerateOneTimeDiscountModal open={generating} onOpenChange={setGenerating} onSendEmail={setEmailing} />
+      <GenerateOneTimeDiscountModal open={generating} onOpenChange={setGenerating} />
       <SendDiscountEmailModal discount={emailing} onOpenChange={(open) => !open && setEmailing(null)} />
       <OneTimeDiscountDetailModal discountId={viewingId} onOpenChange={(open) => !open && setViewingId(null)} />
       <ConfirmModal

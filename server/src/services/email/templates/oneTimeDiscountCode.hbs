@@ -19,12 +19,14 @@
   <table cellpadding="0" cellspacing="0" style="margin: 0 auto 20px; font-size: 15px; color: #333;">
     <tr>
       <td style="padding: 4px 16px 4px 0; color: #999;">Discount</td>
-      <td style="padding: 4px 0; font-weight: bold;">{{percent_off}}% OFF</td>
+      <td style="padding: 4px 0; font-weight: bold;">{{discount}} OFF</td>
     </tr>
+    {{#if minimum_spend}}
     <tr>
       <td style="padding: 4px 16px 4px 0; color: #999;">Minimum order spend</td>
       <td style="padding: 4px 0; font-weight: bold;">{{minimum_spend}}</td>
     </tr>
+    {{/if}}
   </table>
 
   <p style="color: #666; font-size: 14px; line-height: 1.5;">You can apply this code during checkout on our online store.</p>

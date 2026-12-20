@@ -282,7 +282,7 @@ async function sendSignupOfferCode({ to, code, offerLabel, minimumOrder, expires
 }
 
 /** Staff-sent, so transactional: no marketing consent applies. */
-async function sendOneTimeDiscountCode({ to, code, percentOff, minimumSpend, shopUrl, companyProfile, tenantId }) {
+async function sendOneTimeDiscountCode({ to, code, discount, minimumSpend, shopUrl, companyProfile, tenantId }) {
   const brand = tenantBrandVars(companyProfile);
   return enqueueEmailJob({
     ...tenantSender(companyProfile, tenantId),
@@ -291,7 +291,7 @@ async function sendOneTimeDiscountCode({ to, code, percentOff, minimumSpend, sho
     template: "oneTimeDiscountCode",
     variables: {
       code,
-      percent_off: percentOff,
+      discount,
       minimum_spend: minimumSpend,
       shop_url: shopUrl || null,
       logo_url: /^https?:\/\//.test(companyProfile?.logo_url || "") ? companyProfile.logo_url : null,

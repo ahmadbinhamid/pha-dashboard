@@ -11,8 +11,11 @@ const { PRODUCT_STATUS, STOCK_STATUS } = require("../../constants/product.consta
 const { UPLOAD_KIND } = require("../../constants/upload.constants");
 const { CHAT_LIMITS, STOCK_SHARE_BLOCK, STOCK_SHARE_BLOCK_MESSAGE } = require("../../constants/chat.constants");
 
-const yearRange = ({ year_from: from, year_to: to } = {}) =>
-  from && to && from !== to ? `${from}–${to}` : from || to ? String(from || to) : null;
+// A product with no fitment stores `vehicle: null`, which defaults don't catch.
+function yearRange(vehicle) {
+  const { year_from: from, year_to: to } = vehicle ?? {};
+  return from && to && from !== to ? `${from}–${to}` : from || to ? String(from || to) : null;
+}
 
 /** Why a product can't be shared as available, or null when it can. */
 function shareBlock(product) {
@@ -22,7 +25,7 @@ function shareBlock(product) {
   return null;
 }
 
-const vehicleLabel = (vehicle = {}) => [yearRange(vehicle), vehicle.make, vehicle.model].filter(Boolean).join(" ") || null;
+const vehicleLabel = (vehicle) => [yearRange(vehicle), vehicle?.make, vehicle?.model].filter(Boolean).join(" ") || null;
 
 const firstImage = (product) => product.attachments?.find((a) => a.type === UPLOAD_KIND.IMAGE)?.url ?? product.attachments?.[0]?.url ?? null;
 

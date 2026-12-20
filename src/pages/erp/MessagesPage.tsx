@@ -51,6 +51,7 @@ export default function MessagesPage() {
         <ConversationThread
           conversationId={selectedId}
           onBack={() => select(null)}
+          onOpenChat={select}
           className={cn(!selectedId && "max-lg:hidden")}
         />
       </div>

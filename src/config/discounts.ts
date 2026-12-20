@@ -5,6 +5,7 @@ import type {
   DiscountScope,
   DiscountStatus,
   DiscountType,
+  OneTimeDiscountType,
   OneTimeDiscountEventType,
   OneTimeDiscountStatus,
   OneTimeDiscountStatusFilter,
@@ -138,7 +139,11 @@ export const DISCOUNT_TEMPLATES = [
 }[];
 
 // Mirrors server ONE_TIME_DISCOUNT limits.
-export const ONE_TIME_DISCOUNT_LIMITS = { percentMin: 0.5, percentMax: MAX_PERCENT_OFF, minSpendMax: 1_000_000 } as const;
+export const ONE_TIME_DISCOUNT_LIMITS = { percentMin: 0.5, percentMax: MAX_PERCENT_OFF, amountMin: 1, amountMax: 100_000, minSpendMax: 1_000_000 } as const;
+export const ONE_TIME_DISCOUNT_TYPE_OPTIONS: SegmentedOption<OneTimeDiscountType>[] = [
+  { value: "fixed", label: "$ Off" },
+  { value: "percent", label: "% Off" },
+];
 export const ONE_TIME_DISCOUNT_PAGE_SIZE = 10;
 
 export const ONE_TIME_DISCOUNT_STATUS_CONFIG: Record<OneTimeDiscountStatus, { label: string; variant: "ok" | "muted" | "default" }> = {

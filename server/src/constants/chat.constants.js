@@ -7,7 +7,8 @@ const CONVERSATION_STATUS = Object.freeze({ BOT: "bot", OPEN: "open", PENDING: "
 // Why a closed thread closed; "inactive" is the 48-hour sweep.
 const CLOSE_REASON = Object.freeze({ MANUAL: "manual", INACTIVE: "inactive" });
 
-const MESSAGE_SENDER = Object.freeze({ VISITOR: "visitor", STAFF: "staff", BOT: "bot", SYSTEM: "system" });
+// note: written by staff for staff; it must never reach the visitor.
+const MESSAGE_SENDER = Object.freeze({ VISITOR: "visitor", STAFF: "staff", BOT: "bot", SYSTEM: "system", NOTE: "note" });
 
 const CHAT_TOPIC = Object.freeze({ PRODUCT: "product", ORDER: "order", STOCK: "stock", GENERAL: "general" });
 
@@ -43,6 +44,8 @@ const CHAT_LIMITS = Object.freeze({
   LINKS_MAX: 10,
   STOCK_SEARCH_LIMIT: 12,
   SEARCH_MAX: 60,
+  // Earlier chats listed for one customer.
+  PREVIOUS_MAX: 30,
 });
 
 // Why a stock record can't be shared as available in chat.
@@ -68,13 +71,19 @@ const CHAT_SYSTEM_LINE = Object.freeze({
 const CHAT_TOKEN_PURPOSE = "chat_visitor";
 
 const CHAT_ROOM = Object.freeze({
+  // Everyone on the inbox; counts who is online, never sent chat content.
   staff: (tenantId) => `chat-staff:${tenantId}`,
+  staffAll: (tenantId) => `chat-staff-all:${tenantId}`,
+  staffUnassigned: (tenantId) => `chat-staff-unassigned:${tenantId}`,
+  staffMember: (tenantId, userId) => `chat-staff-member:${tenantId}:${userId}`,
   conversation: (conversationId) => `chat:${conversationId}`,
 });
 
 const CHAT_EVENT = Object.freeze({
   MESSAGE: "chat:message",
   CONVERSATION: "chat:conversation",
+  // The chat changed hands; teammates who lost sight of it refetch.
+  MOVED: "chat:moved",
   TYPING: "chat:typing",
   READ: "chat:read",
   SUBSCRIBE: "chat:subscribe",

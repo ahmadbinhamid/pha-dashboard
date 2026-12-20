@@ -5,10 +5,10 @@ import type {
   ChatAvailabilityMode,
   ChatStockResult,
   ChatTopic,
-  ConversationAssignedFilter,
   ConversationStatus,
   ConversationStatusFilter,
   ConversationSummary,
+  ConversationView,
 } from "@/types/chat";
 
 type BadgeVariant = "default" | "ok" | "warn" | "danger" | "muted" | "outline";
@@ -17,6 +17,7 @@ type BadgeVariant = "default" | "ok" | "warn" | "danger" | "muted" | "outline";
 export const CHAT_EVENT = {
   MESSAGE: "chat:message",
   CONVERSATION: "chat:conversation",
+  MOVED: "chat:moved",
   TYPING: "chat:typing",
   SUBSCRIBE: "chat:subscribe",
 } as const;
@@ -54,18 +55,28 @@ export const CHAT_TOPIC_LABEL: Record<ChatTopic, string> = {
   general: "Something else",
 };
 
-export const CONVERSATION_STATUS_FILTER_OPTIONS: { value: ConversationStatusFilter; label: string }[] = [
-  { value: "active", label: "Active" },
-  { value: "open", label: "Needs reply" },
-  { value: "pending", label: "Awaiting customer" },
-  { value: "bot", label: "With assistant" },
-  { value: "closed", label: "Closed" },
-  { value: "inactive", label: "Closed – Inactive" },
-  { value: "all", label: "All" },
+export const CONVERSATION_VIEW_OPTIONS: { value: ConversationView; label: string }[] = [
+  { value: "inbox", label: "Inbox" },
+  { value: "history", label: "History" },
 ];
 
+// The first option is each view's default.
+export const CONVERSATION_VIEW_STATUSES: Record<ConversationView, { value: ConversationStatusFilter; label: string }[]> = {
+  inbox: [
+    { value: "active", label: "All open" },
+    { value: "open", label: "Needs reply" },
+    { value: "pending", label: "Awaiting customer" },
+    { value: "bot", label: "With assistant" },
+  ],
+  history: [
+    { value: "closed", label: "All closed" },
+    { value: "manual", label: "Closed by staff" },
+    { value: "inactive", label: "Closed – Inactive" },
+  ],
+};
+
 // "" is the unfiltered choice; SingleSelect values are strings.
-export const CONVERSATION_ASSIGNED_FILTER_OPTIONS: { value: ConversationAssignedFilter | ""; label: string }[] = [
+export const CONVERSATION_ASSIGNED_FILTER_OPTIONS: { value: string; label: string }[] = [
   { value: "", label: "Anyone" },
   { value: "me", label: "Assigned to me" },
   { value: "unassigned", label: "Unassigned" },

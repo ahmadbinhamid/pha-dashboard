@@ -3,46 +3,39 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
 import { SingleSelect } from "@/components/ui/SingleSelect";
-import { useChatAssignees, useUpdateConversation } from "@/hooks/useChat";
+import { ConversationOwner } from "@/components/messages/ConversationOwner";
+import { PreviousChats } from "@/components/messages/PreviousChats";
+import { useUpdateConversation } from "@/hooks/useChat";
 import { useMyAccess } from "@/hooks/useMyAccess";
 import { PERMISSIONS } from "@/config/permissions";
 import { CHAT_TOPIC_LABEL, CLOSED_INACTIVE_BADGE, CONVERSATION_STATUS_OPTIONS } from "@/config/chat";
+import { customerLabel } from "@/lib/chat/conversation";
 import { formatRelativeTime } from "@/utils/formatRelativeTime";
 import type { ConversationSummary, ConversationUpdate } from "@/types/chat";
 
 interface ConversationHeaderProps {
   conversation: ConversationSummary;
   // Narrow screens show one pane at a time, so the thread needs a way back.
-  onBack?: () => void;
+  onBack: () => void;
+  onOpenChat: (id: string) => void;
 }
 
-const UNASSIGNED = "";
-
-export function ConversationHeader({ conversation, onBack }: ConversationHeaderProps) {
+export function ConversationHeader({ conversation, onBack, onOpenChat }: ConversationHeaderProps) {
   const { customer, topic, page_url: pageUrl } = conversation;
   const { can } = useMyAccess();
-  const assignees = useChatAssignees();
   const update = useUpdateConversation(conversation._id);
   const canReply = can(PERMISSIONS.messages.reply);
-  const canAssign = can(PERMISSIONS.messages.assign);
 
-  const assigneeOptions = [
-    { value: UNASSIGNED, label: "Unassigned" },
-    ...assignees.map((a) => ({ value: a._id, label: a.name })),
-  ];
-  const save = (payload: ConversationUpdate) => update.mutate(payload);
   const closedInactive = conversation.status === "closed" && conversation.close_reason === "inactive";
 
   return (
     <div className="flex flex-wrap items-start gap-3 border-b border-border px-4 py-3">
-      {onBack && (
-        <Button variant="ghost" size="icon" className="h-9 w-9 lg:hidden" onClick={onBack} aria-label="Back to conversations">
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-      )}
+      <Button variant="ghost" size="icon" className="h-9 w-9 lg:hidden" onClick={onBack} aria-label="Back to conversations">
+        <ArrowLeft className="h-4 w-4" />
+      </Button>
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
-          <p className="truncate text-sm font-semibold text-fg">{customer.name || customer.email || "Website visitor"}</p>
+          <p className="truncate text-sm font-semibold text-fg">{customerLabel(customer)}</p>
           {closedInactive && (
             <Badge variant={CLOSED_INACTIVE_BADGE.variant} className="shrink-0 px-2 py-0.5 text-2xs">
               {CLOSED_INACTIVE_BADGE.label}
@@ -69,26 +62,19 @@ export function ConversationHeader({ conversation, onBack }: ConversationHeaderP
           )}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex items-center gap-2 max-sm:w-full max-sm:flex-wrap sm:shrink-0">
+        <PreviousChats conversation={conversation} onOpenChat={onOpenChat} />
         <SingleSelect
           size="sm"
           options={CONVERSATION_STATUS_OPTIONS}
           value={conversation.status === "bot" ? "" : conversation.status}
           placeholder="With assistant"
-          onChange={(v) => save({ status: v as ConversationUpdate["status"] })}
+          onChange={(v) => update.mutate({ status: v as ConversationUpdate["status"] })}
           disabled={!canReply || update.isPending}
           aria-label="Conversation status"
           className="w-44"
         />
-        <SingleSelect
-          size="sm"
-          options={assigneeOptions}
-          value={conversation.assigned_to?._id ?? UNASSIGNED}
-          onChange={(v) => save({ assigned_to: v || null })}
-          disabled={!canAssign || update.isPending}
-          aria-label="Assigned to"
-          className="w-44"
-        />
+        <ConversationOwner conversation={conversation} onLostAccess={onBack} />
       </div>
     </div>
   );

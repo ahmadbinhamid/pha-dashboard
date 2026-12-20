@@ -6,7 +6,7 @@ const OneTimeDiscount = require("../models/OneTimeDiscount");
 const Discount = require("../models/Discount");
 const DiscountCode = require("../models/DiscountCode");
 const { randomSuffix } = require("./discount-code.service");
-const { normalizeEmail, pushEvent } = require("./one-time-discount-checkout.service");
+const { normalizeEmail, pushEvent, requiredSpendCents } = require("./one-time-discount-checkout.service");
 const { getCompanyProfile } = require("./tenant-settings.service");
 const { getDefaultStorefrontHost } = require("./domain.service");
 const emailService = require("./email/email.service");
@@ -17,6 +17,7 @@ const { formatOrderNumber } = require("../utils/orderNumberFormat");
 const { logger } = require("../loaders/logging");
 const config = require("../config");
 const {
+  DISCOUNT_TYPE,
   ONE_TIME_DISCOUNT,
   ONE_TIME_DISCOUNT_STATUS: STATUS,
   ONE_TIME_DISCOUNT_EVENT: EVENT,
@@ -55,12 +56,20 @@ async function insertWithFreshCode(fields) {
 const orderRef = (order) =>
   order ? { _id: order._id, number: formatOrderNumber(order.order_number_prefix, order.order_number) } : null;
 
+const toCents = (dollars) => Math.round(dollars * 100);
+
+/** e.g. "$10" or "10%". */
+const discountLabel = (doc) =>
+  doc.discount_type === DISCOUNT_TYPE.FIXED ? formatDollars(doc.amount_off_cents) : `${doc.percent_off}%`;
+
 /** API shape: dollars for display, the order as a number to link to. */
 function toView(doc) {
-  const { minimum_order_cents: cents, redeemed_order_id: order, ...rest } = doc;
+  const { minimum_order_cents: cents, amount_off_cents: offCents, redeemed_order_id: order, ...rest } = doc;
   return {
     ...rest,
-    minimum_spend: cents / 100,
+    discount_type: rest.discount_type ?? DISCOUNT_TYPE.PERCENT,
+    amount_off: offCents == null ? null : offCents / 100,
+    minimum_spend: (cents ?? 0) / 100,
     redeemed_order_id: order?._id ?? order ?? null,
     redeemed_order: order?._id ? orderRef(order) : null,
   };
@@ -84,12 +93,14 @@ async function findOr404(tenantId, id, query = OneTimeDiscount.findOne({ _id: id
   return doc;
 }
 
-async function generate(tenantId, user, { percent_off, minimum_spend, customer_email }) {
+async function generate(tenantId, user, { discount_type, percent_off, amount_off, minimum_spend, customer_email }) {
+  const fixed = discount_type === DISCOUNT_TYPE.FIXED;
   const email = normalizeEmail(customer_email);
   const doc = await insertWithFreshCode({
     tenant_id: tenantId,
-    percent_off,
-    minimum_order_cents: Math.round(minimum_spend * 100),
+    discount_type: fixed ? DISCOUNT_TYPE.FIXED : DISCOUNT_TYPE.PERCENT,
+    ...(fixed ? { amount_off_cents: toCents(amount_off) } : { percent_off }),
+    minimum_order_cents: toCents(minimum_spend ?? 0),
     customer_email: email,
     created_by: user._id,
     events: [{ type: EVENT.GENERATED, by: user._id, email }],
@@ -143,8 +154,8 @@ async function sendEmail(tenantId, id, user, { email }) {
   await emailService.sendOneTimeDiscountCode({
     to,
     code: doc.code,
-    percentOff: doc.percent_off,
-    minimumSpend: formatDollars(doc.minimum_order_cents),
+    discount: discountLabel(doc),
+    minimumSpend: requiredSpendCents(doc) ? formatDollars(requiredSpendCents(doc)) : null,
     shopUrl,
     companyProfile,
     tenantId,

@@ -57,6 +57,15 @@ test("checkout explains a missed minimum spend in the brief's words", async () =
   });
 });
 
+test("a dollar code takes that amount off, with no minimum by default", async () => {
+  const doc = await oneTime.generate(SHOP_A, STAFF, { discount_type: "fixed", amount_off: 10 });
+  assert.deepEqual([doc.amount_off, doc.percent_off, doc.minimum_spend], [10, null, 0]);
+  assert.equal((await price(doc.code)).amount, 1000);
+  const cart = (cents) => [{ ...SMALL_CART[0], unit_price: cents }];
+  assert.equal((await price(doc.code, "jo@example.com", cart(1000))).amount, 1000);
+  await assert.rejects(price(doc.code, "jo@example.com", cart(999)), { message: /minimum spend requirement of \$10 / });
+});
+
 test("another store's code is not found", async () => {
   const { code } = await issue();
   await assert.rejects(price(code, "jo@example.com", CART, SHOP_B), { message: /not valid/ });

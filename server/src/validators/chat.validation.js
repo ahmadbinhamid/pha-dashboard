@@ -42,8 +42,11 @@ module.exports = {
   listConversations: {
     query: Joi.object({
       status: Joi.string().valid(...Object.values(CONVERSATION_STATUS), ...Object.values(STATUS_FILTER)),
-      assigned: Joi.string().valid("me", "unassigned"),
+      assigned: Joi.alternatives(Joi.string().valid("me", "unassigned"), objectId),
       search: Joi.string().trim().allow("").max(100),
+      // When the chat closed: from inclusive, to exclusive.
+      from: Joi.date().iso(),
+      to: Joi.date().iso(),
       page: Joi.number().integer().min(1),
       limit: Joi.number().integer().min(1).max(100),
     }),
@@ -56,13 +59,17 @@ module.exports = {
       product_ids: Joi.array().items(objectId).unique().max(CHAT_LIMITS.LINKS_MAX),
     }).or("body", "product_ids"),
   },
+  note: { ...byIdParam, body: Joi.object({ body: body.min(1).required() }) },
   stockSearch: { query: Joi.object({ search: Joi.string().trim().allow("").max(CHAT_LIMITS.SEARCH_MAX) }) },
   updateConversation: {
     ...byIdParam,
     body: Joi.object({
       status: Joi.string().valid(CONVERSATION_STATUS.OPEN, CONVERSATION_STATUS.PENDING, CONVERSATION_STATUS.CLOSED),
       assigned_to: objectId.allow(null),
-    }).min(1),
+      note: body.allow(""),
+    })
+      .or("status", "assigned_to")
+      .with("note", "assigned_to"),
   },
   updateSettings: {
     body: Joi.object({

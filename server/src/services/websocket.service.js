@@ -98,7 +98,7 @@ function onConnection(handler) {
   connectionHandlers.push(handler);
 }
 
-// No-op when neither a socket server nor an emitter is up (e.g. tests).
+// `room` may be a list; a no-op when no server or emitter is up (tests).
 function emitToRoom(room, event, payload) {
   const target = io ?? emitter;
   if (target) target.to(room).emit(event, payload);

@@ -30,16 +30,20 @@ function unusableMessage(doc, email) {
   return null;
 }
 
-/** The pricing engine's view: a storewide percent off the whole subtotal. */
+/** Cents the cart needs: $10 off also needs a cart of at least $10. */
+const requiredSpendCents = (doc) => Math.max(doc.minimum_order_cents ?? 0, doc.amount_off_cents ?? 0);
+
+/** The pricing engine's view: storewide, off the whole subtotal. */
 const toCheckoutDiscount = (doc) => ({
   _id: doc._id,
   one_time: true,
   name: ONE_TIME_DISCOUNT.NAME,
   code: doc.code,
   is_automatic: false,
-  discount_type: DISCOUNT_TYPE.PERCENT,
-  discount_value: doc.percent_off,
-  minimum_order: doc.minimum_order_cents / 100,
+  ...(doc.discount_type === DISCOUNT_TYPE.FIXED
+    ? { discount_type: DISCOUNT_TYPE.FIXED, discount_value: doc.amount_off_cents / 100 }
+    : { discount_type: DISCOUNT_TYPE.PERCENT, discount_value: doc.percent_off }),
+  minimum_order: requiredSpendCents(doc) / 100,
   scope: DISCOUNT_SCOPE.STOREWIDE,
   min_order_number: null,
   max_order_number: null,
@@ -127,6 +131,7 @@ async function redeemForOrder(order) {
 
 module.exports = {
   findCheckoutCode,
+  requiredSpendCents,
   minimumSpendMessage,
   reserveForOrder,
   releaseForOrder,

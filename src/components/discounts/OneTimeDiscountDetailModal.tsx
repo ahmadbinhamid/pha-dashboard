@@ -5,8 +5,8 @@ import { SkeletonText } from "@/components/ui/Skeleton";
 import { OneTimeDiscountStatusBadge } from "@/components/discounts/OneTimeDiscountStatusBadge";
 import { ONE_TIME_DISCOUNT_EVENT_LABEL } from "@/config/discounts";
 import { useOneTimeDiscount } from "@/hooks/useOneTimeDiscounts";
-import { personName } from "@/lib/discounts/oneTimeDiscount";
-import { formatCurrency, formatDateTime } from "@/utils/format";
+import { discountAmount, minimumSpend, personName } from "@/lib/discounts/oneTimeDiscount";
+import { formatDateTime } from "@/utils/format";
 import { cn } from "@/utils/cn";
 
 interface OneTimeDiscountDetailModalProps {
@@ -34,8 +34,8 @@ export function OneTimeDiscountDetailModal({ discountId, onOpenChange }: OneTime
             <CopyField value={d.code} />
             <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
               {[
-                { label: "Discount", value: `${d.percent_off}% off` },
-                { label: "Minimum spend", value: formatCurrency(d.minimum_spend) },
+                { label: "Discount", value: discountAmount(d) },
+                { label: "Minimum spend", value: minimumSpend(d) },
                 { label: "Customer email", value: d.customer_email ?? "—" },
                 { label: "Created by", value: personName(d.created_by) },
                 { label: "Created", value: formatDateTime(d.created_at) },

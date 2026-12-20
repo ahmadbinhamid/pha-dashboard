@@ -112,6 +112,7 @@ export const PERMISSIONS = {
   },
   messages: {
     view: "messages.view",
+    viewAll: "messages.view_all",
     reply: "messages.reply",
     shareStock: "messages.share_stock",
     assign: "messages.assign",

@@ -2,8 +2,8 @@ import Link from "@/components/ui/Link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/Table";
 import { OneTimeDiscountRowActionsMenu } from "@/components/discounts/OneTimeDiscountRowActionsMenu";
 import { OneTimeDiscountStatusBadge } from "@/components/discounts/OneTimeDiscountStatusBadge";
-import { formatCurrency, formatDateTime } from "@/utils/format";
-import { personName } from "@/lib/discounts/oneTimeDiscount";
+import { formatDateTime } from "@/utils/format";
+import { discountAmount, minimumSpend, personName } from "@/lib/discounts/oneTimeDiscount";
 import type { OneTimeDiscount } from "@/types/discount";
 
 interface OneTimeDiscountsTableProps {
@@ -46,8 +46,8 @@ export function OneTimeDiscountsTable({ items, onView, onCopy, onEmail, onDisabl
                   {d.code}
                 </button>
               </TableCell>
-              <TableCell className="text-right tabular-nums">{formatCurrency(d.minimum_spend)}</TableCell>
-              <TableCell className="text-right tabular-nums font-medium">{d.percent_off}% off</TableCell>
+              <TableCell className="text-right tabular-nums">{minimumSpend(d)}</TableCell>
+              <TableCell className="text-right tabular-nums font-medium">{discountAmount(d)}</TableCell>
               <TableCell className="text-fg/60">{d.customer_email ?? "—"}</TableCell>
               <TableCell className="text-fg/60">{personName(d.created_by)}</TableCell>
               <TableCell className="whitespace-nowrap text-fg/55">{formatDateTime(d.created_at)}</TableCell>

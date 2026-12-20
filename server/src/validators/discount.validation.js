@@ -66,8 +66,19 @@ const generateOneTime = {
       .min(0)
       .max(ONE_TIME_DISCOUNT.MIN_SPEND_MAX_CENTS / 100)
       .precision(2)
-      .required(),
-    percent_off: Joi.number().min(ONE_TIME_DISCOUNT.PERCENT_MIN).max(ONE_TIME_DISCOUNT.PERCENT_MAX).precision(2).required(),
+      .allow(null)
+      .default(0),
+    discount_type: Joi.string().valid(DISCOUNT_TYPE.PERCENT, DISCOUNT_TYPE.FIXED).default(DISCOUNT_TYPE.PERCENT),
+    percent_off: Joi.when("discount_type", {
+      is: DISCOUNT_TYPE.PERCENT,
+      then: Joi.number().min(ONE_TIME_DISCOUNT.PERCENT_MIN).max(ONE_TIME_DISCOUNT.PERCENT_MAX).precision(2).required(),
+      otherwise: Joi.forbidden(),
+    }),
+    amount_off: Joi.when("discount_type", {
+      is: DISCOUNT_TYPE.FIXED,
+      then: Joi.number().min(ONE_TIME_DISCOUNT.AMOUNT_MIN).max(ONE_TIME_DISCOUNT.AMOUNT_MAX).precision(2).required(),
+      otherwise: Joi.forbidden(),
+    }),
     customer_email: customerEmail.allow("", null),
   }),
 };

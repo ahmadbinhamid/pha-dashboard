@@ -1,47 +1,38 @@
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Mail, Ticket } from "lucide-react";
-import { Can } from "@/components/auth/Can";
 import { Button } from "@/components/ui/Button";
-import { CopyField } from "@/components/ui/CopyField";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
-import {
-  Modal,
-  ModalContent,
-  ModalDescription,
-  ModalFooter,
-  ModalHeader,
-  ModalTitle,
-} from "@/components/ui/Modal";
-import { PERMISSIONS } from "@/config/permissions";
+import { Modal, ModalContent, ModalDescription, ModalFooter, ModalHeader, ModalTitle } from "@/components/ui/Modal";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { OneTimeDiscountReady } from "@/components/discounts/OneTimeDiscountReady";
+import { ONE_TIME_DISCOUNT_TYPE_OPTIONS } from "@/config/discounts";
 import { useGenerateOneTimeDiscount } from "@/hooks/useOneTimeDiscounts";
-import { formatCurrency } from "@/utils/format";
-import {
-  generateOneTimeDiscountSchema,
-  type GenerateOneTimeDiscountValues,
-} from "@/lib/validation/oneTimeDiscount";
+import { generateOneTimeDiscountSchema, type GenerateOneTimeDiscountValues } from "@/lib/validation/oneTimeDiscount";
 import type { OneTimeDiscount } from "@/types/discount";
 
 interface GenerateOneTimeDiscountModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSendEmail: (discount: OneTimeDiscount) => void;
 }
 
-const EMPTY: GenerateOneTimeDiscountValues = { minimum_spend: "", percent_off: "", customer_email: "" };
+const EMPTY: GenerateOneTimeDiscountValues = { minimum_spend: "", discount_type: "fixed", value: "", customer_email: "" };
 
-/** Two steps: the form, then the new code with Copy and Send Email. */
-export function GenerateOneTimeDiscountModal({ open, onOpenChange, onSendEmail }: GenerateOneTimeDiscountModalProps) {
+/** Two steps: the form, then the new code to copy or send. */
+export function GenerateOneTimeDiscountModal({ open, onOpenChange }: GenerateOneTimeDiscountModalProps) {
   const generate = useGenerateOneTimeDiscount();
   const [created, setCreated] = useState<OneTimeDiscount | null>(null);
   const {
     register,
+    control,
+    watch,
+    clearErrors,
     handleSubmit,
     reset,
     formState: { errors },
   } = useForm<GenerateOneTimeDiscountValues>({ resolver: zodResolver(generateOneTimeDiscountSchema), defaultValues: EMPTY });
+  const fixed = watch("discount_type") === "fixed";
 
   const close = () => {
     reset(EMPTY);
@@ -49,12 +40,13 @@ export function GenerateOneTimeDiscountModal({ open, onOpenChange, onSendEmail }
     onOpenChange(false);
   };
 
-  const onSubmit = (values: GenerateOneTimeDiscountValues) =>
+  const onSubmit = ({ minimum_spend, discount_type, value, customer_email }: GenerateOneTimeDiscountValues) =>
     generate.mutate(
       {
-        minimum_spend: Number(values.minimum_spend),
-        percent_off: Number(values.percent_off),
-        ...(values.customer_email && { customer_email: values.customer_email }),
+        discount_type,
+        ...(discount_type === "fixed" ? { amount_off: Number(value) } : { percent_off: Number(value) }),
+        ...(minimum_spend && { minimum_spend: Number(minimum_spend) }),
+        ...(customer_email && { customer_email }),
       },
       { onSuccess: (res) => setCreated(res.data) },
     );
@@ -63,56 +55,54 @@ export function GenerateOneTimeDiscountModal({ open, onOpenChange, onSendEmail }
     <Modal open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <ModalContent>
         {created ? (
-          <>
-            <ModalHeader>
-              <div className="mb-1 flex h-11 w-11 items-center justify-center rounded-full bg-ok/10">
-                <Ticket className="h-5 w-5 text-ok" />
-              </div>
-              <ModalTitle>Discount code ready</ModalTitle>
-              <ModalDescription>
-                {created.percent_off}% off orders of {formatCurrency(created.minimum_spend)} or more. It works once.
-              </ModalDescription>
-            </ModalHeader>
-            <CopyField value={created.code} />
-            <ModalFooter>
-              <Button type="button" variant="secondary" onClick={close}>
-                Done
-              </Button>
-              <Can permission={PERMISSIONS.oneTimeDiscounts.send}>
-                <Button
-                  type="button"
-                  className="gap-2"
-                  onClick={() => {
-                    const discount = created;
-                    close();
-                    onSendEmail(discount);
-                  }}
-                >
-                  <Mail className="h-4 w-4" />
-                  Send Email
-                </Button>
-              </Can>
-            </ModalFooter>
-          </>
+          <OneTimeDiscountReady discount={created} onDone={close} />
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)}>
+          <form onSubmit={handleSubmit(onSubmit)} noValidate>
             <ModalHeader>
-              <ModalTitle>Generate one-time discount</ModalTitle>
-              <ModalDescription>
-                A unique code for one customer. It can be used on one paid order only.
-              </ModalDescription>
+              <ModalTitle>Create one-time discount</ModalTitle>
+              <ModalDescription>A unique code for one customer. It can be used on one paid order only.</ModalDescription>
             </ModalHeader>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="Minimum spend ($)" htmlFor="otd-min" required error={errors.minimum_spend?.message}>
-                <Input id="otd-min" inputMode="decimal" placeholder="1000" autoFocus {...register("minimum_spend")} />
+            <div className="grid items-start gap-4 sm:grid-cols-2">
+              <FormField
+                label="Minimum spend ($)"
+                htmlFor="otd-min"
+                hint="Optional. Leave empty for no minimum."
+                error={errors.minimum_spend?.message}
+                className="sm:col-span-2"
+              >
+                <Input id="otd-min" inputMode="decimal" placeholder="No minimum" autoFocus {...register("minimum_spend")} />
               </FormField>
-              <FormField label="Percentage off (%)" htmlFor="otd-pct" required error={errors.percent_off?.message}>
-                <Input id="otd-pct" inputMode="decimal" placeholder="10" {...register("percent_off")} />
+              <FormField label="Discount type">
+                <Controller
+                  control={control}
+                  name="discount_type"
+                  render={({ field }) => (
+                    <SegmentedControl
+                      options={ONE_TIME_DISCOUNT_TYPE_OPTIONS}
+                      value={field.value}
+                      onChange={(next) => {
+                        field.onChange(next);
+                        clearErrors("value");
+                      }}
+                      ariaLabel="Discount type"
+                      fullWidth
+                    />
+                  )}
+                />
+              </FormField>
+              <FormField
+                label={fixed ? "Amount off ($)" : "Percentage off (%)"}
+                htmlFor="otd-value"
+                required
+                hint={fixed ? "The order must be at least this much." : undefined}
+                error={errors.value?.message}
+              >
+                <Input id="otd-value" inputMode="decimal" placeholder={fixed ? "20" : "10"} {...register("value")} />
               </FormField>
               <FormField
                 label="Customer email"
                 htmlFor="otd-email"
-                hint="Optional, for your records. You can email the code next."
+                hint="Optional. You can also add it when you send the code."
                 error={errors.customer_email?.message}
                 className="sm:col-span-2"
               >
@@ -124,7 +114,7 @@ export function GenerateOneTimeDiscountModal({ open, onOpenChange, onSendEmail }
                 Cancel
               </Button>
               <Button type="submit" disabled={generate.isPending}>
-                {generate.isPending ? "Generating…" : "Generate Code"}
+                {generate.isPending ? "Creating…" : "Create discount"}
               </Button>
             </ModalFooter>
           </form>

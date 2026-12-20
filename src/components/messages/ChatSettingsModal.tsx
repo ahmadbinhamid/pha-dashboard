@@ -1,9 +1,12 @@
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Users } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
+import { InlineNotice } from "@/components/ui/InlineNotice";
 import { Input } from "@/components/ui/Input";
+import Link from "@/components/ui/Link";
 import { Modal, ModalContent, ModalDescription, ModalFooter, ModalHeader, ModalTitle } from "@/components/ui/Modal";
 import { SingleSelect } from "@/components/ui/SingleSelect";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -138,6 +141,14 @@ export function ChatSettingsModal({ open, onOpenChange }: ChatSettingsModalProps
                 />
               )}
             />
+
+            <InlineNotice variant="info" icon={Users}>
+              Who can see a teammate's chats, or assign chats, is set per role in{" "}
+              <Link href="/settings/roles" className="font-medium text-accent hover:underline">
+                Settings › Roles
+              </Link>
+              .
+            </InlineNotice>
 
             <ModalFooter>
               <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>

@@ -7,6 +7,7 @@ import { ChatComposer } from "@/components/messages/ChatComposer";
 import { ChatMessageBubble } from "@/components/messages/ChatMessageBubble";
 import { ConversationHeader } from "@/components/messages/ConversationHeader";
 import {
+  useAddChatNote,
   useConversation,
   useConversationTyping,
   useMarkConversationRead,
@@ -18,14 +19,16 @@ import { cn } from "@/utils/cn";
 
 interface ConversationThreadProps {
   conversationId: string | null;
-  onBack?: () => void;
+  onBack: () => void;
+  onOpenChat: (id: string) => void;
   className?: string;
 }
 
-export function ConversationThread({ conversationId, onBack, className }: ConversationThreadProps) {
+export function ConversationThread({ conversationId, onBack, onOpenChat, className }: ConversationThreadProps) {
   const { data, isLoading, error } = useConversation(conversationId);
   const thread = data?.data;
   const send = useSendStaffMessage(conversationId ?? "");
+  const addNote = useAddChatNote(conversationId ?? "");
   const { visitorTyping, setTyping } = useConversationTyping(conversationId);
   const { can } = useMyAccess();
   const endRef = useRef<HTMLDivElement>(null);
@@ -63,7 +66,7 @@ export function ConversationThread({ conversationId, onBack, className }: Conver
 
   return (
     <Card className={cn("flex min-h-0 flex-col overflow-hidden", className)}>
-      <ConversationHeader conversation={conversation} onBack={onBack} />
+      <ConversationHeader conversation={conversation} onBack={onBack} onOpenChat={onOpenChat} />
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
         {messages.map((m) => (
           <ChatMessageBubble key={m._id} message={m} customerName={customerName} />
@@ -73,9 +76,11 @@ export function ConversationThread({ conversationId, onBack, className }: Conver
       </div>
       {canReply ? (
         <ChatComposer
+          key={conversation._id}
           onSend={(payload) => send.mutate(payload)}
+          onNote={(body) => addNote.mutate(body)}
           onTyping={setTyping}
-          sending={send.isPending}
+          sending={send.isPending || addNote.isPending}
           canShareStock={can(PERMISSIONS.messages.shareStock)}
           placeholder={conversation.status === "closed" ? "Reply to reopen this chat…" : undefined}
         />

@@ -191,10 +191,11 @@ const PERMISSION_GROUPS = [
     label: "Messages",
     description: "Live chat with shoppers on the website, and its settings.",
     actions: {
-      view: "See conversations and get new-chat alerts",
+      view: "See your own and unassigned chats, and get new-chat alerts",
+      view_all: "See chats and history assigned to other teammates",
       reply: "Reply to customers and close conversations",
       share_stock: "Share stock links in a reply",
-      assign: "Assign conversations to teammates",
+      assign: "Assign chats to teammates, with a note",
       manage: "Turn chat on or off and edit the greeting and hours",
     },
   },
