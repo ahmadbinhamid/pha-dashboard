@@ -25,6 +25,9 @@ const UPLOAD_TYPES = Object.freeze({
   "application/x-zip-compressed": type(".zip", UPLOAD_KIND.FILE, "zip"),
 });
 
+// Every file gets a fresh UUID name, so its URL never changes content.
+const UPLOAD_CACHE = Object.freeze({ maxAge: "30d", immutable: true });
+
 // Allowlisted extensions (legacy .jpeg too) and the signature each needs.
 const SIGNATURE_BY_EXTENSION = Object.freeze({
   ...Object.fromEntries(Object.values(UPLOAD_TYPES).map((t) => [t.ext, t.signature])),
@@ -74,6 +77,7 @@ const SPREADSHEET_TYPES = Object.freeze({
 });
 
 module.exports = {
+  UPLOAD_CACHE,
   SPREADSHEET_TYPES,
   UPLOAD_KIND,
   UPLOAD_TYPES,

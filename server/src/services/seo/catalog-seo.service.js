@@ -193,11 +193,16 @@ function groupModelsByMake(makes, models) {
     .sort((a, b) => a.make.localeCompare(b.make));
 }
 
-function cursorSitemapCategories(tenantId) {
-  return Category.find({ tenant_id: tenantId, "seo.noindex": { $ne: true } }).select("slug updated_at").lean().cursor();
+/** Categories with at least one part to show; empty pages read as thin. */
+async function cursorSitemapCategories(tenantId) {
+  const stocked = await Product.distinct("categories", publicProductFilter(tenantId));
+  return Category.find({ _id: { $in: stocked }, tenant_id: tenantId, "seo.noindex": { $ne: true } }).select("slug updated_at").lean().cursor();
 }
 
 module.exports = {
+  publicProductFilter,
+  FITMENTS_STAGE,
+  trimmed,
   listProductSeo,
   updateProductSeo,
   listCategorySeo,

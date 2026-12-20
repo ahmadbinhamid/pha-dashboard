@@ -19,6 +19,7 @@ const notFound = require("./middlewares/notFound");
 const errorHandler = require("./middlewares/errorHandler");
 const requestId = require("./middlewares/requestId");
 const uploadHeaders = require("./middlewares/uploadHeaders");
+const { UPLOAD_CACHE } = require("./constants/upload.constants");
 
 const app = express();
 
@@ -43,7 +44,7 @@ app.use(express.json({
 app.use(express.urlencoded({ extended: true }));
 app.use(compression());
 
-app.use("/uploads", uploadHeaders, express.static(config.uploads.dir));
+app.use("/uploads", uploadHeaders, express.static(config.uploads.dir, UPLOAD_CACHE));
 
 // Auto logging (request/response)
 app.use(requestLogger);

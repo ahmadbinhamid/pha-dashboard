@@ -16,7 +16,7 @@ test("titles follow the store's template and copy names the locality", () => {
   const s = buildSeoSuggestions({ siteName: "Parts Hub", titleTemplate: "%s | Parts Hub", address: "34 Killara Rd, Campbellfield VIC 3061" });
   assert.equal(s.page_meta.shop.meta_title, "Shop All Car Parts | Parts Hub");
   assert.match(s.default_description, /from Campbellfield VIC\.$/);
-  assert.equal(s.meta_templates.category.meta_title, "{name} | Parts Hub");
+  assert.equal(s.meta_templates.category.meta_title, "{name}: Genuine & Aftermarket Car Parts | Parts Hub");
 });
 
 test("no address and no template still give clean text", () => {

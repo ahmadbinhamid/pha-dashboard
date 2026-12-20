@@ -42,7 +42,7 @@ function templateSuggestions({ from, wrap }) {
       meta_description: `{title}{vehicle: fits }. {brand} {category}{part_number:, part no. }. Australia-wide delivery${from}.`,
     },
     category: {
-      meta_title: wrap("{name}"),
+      meta_title: wrap("{name}: Genuine & Aftermarket Car Parts"),
       meta_description: `Shop {name} online: genuine and aftermarket parts with fitment details, delivered Australia-wide${from}.`,
     },
     vehicle: {

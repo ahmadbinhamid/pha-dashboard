@@ -10,6 +10,7 @@ const articleService = require("./article.service");
 const pageService = require("./page.service");
 const redirectService = require("./redirect.service");
 const catalogSeo = require("./catalog-seo.service");
+const vehicleCategory = require("./vehicle-category.service");
 const { buildSeoSuggestions } = require("./seo-suggestions");
 const {
   SITEMAP_MAX_URLS,
@@ -130,11 +131,12 @@ async function collect(cursor, budget) {
 /** Every indexable non-product URL by type, plus the product file count. */
 async function getSitemapEntries(tenantId) {
   const budget = { left: SITEMAP_MAX_URLS };
-  const categories = await collect(catalogSeo.cursorSitemapCategories(tenantId), budget);
+  const categories = await collect(await catalogSeo.cursorSitemapCategories(tenantId), budget);
   const pages = await collect(pageService.cursorSitemapPages(tenantId), budget);
   const articles = await collect(articleService.cursorSitemapArticles(tenantId), budget);
-  const [vehicles, productCount] = await Promise.all([
-    catalogSeo.listVehicleLandings(tenantId),
+  const vehicles = await catalogSeo.listVehicleLandings(tenantId);
+  const [vehicleCategories, productCount] = await Promise.all([
+    vehicleCategory.listVehicleCategories(tenantId, vehicles),
     catalogSeo.countSitemapProducts(tenantId),
   ]);
   return {
@@ -142,6 +144,7 @@ async function getSitemapEntries(tenantId) {
     pages,
     articles,
     vehicles,
+    vehicle_categories: vehicleCategories,
     product_files: Math.ceil(productCount / SITEMAP_PRODUCTS_PER_FILE),
     truncated: budget.left <= 0,
   };

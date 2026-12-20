@@ -110,5 +110,8 @@ module.exports = {
   publicArticles: { query: Joi.object({ page: Joi.number().integer().min(1).max(500), tag: Joi.string().trim().max(TAG_MAX) }) },
   publicSlug: { params: Joi.object({ slug: Joi.string().trim().max(SLUG_MAX).required() }) },
   publicSitemapProducts: { query: Joi.object({ page: Joi.number().integer().min(1).max(1000) }) },
+  publicListingFacts: {
+    query: Joi.object({ make: Joi.string().trim().max(80), model: Joi.string().trim().max(80), category: objectId }).min(1),
+  },
   publicRedirect: { query: Joi.object({ path: Joi.string().trim().max(500).required() }) },
 };

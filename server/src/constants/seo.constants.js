@@ -19,6 +19,8 @@ const SITEMAP_MAX_URLS = 45000;
 const SITEMAP_PRODUCTS_PER_FILE = 10000;
 // Fewer published parts than this makes a vehicle page thin, so none.
 const VEHICLE_PAGE_MIN_PRODUCTS = 3;
+// Model codes named in a listing's copy, most common first.
+const LISTING_FACTS_MAX_SERIES = 6;
 const READING_WORDS_PER_MINUTE = 220;
 const EXCERPT_LENGTH = 200;
 
@@ -78,6 +80,7 @@ module.exports = {
   SITEMAP_MAX_URLS,
   SITEMAP_PRODUCTS_PER_FILE,
   VEHICLE_PAGE_MIN_PRODUCTS,
+  LISTING_FACTS_MAX_SERIES,
   READING_WORDS_PER_MINUTE,
   EXCERPT_LENGTH,
   PROTECTED_PATH_PREFIXES,
