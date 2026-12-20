@@ -15,24 +15,27 @@ import { DiscountTemplateMenu } from "@/components/discounts/DiscountTemplateMen
 import { DISCOUNT_LIST_FILTERS, DISCOUNTS_BASE_PATH, type DISCOUNT_TEMPLATES } from "@/config/discounts";
 import { PERMISSIONS } from "@/config/permissions";
 import { useToast } from "@/context";
+import { useListQuery } from "@/hooks/useListQuery";
 import { DISCOUNTS_QUERY_KEY, deleteDiscount, getDiscounts, updateDiscount } from "@/lib/api/discounts";
 import { duplicateFormValues, templateFormValues } from "@/lib/discounts/discountForm";
 import { filterDiscounts, overlappingAutomaticCount } from "@/lib/discounts/discountFilters";
 import { SIGNUP_POPUP_TAB_PATH } from "@/config/storefront";
 import type { Discount, DiscountListFilter } from "@/types/discount";
 
+const DEFAULT_FILTERS: { filter: DiscountListFilter } = { filter: "all" };
+const LIST_CONFIG = { options: { filter: DISCOUNT_LIST_FILTERS } };
+
 /** Storefront › Discounts: every promo code and automatic deal, one list. */
 export function DiscountsPanel({ promotedId }: { promotedId: string | null }) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [filter, setFilter] = useState<DiscountListFilter>("all");
-  const [search, setSearch] = useState("");
+  const { input, setInput, filters, setFilters } = useListQuery(DEFAULT_FILTERS, LIST_CONFIG);
   const [deleting, setDeleting] = useState<Discount | null>(null);
 
   const { data, isLoading } = useQuery({ queryKey: DISCOUNTS_QUERY_KEY, queryFn: getDiscounts });
   const discounts = data?.data ?? [];
-  const visible = filterDiscounts(discounts, filter, search);
+  const visible = filterDiscounts(discounts, filters.filter, input);
   const overlapping = overlappingAutomaticCount(discounts);
   const filterOptions = DISCOUNT_LIST_FILTERS.map((o) => ({ ...o, label: `${o.label} · ${filterDiscounts(discounts, o.value, "").length}` }));
 
@@ -84,10 +87,10 @@ export function DiscountsPanel({ promotedId }: { promotedId: string | null }) {
         }
       />
       <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <SegmentedControl options={filterOptions} value={filter} onChange={setFilter} ariaLabel="Filter discounts" size="sm" />
+        <SegmentedControl options={filterOptions} value={filters.filter} onChange={(filter) => setFilters({ filter })} ariaLabel="Filter discounts" size="sm" />
         <div className="relative w-full sm:max-w-60">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-fg/40" />
-          <Input size="sm" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or code…" className="pl-9" />
+          <Input size="sm" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Search name or code…" className="pl-9" />
         </div>
       </div>
       {overlapping > 1 ? (

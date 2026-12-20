@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BarChart2, DollarSign, Download, Lightbulb, Package, ShoppingCart, TrendingUp } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -27,17 +27,16 @@ import {
   getSalesPerformance,
   getTopCategories,
 } from "@/lib/api/reports";
+import { DEFAULT_RANGE_DAYS } from "@/config/dateRange";
 import { PAGE_REFETCH_MS } from "@/config/refresh";
+import { useDateRangeParam } from "@/hooks/useDateRangeParam";
 import { downloadPdf } from "@/utils/pdf";
 import { formatCurrencyFromCents } from "@/utils/format";
-import { formatDateRangeLabel, getPresetRange } from "@/utils/dateRange";
-import type { DateRangeValue } from "@/utils/dateRange";
+import { formatDateRangeLabel } from "@/utils/dateRange";
 import { MetricGrid } from "@/components/dashboard/MetricGrid";
 
-const DEFAULT_RANGE_DAYS = 7;
 export default function ReportsPage() {
-  // Defaults to last 7 days: most-checked range, and daily buckets label cleanly.
-  const [range, setRange] = useState<DateRangeValue>(() => getPresetRange(DEFAULT_RANGE_DAYS));
+  const [range, setRange] = useDateRangeParam(DEFAULT_RANGE_DAYS);
   const rangeParams = { from: range.from, to: range.to };
 
   const { data: summaryRes, isLoading: summaryLoading } = useQuery({

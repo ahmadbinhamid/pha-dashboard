@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { MessagesSquare, Search } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -8,15 +7,20 @@ import { Pagination } from "@/components/ui/Pagination";
 import { SingleSelect } from "@/components/ui/SingleSelect";
 import { ConversationListItem } from "@/components/messages/ConversationListItem";
 import { useConversations } from "@/hooks/useChat";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useListQuery } from "@/hooks/useListQuery";
 import {
   CHAT_PAGE_SIZE,
   CONVERSATION_ASSIGNED_FILTER_OPTIONS,
   CONVERSATION_STATUS_FILTER_OPTIONS,
 } from "@/config/chat";
-import { SEARCH_DEBOUNCE_MS } from "@/config/pagination";
 import { cn } from "@/utils/cn";
 import type { ConversationAssignedFilter, ConversationStatusFilter } from "@/types/chat";
+
+const DEFAULT_FILTERS: { status: ConversationStatusFilter; assigned: ConversationAssignedFilter | "" } = {
+  status: "active",
+  assigned: "",
+};
+const FILTER_OPTIONS = { status: CONVERSATION_STATUS_FILTER_OPTIONS, assigned: CONVERSATION_ASSIGNED_FILTER_OPTIONS };
 
 interface ConversationListProps {
   selectedId: string | null;
@@ -25,25 +29,18 @@ interface ConversationListProps {
 }
 
 export function ConversationList({ selectedId, onSelect, className }: ConversationListProps) {
-  const [input, setInput] = useState("");
-  const [status, setStatus] = useState<ConversationStatusFilter>("active");
-  const [assigned, setAssigned] = useState<ConversationAssignedFilter | "">("");
-  const [page, setPage] = useState(1);
-  const search = useDebouncedValue(input.trim(), SEARCH_DEBOUNCE_MS);
+  const { input, setInput, search, filters, setFilters, page, setPage } = useListQuery(DEFAULT_FILTERS, {
+    options: FILTER_OPTIONS,
+  });
 
   const { data, isLoading } = useConversations({
     page,
     limit: CHAT_PAGE_SIZE,
-    status,
-    assigned: assigned || undefined,
+    status: filters.status,
+    assigned: filters.assigned || undefined,
     search: search || undefined,
   });
   const result = data?.data;
-
-  const resetting = <T,>(set: (v: T) => void) => (v: T) => {
-    set(v);
-    setPage(1);
-  };
 
   return (
     <Card className={cn("flex min-h-0 flex-col overflow-hidden", className)}>
@@ -53,7 +50,7 @@ export function ConversationList({ selectedId, onSelect, className }: Conversati
           <Input
             placeholder="Search name, email or message…"
             value={input}
-            onChange={(e) => resetting(setInput)(e.target.value)}
+            onChange={(e) => setInput(e.target.value)}
             className="pl-9"
             aria-label="Search conversations"
           />
@@ -62,15 +59,15 @@ export function ConversationList({ selectedId, onSelect, className }: Conversati
           <SingleSelect
             size="sm"
             options={CONVERSATION_STATUS_FILTER_OPTIONS}
-            value={status}
-            onChange={(v) => resetting(setStatus)(v as ConversationStatusFilter)}
+            value={filters.status}
+            onChange={(v) => setFilters({ status: v as ConversationStatusFilter })}
             aria-label="Filter by status"
           />
           <SingleSelect
             size="sm"
             options={CONVERSATION_ASSIGNED_FILTER_OPTIONS}
-            value={assigned}
-            onChange={(v) => resetting(setAssigned)(v as ConversationAssignedFilter | "")}
+            value={filters.assigned}
+            onChange={(v) => setFilters({ assigned: v as ConversationAssignedFilter | "" })}
             placeholder="Anyone"
             aria-label="Filter by assignee"
           />

@@ -16,26 +16,25 @@ import { SingleSelect } from "@/components/ui/SingleSelect";
 import { SkeletonText } from "@/components/ui/Skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/Table";
 import { ContentStateBadge } from "@/components/seo/ContentStateBadge";
-import { DEFAULT_PAGE_SIZE, SEARCH_DEBOUNCE_MS } from "@/config/pagination";
 import { PERMISSIONS } from "@/config/permissions";
 import { CONTENT_STATUS_FILTER_OPTIONS, SEO_BASE_PATH } from "@/config/seo";
 import { useToast } from "@/context";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useListQuery } from "@/hooks/useListQuery";
 import { SEO_QUERY_KEY, deleteArticle, getArticleTags, getArticles } from "@/lib/api/seo";
 import type { Article, ContentStatus } from "@/types/seo";
 
 const ALL = "all";
 
+const DEFAULT_FILTERS = { status: ALL, tag: ALL };
+const LIST_CONFIG = { options: { status: CONTENT_STATUS_FILTER_OPTIONS } };
+
 export function ArticlesPanel() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
-  const [input, setInput] = useState("");
-  const search = useDebouncedValue(input.trim(), SEARCH_DEBOUNCE_MS);
-  const [status, setStatus] = useState(ALL);
-  const [tag, setTag] = useState(ALL);
+  const listQuery = useListQuery(DEFAULT_FILTERS, LIST_CONFIG);
+  const { input, setInput, search, filterCount, setFilters, page, setPage, limit, setLimit } = listQuery;
+  const { status, tag } = listQuery.filters;
   const [deleting, setDeleting] = useState<Article | null>(null);
 
   const params = {
@@ -64,33 +63,24 @@ export function ArticlesPanel() {
     onError: (err: Error) => toast({ title: "Couldn't delete the article", description: err.message, tone: "danger" }),
   });
 
-  const filter = (set: (v: string) => void) => (v: string) => {
-    set(v);
-    setPage(1);
-  };
-
   return (
     <Card>
       <div className="flex items-center gap-2 border-b border-border px-5 py-4 sm:justify-between">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <div className="relative min-w-0 flex-1 sm:max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg/40" />
-            <Input placeholder="Search articles…" value={input} onChange={(e) => { setInput(e.target.value); setPage(1); }} className="pl-9" />
+            <Input placeholder="Search articles…" value={input} onChange={(e) => setInput(e.target.value)} className="pl-9" />
           </div>
           <FilterGroup
-            activeCount={[status, tag].filter((v) => v !== ALL).length}
-            onClear={() => {
-              setStatus(ALL);
-              setTag(ALL);
-              setPage(1);
-            }}
+            activeCount={filterCount}
+            onClear={listQuery.clearFilters}
             filters={[
               {
                 id: "status",
                 label: "Status",
-                control: <SingleSelect options={CONTENT_STATUS_FILTER_OPTIONS} value={status} onChange={filter(setStatus)} className="sm:w-40 sm:shrink-0" />,
+                control: <SingleSelect options={CONTENT_STATUS_FILTER_OPTIONS} value={status} onChange={(v) => setFilters({ status: v })} className="sm:w-40 sm:shrink-0" />,
               },
-              { id: "tag", label: "Tag", control: <SingleSelect options={tagOptions} value={tag} onChange={filter(setTag)} className="sm:w-44 sm:shrink-0" /> },
+              { id: "tag", label: "Tag", control: <SingleSelect options={tagOptions} value={tag} onChange={(v) => setFilters({ tag: v })} className="sm:w-44 sm:shrink-0" /> },
             ]}
           />
         </div>
@@ -113,7 +103,7 @@ export function ArticlesPanel() {
       ) : articles.length === 0 ? (
         <EmptyState
           icon={Newspaper}
-          title={search || status !== ALL || tag !== ALL ? "No articles match" : "No articles yet"}
+          title={search || filterCount ? "No articles match" : "No articles yet"}
           description="Guides, how-tos and news bring shoppers in from Google and give you something to share."
         />
       ) : (
@@ -169,7 +159,7 @@ export function ArticlesPanel() {
         totalPages={data?.data?.totalPages ?? 1}
         totalItems={data?.data?.total ?? 0}
         itemsPerPage={limit}
-        onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        onLimitChange={setLimit}
         isLoading={isFetching}
         onPageChange={setPage}
       />

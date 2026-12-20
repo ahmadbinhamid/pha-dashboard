@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, ShoppingCart, Boxes, History } from "lucide-react";
 import { Card } from "@/components/ui/Card";
@@ -12,8 +10,8 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ActivityLogTable } from "@/components/activity/ActivityLogTable";
 import { listActivityLog, getActivityAnalytics } from "@/lib/api/dashboard";
-import { DEFAULT_PAGE_SIZE } from "@/config/pagination";
-import type { DateRangeValue } from "@/utils/dateRange";
+import { useListQuery } from "@/hooks/useListQuery";
+import { toDateRange } from "@/utils/dateRange";
 import type { ActivityEventType } from "@/types/dashboard";
 import { MetricGrid } from "@/components/dashboard/MetricGrid";
 import { ListSkeleton } from "@/components/ui/ListSkeleton";
@@ -25,107 +23,32 @@ const TYPE_FILTERS: { label: string; value: ActivityEventType | "" }[] = [
   { label: "Stock Changes", value: "stock" },
 ];
 
+const DEFAULT_FILTERS: { type: ActivityEventType | ""; from: string; to: string } = { type: "", from: "", to: "" };
+const LIST_CONFIG = { options: { type: TYPE_FILTERS } };
+
 export default function ActivityLogPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const type = (searchParams.get("type") ?? "") as ActivityEventType | "";
-  const from = searchParams.get("from") ?? "";
-  const to = searchParams.get("to") ?? "";
-  const page = parseInt(searchParams.get("page") ?? "1", 10);
-  const limit = parseInt(searchParams.get("limit") ?? String(DEFAULT_PAGE_SIZE), 10);
-
-  // Search stays out of the URL: a half-typed query isn't worth deep-linking
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [search]);
-
-  const setPage = useCallback(
-    (p: number) => {
-      setSearchParams((prev) => {
-        const next = new URLSearchParams(prev);
-        next.set("page", String(p));
-        return next;
-      }, { replace: true });
-    },
-    [setSearchParams],
+  const { input, setInput, search, filters, setFilters, clearFilters, page, setPage, limit, setLimit } = useListQuery(
+    DEFAULT_FILTERS,
+    LIST_CONFIG,
   );
-
-  const updateFilter = useCallback(
-    (key: string, value: string) => {
-      setSearchParams((prev) => {
-        const next = new URLSearchParams(prev);
-        if (value) next.set(key, value);
-        else next.delete(key);
-        next.set("page", "1");
-        return next;
-      }, { replace: true });
-    },
-    [setSearchParams],
-  );
-
-  // Sets from/to in one history entry; two updateFilter calls could race
-  const updateDateRange = useCallback(
-    (range: DateRangeValue) => {
-      setSearchParams((prev) => {
-        const next = new URLSearchParams(prev);
-        if (range.from) next.set("from", range.from);
-        else next.delete("from");
-        if (range.to) next.set("to", range.to);
-        else next.delete("to");
-        next.set("page", "1");
-        return next;
-      }, { replace: true });
-    },
-    [setSearchParams],
-  );
-
-  const clearFilters = useCallback(() => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      for (const key of ["type", "from", "to"]) next.delete(key);
-      next.set("page", "1");
-      return next;
-    }, { replace: true });
-  }, [setSearchParams]);
-
-  const setLimit = useCallback(
-    (l: number) => {
-      setSearchParams((prev) => {
-        const next = new URLSearchParams(prev);
-        next.set("limit", String(l));
-        next.set("page", "1");
-        return next;
-      }, { replace: true });
-    },
-    [setSearchParams],
-  );
-
-  // Compare to previous value, not a mounted flag, to survive StrictMode
-  const prevSearchRef = useRef(debouncedSearch);
-  useEffect(() => {
-    if (prevSearchRef.current === debouncedSearch) return;
-    prevSearchRef.current = debouncedSearch;
-    setPage(1);
-  }, [debouncedSearch, setPage]);
+  const { type } = filters;
+  const range = toDateRange(filters.from, filters.to);
 
   const { data, isLoading, isFetching } = useQuery({
-    queryKey: ["dashboard", "activity-log", { type, from, to, search: debouncedSearch, page, limit }],
+    queryKey: ["dashboard", "activity-log", { type, ...range, search, page, limit }],
     queryFn: () =>
       listActivityLog({
         type: type || undefined,
-        from: from || undefined,
-        to: to || undefined,
-        search: debouncedSearch || undefined,
+        ...range,
+        search: search || undefined,
         page,
         limit,
       }),
   });
 
   const { data: analyticsRes, isLoading: analyticsLoading } = useQuery({
-    queryKey: ["dashboard", "activity-log", "analytics", { from, to }],
-    queryFn: () => getActivityAnalytics({ from: from || undefined, to: to || undefined }),
+    queryKey: ["dashboard", "activity-log", "analytics", range],
+    queryFn: () => getActivityAnalytics(range),
   });
 
   const events = data?.data?.items ?? [];
@@ -144,7 +67,7 @@ export default function ActivityLogPage() {
         <MetricCard
           label="Total Events"
           value={analytics?.totalEvents ?? 0}
-          subLabel={from || to ? "In selected range" : "Last 14 days"}
+          subLabel={range.from ? "In selected range" : "Last 14 days"}
           icon={<Activity className="h-3.5 w-3.5" />}
           size="sm"
           loading={analyticsLoading}
@@ -170,28 +93,28 @@ export default function ActivityLogPage() {
           <Input
             type="search"
             placeholder="Search order #, customer, product…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
             className="h-9 min-w-0 flex-1 sm:max-w-96"
           />
           <div className="flex items-center gap-3">
             {isFetching && !isLoading && <span className="text-xs text-fg/40 max-sm:hidden">Updating…</span>}
             <FilterGroup
-              activeCount={(type ? 1 : 0) + (from || to ? 1 : 0)}
+              activeCount={(type ? 1 : 0) + (range.from ? 1 : 0)}
               onClear={clearFilters}
               filters={[
                 {
                   id: "type",
                   label: "Activity",
-                  control: <SingleSelect size="sm" options={TYPE_FILTERS} value={type} onChange={(v) => updateFilter("type", v)} />,
+                  control: <SingleSelect size="sm" options={TYPE_FILTERS} value={type} onChange={(v) => setFilters({ type: v as ActivityEventType | "" })} />,
                 },
                 {
                   id: "dates",
                   label: "Dates",
                   control: (
                     <DateRangePicker
-                      value={{ from: from || undefined, to: to || undefined }}
-                      onChange={updateDateRange}
+                      value={range}
+                      onChange={({ from = "", to = "" }) => setFilters({ from, to })}
                       placeholder="Last 14 days"
                       allowClear
                     />

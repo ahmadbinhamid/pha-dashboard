@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { MessageSquareHeart, Search, Smile, Star, ThumbsDown, TrendingUp } from "lucide-react";
@@ -12,13 +11,14 @@ import { SkeletonText } from "@/components/ui/Skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/Table";
 import { RatingStars } from "@/components/campaigns/RatingStars";
 import { FEEDBACK_RATING_FILTER_OPTIONS, LOW_RATING_MAX } from "@/config/followups";
-import { DEFAULT_PAGE_SIZE, SEARCH_DEBOUNCE_MS } from "@/config/pagination";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useListQuery } from "@/hooks/useListQuery";
 import { pluralize } from "@/utils/format";
 import { FEEDBACK_QUERY_KEY, getFeedback, getFeedbackStats } from "@/lib/api/followups";
 import { MetricGrid } from "@/components/dashboard/MetricGrid";
 
 const ALL = "all";
+const DEFAULT_FILTERS = { rating: ALL };
+const LIST_CONFIG = { options: { rating: FEEDBACK_RATING_FILTER_OPTIONS } };
 
 function ratingParams(filter: string) {
   if (filter === ALL) return {};
@@ -27,14 +27,13 @@ function ratingParams(filter: string) {
 }
 
 export function FeedbackPanel() {
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
-  const [input, setInput] = useState("");
-  const search = useDebouncedValue(input.trim(), SEARCH_DEBOUNCE_MS);
-  const [rating, setRating] = useState(ALL);
+  const { input, setInput, search, filters, filterCount, setFilters, page, setPage, limit, setLimit } = useListQuery(
+    DEFAULT_FILTERS,
+    LIST_CONFIG,
+  );
 
   const { data: statsRes, isLoading: statsLoading } = useQuery({ queryKey: [...FEEDBACK_QUERY_KEY, "stats"], queryFn: getFeedbackStats });
-  const params = { page, limit, search: search || undefined, ...ratingParams(rating) };
+  const params = { page, limit, search: search || undefined, ...ratingParams(filters.rating) };
   const { data, isLoading, isFetching } = useQuery({
     queryKey: [...FEEDBACK_QUERY_KEY, "list", params],
     queryFn: () => getFeedback(params),
@@ -70,10 +69,7 @@ export function FeedbackPanel() {
           icon={<ThumbsDown className="h-4 w-4" />}
           tone={stats?.low ? "warn" : "ok"}
           loading={statsLoading}
-          onClick={() => {
-            setRating("low");
-            setPage(1);
-          }}
+          onClick={() => setFilters({ rating: "low" })}
         />
         <MetricCard
           size="sm"
@@ -92,20 +88,14 @@ export function FeedbackPanel() {
             <Input
               placeholder="Search product, customer, comment…"
               value={input}
-              onChange={(e) => {
-                setInput(e.target.value);
-                setPage(1);
-              }}
+              onChange={(e) => setInput(e.target.value)}
               className="pl-9"
             />
           </div>
           <SingleSelect
             options={FEEDBACK_RATING_FILTER_OPTIONS}
-            value={rating}
-            onChange={(v) => {
-              setRating(v);
-              setPage(1);
-            }}
+            value={filters.rating}
+            onChange={(rating) => setFilters({ rating })}
             className="sm:w-48 sm:shrink-0"
           />
         </div>
@@ -116,7 +106,7 @@ export function FeedbackPanel() {
         ) : items.length === 0 ? (
           <EmptyState
             icon={MessageSquareHeart}
-            title={search || rating !== ALL ? "No feedback matches" : "No feedback yet"}
+            title={search || filterCount ? "No feedback matches" : "No feedback yet"}
             description="Ratings from follow-up emails land here. Switch on a follow-up in the Follow-ups tab to start asking."
           />
         ) : (
@@ -168,10 +158,7 @@ export function FeedbackPanel() {
           totalPages={data?.data?.totalPages ?? 1}
           totalItems={data?.data?.total ?? 0}
           itemsPerPage={limit}
-          onLimitChange={(l) => {
-            setLimit(l);
-            setPage(1);
-          }}
+          onLimitChange={setLimit}
           isLoading={isFetching}
           onPageChange={setPage}
         />

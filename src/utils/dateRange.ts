@@ -39,3 +39,14 @@ export function getPresetRange(days: number): Required<DateRangeValue> {
   from.setDate(to.getDate() - (days - 1));
   return { from: toIsoDate(from), to: toIsoDate(to) };
 }
+
+// A round trip also rejects impossible days such as 2026-02-31.
+function isIsoDate(value: string | null): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  return toIsoDate(parseIsoDate(value)) === value;
+}
+
+/** A range from raw URL text; `{}` unless both days are real and in order. */
+export function toDateRange(from: string | null, to: string | null): DateRangeValue {
+  return isIsoDate(from) && isIsoDate(to) && from <= to ? { from, to } : {};
+}

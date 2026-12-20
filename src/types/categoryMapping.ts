@@ -60,3 +60,5 @@ export interface CategoryMappingChange {
   external_category_id: string | null;
   external_category_name: string | null;
 }
+
+export type MappingFilter = "all" | "todo";

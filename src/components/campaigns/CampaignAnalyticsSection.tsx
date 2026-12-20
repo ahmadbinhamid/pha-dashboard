@@ -1,8 +1,8 @@
-import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { SingleSelect } from "@/components/ui/SingleSelect";
 import { CampaignMetricTiles } from "@/components/campaigns/CampaignMetricTiles";
 import { ANALYTICS_RANGE_OPTIONS, DEFAULT_ANALYTICS_RANGE } from "@/config/campaigns";
+import { useUrlParam } from "@/hooks/useUrlParam";
 import { CAMPAIGNS_QUERY_KEY, getCampaignAnalytics } from "@/lib/api/campaigns";
 import { DAY_MS } from "@/utils/dateTime";
 
@@ -13,7 +13,7 @@ const rangeFrom = (range: string) =>
 
 /** Headline performance across every campaign sent in the chosen range. */
 export function CampaignAnalyticsSection() {
-  const [range, setRange] = useState(DEFAULT_ANALYTICS_RANGE);
+  const [range, setRange] = useUrlParam<string>("range", DEFAULT_ANALYTICS_RANGE, ANALYTICS_RANGE_OPTIONS);
   const { data, isLoading } = useQuery({
     queryKey: [...CAMPAIGNS_QUERY_KEY, "analytics", range],
     queryFn: () => getCampaignAnalytics({ from: rangeFrom(range) }),

@@ -37,6 +37,7 @@ import {
   updateMember,
 } from "@/lib/api/access";
 import { PERMISSIONS } from "@/config/permissions";
+import { useListQuery } from "@/hooks/useListQuery";
 import { useMyAccess } from "@/hooks/useMyAccess";
 import type { Invitation, Member } from "@/types/access";
 
@@ -49,7 +50,7 @@ export function UsersTab() {
   const canInvite = can(PERMISSIONS.users.create);
   const canUpdate = can(PERMISSIONS.users.update);
 
-  const [search, setSearch] = useState("");
+  const { input: search, setInput: setSearch } = useListQuery();
   const [inviteOpen, setInviteOpen] = useState(false);
   const [roleTarget, setRoleTarget] = useState<Member | null>(null);
   const [removeTarget, setRemoveTarget] = useState<Member | null>(null);

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -19,13 +18,14 @@ import {
 } from "@/lib/api/dashboard";
 import { getTenantSettings } from "@/lib/api/tenantSettings";
 import { formatCurrency } from "@/utils/format";
+import { DEFAULT_RANGE_DAYS } from "@/config/dateRange";
 import { PAGE_REFETCH_MS } from "@/config/refresh";
-import { formatDateRangeLabel, getPresetRange } from "@/utils/dateRange";
-import type { DateRangeValue } from "@/utils/dateRange";
+import { formatDateRangeLabel } from "@/utils/dateRange";
 import { Boxes, AlertTriangle, Clock, LayoutDashboard, Radio } from "lucide-react";
 import { MetricGrid } from "@/components/dashboard/MetricGrid";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PERMISSIONS } from "@/config/permissions";
+import { useDateRangeParam } from "@/hooks/useDateRangeParam";
 import { useMyAccess } from "@/hooks/useMyAccess";
 import { cn } from "@/utils/cn";
 
@@ -46,7 +46,7 @@ export default function DashboardPage() {
   const showCriticalStock = can(WIDGET.criticalStock);
   const usesRange = showRevenue || showVolume;
   const isEmpty = !statCount && !usesRange && !showChannels && !showActivity && !showCriticalStock;
-  const [orderVolumeRange, setOrderVolumeRange] = useState<DateRangeValue>(() => getPresetRange(7));
+  const [orderVolumeRange, setOrderVolumeRange] = useDateRangeParam(DEFAULT_RANGE_DAYS);
 
   const { data: statsRes, isLoading: statsLoading } = useQuery({
     queryKey: ["dashboard", "stats"],

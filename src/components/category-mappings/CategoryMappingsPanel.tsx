@@ -5,10 +5,12 @@ import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { CategoryMappingRow } from "@/components/category-mappings/CategoryMappingRow";
-import { CategoryMappingsToolbar, type MappingFilter } from "@/components/category-mappings/CategoryMappingsToolbar";
+import { CategoryMappingsToolbar } from "@/components/category-mappings/CategoryMappingsToolbar";
 import { IntegrationFormActions } from "@/components/settings/integrations/IntegrationFormActions";
+import { MAPPING_FILTER_OPTIONS } from "@/config/categoryMappings";
 import { useToast } from "@/context";
 import { useDraft } from "@/hooks/useDraft";
+import { useUrlParam } from "@/hooks/useUrlParam";
 import { getCategoryMappingOverview, saveCategoryMappings } from "@/lib/api/categoryMappings";
 import {
   applyGoogleSuggestions,
@@ -18,6 +20,7 @@ import {
   rowProgress,
   toMappingDraft,
 } from "@/lib/categoryMappings/mappingDraft";
+import type { MappingFilter } from "@/types/categoryMapping";
 
 /** Each product category's default channel category, saved together. */
 export function CategoryMappingsPanel() {
@@ -26,7 +29,7 @@ export function CategoryMappingsPanel() {
   const { data, isLoading } = useQuery({ queryKey: ["category-mappings"], queryFn: getCategoryMappingOverview });
   const overview = data?.data;
   const { draft, setDraft, dirty, reset } = useDraft(overview, toMappingDraft);
-  const [filter, setFilter] = useState<MappingFilter>("all");
+  const [filter, setFilter] = useUrlParam<MappingFilter>("filter", "all", MAPPING_FILTER_OPTIONS);
   // Bumped on discard/save so eBay search boxes drop typed text.
   const [version, setVersion] = useState(0);
 

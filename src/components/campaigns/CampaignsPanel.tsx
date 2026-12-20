@@ -16,15 +16,16 @@ import { CampaignRowActionsMenu } from "@/components/campaigns/CampaignRowAction
 import { CampaignStatusBadge } from "@/components/campaigns/CampaignStatusBadge";
 import { FilterGroup } from "@/components/shared/FilterGroup";
 import { CAMPAIGNS_BASE_PATH, CAMPAIGN_STATUS_FILTER_OPTIONS, LIVE_RUN_REFETCH_MS } from "@/config/campaigns";
-import { DEFAULT_PAGE_SIZE, SEARCH_DEBOUNCE_MS } from "@/config/pagination";
 import { PERMISSIONS } from "@/config/permissions";
 import { useToast } from "@/context";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useListQuery } from "@/hooks/useListQuery";
 import { CAMPAIGNS_QUERY_KEY, deleteCampaign, duplicateCampaign, getCampaigns, pauseCampaign } from "@/lib/api/campaigns";
 import { describeRecurrence, describeRun, formatDateTime, isRunLive } from "@/lib/campaigns/campaignForm";
 import type { CampaignListItem, CampaignStatus } from "@/types/campaign";
 
 const ALL = "all";
+const DEFAULT_FILTERS = { status: ALL };
+const LIST_CONFIG = { options: { status: CAMPAIGN_STATUS_FILTER_OPTIONS } };
 
 /** What's next for the campaign, or what last happened. */
 function scheduleLabel(c: CampaignListItem) {
@@ -38,13 +39,10 @@ export function CampaignsPanel() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
-  const [searchInput, setSearchInput] = useState("");
-  const search = useDebouncedValue(searchInput.trim(), SEARCH_DEBOUNCE_MS);
-  const [status, setStatus] = useState(ALL);
+  const listQuery = useListQuery(DEFAULT_FILTERS, LIST_CONFIG);
+  const { input, setInput, search, filterCount, setFilters, page, setPage, limit, setLimit } = listQuery;
+  const { status } = listQuery.filters;
   const [deleteTarget, setDeleteTarget] = useState<CampaignListItem | null>(null);
-
 
   const params = { page, limit, search: search || undefined, status: status === ALL ? undefined : (status as CampaignStatus) };
   const { data, isLoading, isFetching } = useQuery({
@@ -94,17 +92,11 @@ export function CampaignsPanel() {
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <div className="relative min-w-0 flex-1 sm:max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg/40" />
-            <Input placeholder="Search campaigns…" value={searchInput} onChange={(e) => {
-                setSearchInput(e.target.value);
-                setPage(1);
-              }} className="pl-9" />
+            <Input placeholder="Search campaigns…" value={input} onChange={(e) => setInput(e.target.value)} className="pl-9" />
           </div>
           <FilterGroup
-            activeCount={status !== ALL ? 1 : 0}
-            onClear={() => {
-              setStatus(ALL);
-              setPage(1);
-            }}
+            activeCount={filterCount}
+            onClear={listQuery.clearFilters}
             filters={[
               {
                 id: "status",
@@ -113,10 +105,7 @@ export function CampaignsPanel() {
                   <SingleSelect
                     options={CAMPAIGN_STATUS_FILTER_OPTIONS}
                     value={status}
-                    onChange={(v) => {
-                      setStatus(v);
-                      setPage(1);
-                    }}
+                    onChange={(v) => setFilters({ status: v })}
                     className="sm:w-44 sm:shrink-0"
                   />
                 ),
@@ -143,7 +132,7 @@ export function CampaignsPanel() {
       ) : campaigns.length === 0 ? (
         <EmptyState
           icon={Megaphone}
-          title={search || status !== ALL ? "No campaigns match" : "No campaigns yet"}
+          title={search || filterCount ? "No campaigns match" : "No campaigns yet"}
           description="Send a one-off promotion, or set up a weekly or monthly newsletter to your subscribers."
         />
       ) : (
@@ -194,10 +183,7 @@ export function CampaignsPanel() {
         totalPages={data?.data?.totalPages ?? 1}
         totalItems={total}
         itemsPerPage={limit}
-        onLimitChange={(l) => {
-          setLimit(l);
-          setPage(1);
-        }}
+        onLimitChange={setLimit}
         isLoading={isFetching}
         onPageChange={setPage}
       />

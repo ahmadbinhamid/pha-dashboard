@@ -15,36 +15,36 @@ import { OneTimeDiscountDetailModal } from "@/components/discounts/OneTimeDiscou
 import { OneTimeDiscountsTable } from "@/components/discounts/OneTimeDiscountsTable";
 import { SendDiscountEmailModal } from "@/components/discounts/SendDiscountEmailModal";
 import { ONE_TIME_DISCOUNT_FILTERS, ONE_TIME_DISCOUNT_PAGE_SIZE } from "@/config/discounts";
-import { SEARCH_DEBOUNCE_MS } from "@/config/pagination";
 import { PERMISSIONS } from "@/config/permissions";
 import { useCopyText } from "@/hooks/useCopyText";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useListQuery } from "@/hooks/useListQuery";
 import { useDisableOneTimeDiscount, useOneTimeDiscounts } from "@/hooks/useOneTimeDiscounts";
 import type { OneTimeDiscount, OneTimeDiscountStatusFilter } from "@/types/discount";
+
+const DEFAULT_FILTERS: { status: OneTimeDiscountStatusFilter } = { status: "all" };
+// Prefixed: the shared discounts list sits on the same page.
+const LIST_CONFIG = { prefix: "code_", options: { status: ONE_TIME_DISCOUNT_FILTERS } };
 
 /** Storefront › Discounts: single-use codes staff issue to one customer. */
 export function OneTimeDiscountsPanel() {
   const navigate = useNavigate();
   const copy = useCopyText();
   const disable = useDisableOneTimeDiscount();
-  const [status, setStatus] = useState<OneTimeDiscountStatusFilter>("all");
-  const [input, setInput] = useState("");
-  const [page, setPage] = useState(1);
+  const { input, setInput, search, filters, filterCount, setFilters, page, setPage } = useListQuery(DEFAULT_FILTERS, LIST_CONFIG);
   const [generating, setGenerating] = useState(false);
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [emailing, setEmailing] = useState<OneTimeDiscount | null>(null);
   const [disabling, setDisabling] = useState<OneTimeDiscount | null>(null);
-  const search = useDebouncedValue(input.trim(), SEARCH_DEBOUNCE_MS);
 
   const { data, isLoading } = useOneTimeDiscounts({
     page,
     limit: ONE_TIME_DISCOUNT_PAGE_SIZE,
-    ...(status !== "all" && { status }),
+    ...(filters.status !== "all" && { status: filters.status }),
     ...(search && { search }),
   });
   const list = data?.data;
   const items = list?.items ?? [];
-  const filtered = status !== "all" || Boolean(search);
+  const filtered = filterCount > 0 || Boolean(search);
 
   return (
     <Card>
@@ -63,11 +63,8 @@ export function OneTimeDiscountsPanel() {
       <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <SegmentedControl
           options={ONE_TIME_DISCOUNT_FILTERS}
-          value={status}
-          onChange={(v) => {
-            setStatus(v);
-            setPage(1);
-          }}
+          value={filters.status}
+          onChange={(status) => setFilters({ status })}
           ariaLabel="Filter one-time discounts"
           size="sm"
         />
@@ -76,10 +73,7 @@ export function OneTimeDiscountsPanel() {
           <Input
             size="sm"
             value={input}
-            onChange={(e) => {
-              setInput(e.target.value);
-              setPage(1);
-            }}
+            onChange={(e) => setInput(e.target.value)}
             placeholder="Search code or email…"
             className="pl-9"
           />

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -20,6 +19,7 @@ import { EMPTY_ANNOUNCEMENT, STOREFRONT_TABS } from "@/config/storefront";
 import { useOrgSettings } from "@/context/orgSettings";
 import { PageHeaderActionsScope } from "@/context/pageHeaderActions";
 import { useMyAccess } from "@/hooks/useMyAccess";
+import { useTabParam } from "@/hooks/useTabParam";
 import { getCategories } from "@/lib/api/categories";
 import { getDomains } from "@/lib/api/domains";
 import { getProducts } from "@/lib/api/products";
@@ -31,15 +31,13 @@ const PREVIEW_PRODUCT_COUNT = 8;
 const FALLBACK_HOST = "yourstore.com.au";
 
 export default function StorefrontPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const param = searchParams.get("tab") as StorefrontTab | null;
   const { can } = useMyAccess();
   const canEdit = can(PERMISSIONS.storefront.update);
   const canSeeShared = can(PERMISSIONS.discounts.view);
   const canSeeOneTime = can(PERMISSIONS.oneTimeDiscounts.view);
   const canSeeDiscounts = canSeeShared || canSeeOneTime;
-  const allowed = param && STOREFRONT_TABS.includes(param) && (param !== "discounts" || canSeeDiscounts);
-  const tab: StorefrontTab = allowed ? param : "hero";
+  const allowedTabs = STOREFRONT_TABS.filter((id) => id !== "discounts" || canSeeDiscounts);
+  const [tab, setTab] = useTabParam(allowedTabs, "hero");
   const { settings: org } = useOrgSettings();
 
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -62,17 +60,6 @@ export default function StorefrontPage() {
   const settings = data?.data;
   const categories = categoriesRes?.data?.items ?? [];
   const host = domainsRes?.data?.find((d) => d.is_default && d.status === "active")?.hostname ?? FALLBACK_HOST;
-
-  function setTab(next: StorefrontTab) {
-    setSearchParams(
-      (prev) => {
-        const params = new URLSearchParams(prev);
-        params.set("tab", next);
-        return params;
-      },
-      { replace: true },
-    );
-  }
 
   return (
     <StickyHeaderPage
