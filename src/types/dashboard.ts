@@ -1,3 +1,4 @@
+// Holds only the figures for the widgets this role can see.
 export interface DashboardStats {
   totalInventoryValue: number; // dollars
   // % change in inventory value over 7 days; null with no baseline.
@@ -12,11 +13,15 @@ export interface DashboardStats {
   channelsTotal: number;
 }
 
-export interface OrderVolumePoint {
+export interface OrderCountPoint {
   date: string; // yyyy-mm-dd
   orders: number;
-  revenueCents: number;
   items: number;
+}
+
+export interface OrderVolumePoint extends OrderCountPoint {
+  // This and byChannel are absent for roles without the revenue widget.
+  revenueCents: number;
   // Keyed by the ORDER_CHANNEL values present in this tenant's orders.
   byChannel: Record<string, number>;
 }

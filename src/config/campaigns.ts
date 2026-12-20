@@ -1,5 +1,6 @@
 // Campaign and contact option lists, labels and badges.
 
+import { PERMISSIONS, type Permission } from "@/config/permissions";
 import type {
   MergeTagOption,
   AudienceType,
@@ -27,6 +28,18 @@ export const CAMPAIGNS_TAB_LABEL: Record<CampaignsTab, string> = {
   feedback: "Feedback",
   contacts: "Contacts",
 };
+
+// Each tab is its own feature, so a role may hold some and not others.
+export const CAMPAIGNS_TAB_PERMISSION: Record<CampaignsTab, Permission> = {
+  campaigns: PERMISSIONS.campaigns.view,
+  automations: PERMISSIONS.automations.view,
+  "follow-ups": PERMISSIONS.followUps.view,
+  feedback: PERMISSIONS.feedback.view,
+  contacts: PERMISSIONS.contacts.view,
+};
+
+// The page opens for anyone who can see at least one of its tabs.
+export const CAMPAIGNS_PAGE_PERMISSIONS: readonly Permission[] = Object.values(CAMPAIGNS_TAB_PERMISSION);
 
 export const CAMPAIGN_STATUS_BADGE: Record<CampaignStatus, { label: string; variant: BadgeVariant }> = {
   draft: { label: "Draft", variant: "muted" },
@@ -145,8 +158,7 @@ export const TIMEZONE_OPTIONS = [
   { value: "Australia/Perth", label: "Perth (AWST)" },
 ];
 
-// Mirrors server MERGE_TAGS. `insert` is what the picker adds; `sample`
-// fills the inbox preview. A fallback goes after a bar: {{first_name|mate}}.
+// Mirrors server MERGE_TAGS; a fallback follows a bar: {{first_name|mate}}.
 export const MERGE_TAGS: MergeTagOption[] = [
   { name: "first_name", label: "First name", insert: "{{first_name|there}}", sample: "Sam" },
   { name: "last_name", label: "Last name", insert: "{{last_name}}", sample: "Taylor" },

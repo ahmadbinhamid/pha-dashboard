@@ -29,8 +29,8 @@ export function OneTimeDiscountRowActionsMenu({
 }: OneTimeDiscountRowActionsMenuProps) {
   const { can } = useMyAccess();
   const available = discount.status === "available";
-  const canEmail = available && can(PERMISSIONS.discounts.create);
-  const canDisable = available && can(PERMISSIONS.discounts.update);
+  const canEmail = available && can(PERMISSIONS.oneTimeDiscounts.send);
+  const canDisable = available && can(PERMISSIONS.oneTimeDiscounts.update);
 
   return (
     <DropdownMenu>

@@ -19,8 +19,8 @@ interface ContactRowActionsMenuProps {
 
 export function ContactRowActionsMenu({ contact, onEdit, onUnsubscribe, onDelete }: ContactRowActionsMenuProps) {
   const { can } = useMyAccess();
-  const canUpdate = can(PERMISSIONS.campaigns.update);
-  const canDelete = can(PERMISSIONS.campaigns.delete);
+  const canUpdate = can(PERMISSIONS.contacts.update);
+  const canDelete = can(PERMISSIONS.contacts.delete);
   if (!canUpdate && !canDelete) return null;
   return (
     <DropdownMenu>

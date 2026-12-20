@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { useMyAccess } from "@/hooks/useMyAccess";
-import type { Permission } from "@/config/permissions";
+import type { PermissionCheck } from "@/config/permissions";
 
 interface CanProps {
-  permission: Permission;
+  permission: PermissionCheck;
   children: ReactNode;
   fallback?: ReactNode;
 }

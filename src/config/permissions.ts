@@ -1,7 +1,18 @@
 // Permission keys, mirroring the server catalogue served by /roles/permissions.
 
 export const PERMISSIONS = {
-  dashboard: { view: "dashboard.view" },
+  dashboard: {
+    view: "dashboard.view",
+    inventoryValue: "dashboard.inventory_value",
+    lowStock: "dashboard.low_stock",
+    pendingOrders: "dashboard.pending_orders",
+    syncStability: "dashboard.sync_stability",
+    revenue: "dashboard.revenue",
+    orderVolume: "dashboard.order_volume",
+    channels: "dashboard.channels",
+    activity: "dashboard.activity",
+    criticalStock: "dashboard.critical_stock",
+  },
   products: {
     view: "products.view",
     create: "products.create",
@@ -36,6 +47,12 @@ export const PERMISSIONS = {
     update: "customers.update",
     delete: "customers.delete",
   },
+  businesses: {
+    view: "businesses.view",
+    create: "businesses.create",
+    update: "businesses.update",
+    delete: "businesses.delete",
+  },
   listings: {
     view: "listings.view",
     create: "listings.create",
@@ -57,6 +74,12 @@ export const PERMISSIONS = {
     update: "discounts.update",
     delete: "discounts.delete",
   },
+  oneTimeDiscounts: {
+    view: "one_time_discounts.view",
+    create: "one_time_discounts.create",
+    send: "one_time_discounts.send",
+    update: "one_time_discounts.update",
+  },
   seo: {
     view: "seo.view",
     create: "seo.create",
@@ -70,9 +93,30 @@ export const PERMISSIONS = {
     update: "campaigns.update",
     delete: "campaigns.delete",
     send: "campaigns.send",
-    export: "campaigns.export",
   },
-  messages: { view: "messages.view", reply: "messages.reply", assign: "messages.assign", manage: "messages.manage" },
+  automations: { view: "automations.view", update: "automations.update", send: "automations.send" },
+  followUps: {
+    view: "follow_ups.view",
+    create: "follow_ups.create",
+    update: "follow_ups.update",
+    delete: "follow_ups.delete",
+    send: "follow_ups.send",
+  },
+  feedback: { view: "feedback.view" },
+  contacts: {
+    view: "contacts.view",
+    create: "contacts.create",
+    update: "contacts.update",
+    delete: "contacts.delete",
+    export: "contacts.export",
+  },
+  messages: {
+    view: "messages.view",
+    reply: "messages.reply",
+    shareStock: "messages.share_stock",
+    assign: "messages.assign",
+    manage: "messages.manage",
+  },
   settings: { view: "settings.view", update: "settings.update" },
   integrations: { view: "integrations.view", update: "integrations.update" },
   users: { view: "users.view", create: "users.create", update: "users.update", delete: "users.delete" },
@@ -86,3 +130,6 @@ type PermissionCatalogue = typeof PERMISSIONS;
 export type Permission = {
   [G in keyof PermissionCatalogue]: PermissionCatalogue[G][keyof PermissionCatalogue[G]];
 }[keyof PermissionCatalogue];
+
+/** One permission, or a list where holding any one is enough. */
+export type PermissionCheck = Permission | readonly Permission[];

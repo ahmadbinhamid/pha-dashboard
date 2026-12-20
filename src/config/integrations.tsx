@@ -30,6 +30,8 @@ export type IntegrationDefinition = {
   needs?: string[];
   // Needed to save its form, when not integrations.update.
   permission?: Permission;
+  // Needed to read its status, when not integrations.view.
+  viewPermission?: Permission;
   // Platform registry key; unset means always offered (not registry-gated).
   registryKey?: string;
 };
@@ -110,6 +112,7 @@ export const INTEGRATION_CATALOGUE: IntegrationDefinition[] = [
     group: "operations",
     icon: (p) => <Truck {...p} />,
     needs: ["A Transdirect account", "Its API key, from the members area → API modules", "The postcode you ship from"],
+    viewPermission: PERMISSIONS.shipping.view,
     permission: PERMISSIONS.shipping.update,
   },
   {
@@ -143,17 +146,19 @@ export const INTEGRATION_STATUS_BADGE: Record<IntegrationStatus, { label: string
   not_connected: { label: "Not connected", variant: "muted" },
   error: { label: CHANNEL_NEEDS_ATTENTION_LABEL, variant: "danger" },
   unavailable: { label: CHANNEL_UNAVAILABLE_LABEL, variant: "muted" },
+  unknown: { label: "Couldn't check", variant: "warn" },
   coming_soon: { label: CHANNEL_COMING_SOON_LABEL, variant: "muted" },
   loading: { label: "Checking…", variant: "muted" },
 };
 
-/** Offered to this organisation; `enabled` undefined means not loaded yet. */
-export function isIntegrationOffered(integration: IntegrationDefinition, enabled: string[] | undefined): boolean {
+/** Offered to this user; `enabled` undefined means not loaded yet. */
+export function isIntegrationOffered(
+  integration: IntegrationDefinition,
+  enabled: string[] | undefined,
+  can: (permission: Permission) => boolean,
+): boolean {
+  if (integration.viewPermission && !can(integration.viewPermission)) return false;
   return !integration.registryKey || !enabled || enabled.includes(integration.registryKey);
-}
-
-export function findIntegration(id: string | undefined): IntegrationDefinition | undefined {
-  return INTEGRATION_CATALOGUE.find((i) => i.id === id);
 }
 
 export function integrationPath(id?: IntegrationId): string {

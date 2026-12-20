@@ -13,10 +13,11 @@ interface ChatComposerProps {
   sending: boolean;
   disabled?: boolean;
   placeholder?: string;
+  canShareStock: boolean;
 }
 
 /** Enter sends, Shift+Enter breaks the line, as in most chat tools. */
-export function ChatComposer({ onSend, onTyping, sending, disabled, placeholder }: ChatComposerProps) {
+export function ChatComposer({ onSend, onTyping, sending, disabled, placeholder, canShareStock }: ChatComposerProps) {
   const [draft, setDraft] = useState("");
   const [stock, setStock] = useState<ChatStockResult[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -44,17 +45,19 @@ export function ChatComposer({ onSend, onTyping, sending, disabled, placeholder 
         <SelectedStockChips items={stock} onRemove={(id) => setStock((prev) => prev.filter((s) => s._id !== id))} />
       )}
       <div className="flex items-end gap-2 p-3">
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          className="shrink-0"
-          disabled={disabled || stock.length >= CHAT_STOCK_LINKS_MAX}
-          onClick={() => setPickerOpen(true)}
-        >
-          <Link2 className="h-4 w-4" />
-          <span className="max-sm:sr-only">Add Link Stock</span>
-        </Button>
+        {canShareStock && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="shrink-0"
+            disabled={disabled || stock.length >= CHAT_STOCK_LINKS_MAX}
+            onClick={() => setPickerOpen(true)}
+          >
+            <Link2 className="h-4 w-4" />
+            <span className="max-sm:sr-only">Add Link Stock</span>
+          </Button>
+        )}
         <Textarea
           size="sm"
           rows={2}

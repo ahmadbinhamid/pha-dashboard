@@ -14,11 +14,11 @@ router.get("/", auth(), requirePermission("discounts.view"), asyncHandler(ctrl.l
 router.post("/", auth(), requirePermission("discounts.create"), validate(v.createDiscount), asyncHandler(ctrl.createDiscount));
 // Before /:id, which would otherwise swallow "one-time".
 const ot = "/one-time";
-router.get(ot, auth(), requirePermission("discounts.view"), pagination(), validate(v.listOneTime), asyncHandler(oneTime.list));
-router.post(ot, auth(), requirePermission("discounts.create"), validate(v.generateOneTime), asyncHandler(oneTime.generate));
-router.get(`${ot}/:id`, auth(), requirePermission("discounts.view"), validate(v.byIdParam), asyncHandler(oneTime.getDetail));
-router.post(`${ot}/:id/email`, auth(), requirePermission("discounts.create"), validate(v.emailOneTime), asyncHandler(oneTime.sendEmail));
-router.post(`${ot}/:id/disable`, auth(), requirePermission("discounts.update"), validate(v.byIdParam), asyncHandler(oneTime.disable));
+router.get(ot, auth(), requirePermission("one_time_discounts.view"), pagination(), validate(v.listOneTime), asyncHandler(oneTime.list));
+router.post(ot, auth(), requirePermission("one_time_discounts.create"), validate(v.generateOneTime), asyncHandler(oneTime.generate));
+router.get(`${ot}/:id`, auth(), requirePermission("one_time_discounts.view"), validate(v.byIdParam), asyncHandler(oneTime.getDetail));
+router.post(`${ot}/:id/email`, auth(), requirePermission("one_time_discounts.send"), validate(v.emailOneTime), asyncHandler(oneTime.sendEmail));
+router.post(`${ot}/:id/disable`, auth(), requirePermission("one_time_discounts.update"), validate(v.byIdParam), asyncHandler(oneTime.disable));
 
 router.get("/:id", auth(), requirePermission("discounts.view"), validate(v.byIdParam), asyncHandler(ctrl.getDiscount));
 router.patch("/:id", auth(), requirePermission("discounts.update"), validate(v.updateDiscount), asyncHandler(ctrl.updateDiscount));

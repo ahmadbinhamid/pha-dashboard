@@ -23,7 +23,8 @@ router.get("/settings", auth(), requirePermission("integrations.view"), asyncHan
 router.put("/settings", auth(), requirePermission("integrations.update"), validate(settingsV.updateSettings), asyncHandler(ctrl.updateSettings));
 router.get("/category-suggestions", auth(), requirePermission("listings.view"), asyncHandler(ctrl.getCategorySuggestions));
 router.get("/condition-policies", auth(), requirePermission("listings.view"), asyncHandler(ctrl.getConditionPolicies));
-router.get("/business-policies", auth(), requirePermission("listings.view"), asyncHandler(ctrl.getBusinessPolicies));
+// The eBay settings form needs these without the listings module.
+router.get("/business-policies", auth(), requirePermission("listings.view", "integrations.view"), asyncHandler(ctrl.getBusinessPolicies));
 router.get("/category-aspects", auth(), requirePermission("listings.view"), asyncHandler(ctrl.getCategoryAspects));
 
 // ── eBay listings: list/read/delete/push stay eBay-shaped ──

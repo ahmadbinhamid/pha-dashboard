@@ -11,12 +11,12 @@ const ctrl = require("../controllers/business.controller");
 // Businesses only exist to group customers, so customer access governs them.
 router.use(auth());
 
-router.get("/", requirePermission("customers.view"), pagination(), validate(v.listBusinesses), asyncHandler(ctrl.getBusinesses));
-// Before "/:id", which would otherwise read "options" as a business id.
-router.get("/options", requirePermission("customers.view"), asyncHandler(ctrl.getBusinessOptions));
-router.get("/:id", requirePermission("customers.view"), validate(v.byIdParam), asyncHandler(ctrl.getBusiness));
-router.post("/", requirePermission("customers.create"), validate(v.createBusiness), asyncHandler(ctrl.createBusiness));
-router.put("/:id", requirePermission("customers.update"), validate({ ...v.byIdParam, ...v.updateBusiness }), asyncHandler(ctrl.updateBusiness));
-router.delete("/:id", requirePermission("customers.delete"), validate(v.byIdParam), asyncHandler(ctrl.deleteBusiness));
+router.get("/", requirePermission("businesses.view"), pagination(), validate(v.listBusinesses), asyncHandler(ctrl.getBusinesses));
+// Names only, for pickers; before "/:id", which would match "options".
+router.get("/options", requirePermission("businesses.view", "customers.view", "campaigns.view"), asyncHandler(ctrl.getBusinessOptions));
+router.get("/:id", requirePermission("businesses.view"), validate(v.byIdParam), asyncHandler(ctrl.getBusiness));
+router.post("/", requirePermission("businesses.create"), validate(v.createBusiness), asyncHandler(ctrl.createBusiness));
+router.put("/:id", requirePermission("businesses.update"), validate({ ...v.byIdParam, ...v.updateBusiness }), asyncHandler(ctrl.updateBusiness));
+router.delete("/:id", requirePermission("businesses.delete"), validate(v.byIdParam), asyncHandler(ctrl.deleteBusiness));
 
 module.exports = router;

@@ -39,7 +39,7 @@ export function AutomationsPanel() {
           <AutomationCard
             key={a.kind}
             automation={a}
-            canToggle={can(PERMISSIONS.campaigns.send)}
+            canToggle={can(PERMISSIONS.automations.send)}
             toggling={toggle.isPending && toggle.variables?.kind === a.kind}
             onToggle={(enabled) => toggle.mutate({ kind: a.kind, enabled })}
             onEdit={() => navigate(`${AUTOMATIONS_BASE_PATH}/${a.kind}`)}

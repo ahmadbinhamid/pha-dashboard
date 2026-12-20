@@ -1,11 +1,12 @@
 // controllers/dashboard.controller.js
 
 const dashboardService = require("../services/dashboard.service");
+const { DASHBOARD_WIDGET } = require("../constants/dashboard.constants");
 const { success, systemfailure } = require("../utils/http/response");
 
 exports.getStats = async (req, res) => {
   try {
-    const stats = await dashboardService.getStats(req.tenantId);
+    const stats = await dashboardService.getStats(req.tenantId, req.widgets);
     return success(res, stats);
   } catch (err) {
     return systemfailure(res, err);
@@ -24,7 +25,12 @@ exports.getChannels = async (req, res) => {
 exports.getOrderVolume = async (req, res) => {
   try {
     const { days, from, to } = req.query;
-    const trend = await dashboardService.getOrderVolumeTrend(req.tenantId, { days, from, to });
+    const trend = await dashboardService.getOrderVolumeTrend(req.tenantId, {
+      days,
+      from,
+      to,
+      withRevenue: req.widgets.has(DASHBOARD_WIDGET.REVENUE),
+    });
     return success(res, trend);
   } catch (err) {
     return systemfailure(res, err);

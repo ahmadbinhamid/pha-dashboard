@@ -2,12 +2,14 @@
 // Creates a fully configured dealer, or nothing at all.
 
 const Tenant = require("../models/Tenant");
+const Location = require("../models/Location");
 const Role = require("../models/Role");
 const Membership = require("../models/Membership");
 const Invitation = require("../models/Invitation");
 const User = require("../models/User");
 const { createTenantRecord } = require("./tenant.service");
 const { seedSystemRoles, seedRoleTemplates } = require("./role.service");
+const { seedMainWarehouse } = require("./warehouse-seed.service");
 const inviteService = require("./invite.service");
 const { logger } = require("../loaders/logging");
 const { ALL_PERMISSIONS } = require("../config/permissions");
@@ -42,6 +44,7 @@ async function rollbackTenant(tenantId) {
       Invitation.collection.deleteMany({ tenant_id: tenantId }),
       Membership.collection.deleteMany({ tenant_id: tenantId }),
       Role.collection.deleteMany({ tenant_id: tenantId }),
+      Location.collection.deleteMany({ tenant_id: tenantId }),
       // Pending accounts made here belong to this tenant only.
       User.collection.deleteMany({ tenant_id: tenantId, status: USER_STATUS.INVITED }),
     ]);
@@ -90,6 +93,7 @@ async function provisionDealer({ profile, modules, integrations, onboardingAppli
   try {
     await seedSystemRoles(tenant._id);
     await seedRoleTemplates(tenant._id);
+    await seedMainWarehouse(tenant._id);
     const { firstName, lastName } = splitName(admin.name);
     const owner = await inviteService.inviteDealerAdmin({
       tenantId: tenant._id,

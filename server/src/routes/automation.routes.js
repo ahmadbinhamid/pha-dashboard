@@ -8,12 +8,12 @@ const validate = require("../middlewares/validate");
 const v = require("../validators/automation.validation");
 const ctrl = require("../controllers/automation.controller");
 
-const canView = requirePermission("campaigns.view");
+const canView = requirePermission("automations.view");
 
 router.get("/automations", auth(), canView, asyncHandler(ctrl.listAutomations));
 router.get("/automations/:kind", auth(), canView, validate(v.kindParam), asyncHandler(ctrl.getAutomation));
-router.patch("/automations/:kind", auth(), requirePermission("campaigns.update"), validate(v.updateAutomation), asyncHandler(ctrl.updateAutomation));
-router.post("/automations/:kind/enabled", auth(), requirePermission("campaigns.send"), validate(v.setEnabled), asyncHandler(ctrl.setEnabled));
+router.patch("/automations/:kind", auth(), requirePermission("automations.update"), validate(v.updateAutomation), asyncHandler(ctrl.updateAutomation));
+router.post("/automations/:kind/enabled", auth(), requirePermission("automations.send"), validate(v.setEnabled), asyncHandler(ctrl.setEnabled));
 router.post("/automations/:kind/preview", auth(), canView, validate(v.previewAutomation), asyncHandler(ctrl.previewAutomation));
 
 module.exports = router;

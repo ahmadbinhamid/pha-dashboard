@@ -8,6 +8,7 @@ export type IntegrationStatus =
   | "not_connected"
   | "error"
   | "unavailable"
+  | "unknown"
   | "coming_soon"
   | "loading";
 

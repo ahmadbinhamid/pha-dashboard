@@ -59,7 +59,7 @@ export function ContactsPanel() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkMode, setBulkMode] = useState<"add" | "remove" | null>(null);
   const { can } = useMyAccess();
-  const canBulk = can(PERMISSIONS.campaigns.update);
+  const canBulk = can(PERMISSIONS.contacts.update);
 
 
   const filters: ContactFilters = {
@@ -163,13 +163,13 @@ export function ContactsPanel() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {isFetching && !isLoading ? <span className="text-xs text-fg/40">Updating…</span> : null}
-            <Can permission={PERMISSIONS.campaigns.export}>
+            <Can permission={PERMISSIONS.contacts.export}>
               <Button variant="secondary" onClick={() => exportMutation.mutate()} disabled={exportMutation.isPending || !total}>
                 <Download className="h-4 w-4" />
                 Export
               </Button>
             </Can>
-            <Can permission={PERMISSIONS.campaigns.create}>
+            <Can permission={PERMISSIONS.contacts.create}>
               <Button variant="secondary" onClick={() => setImportOpen(true)}>
                 <Upload className="h-4 w-4" />
                 Import

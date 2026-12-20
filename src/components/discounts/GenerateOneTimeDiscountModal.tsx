@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Mail, Ticket } from "lucide-react";
+import { Can } from "@/components/auth/Can";
 import { Button } from "@/components/ui/Button";
 import { CopyField } from "@/components/ui/CopyField";
 import { FormField } from "@/components/ui/FormField";
@@ -14,6 +15,7 @@ import {
   ModalHeader,
   ModalTitle,
 } from "@/components/ui/Modal";
+import { PERMISSIONS } from "@/config/permissions";
 import { useGenerateOneTimeDiscount } from "@/hooks/useOneTimeDiscounts";
 import { formatCurrency } from "@/utils/format";
 import {
@@ -76,18 +78,20 @@ export function GenerateOneTimeDiscountModal({ open, onOpenChange, onSendEmail }
               <Button type="button" variant="secondary" onClick={close}>
                 Done
               </Button>
-              <Button
-                type="button"
-                className="gap-2"
-                onClick={() => {
-                  const discount = created;
-                  close();
-                  onSendEmail(discount);
-                }}
-              >
-                <Mail className="h-4 w-4" />
-                Send Email
-              </Button>
+              <Can permission={PERMISSIONS.oneTimeDiscounts.send}>
+                <Button
+                  type="button"
+                  className="gap-2"
+                  onClick={() => {
+                    const discount = created;
+                    close();
+                    onSendEmail(discount);
+                  }}
+                >
+                  <Mail className="h-4 w-4" />
+                  Send Email
+                </Button>
+              </Can>
             </ModalFooter>
           </>
         ) : (

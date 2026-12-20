@@ -7,7 +7,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { DashboardSectionLabel } from "@/components/dashboard/DashboardSectionLabel";
 import { DashboardStatTile } from "@/components/dashboard/DashboardStatTile";
 import { formatCurrencyFromCents } from "@/utils/format";
-import type { OrderVolumeMetric, OrderVolumePoint } from "@/types/dashboard";
+import { cn } from "@/utils/cn";
+import type { OrderCountPoint, OrderVolumeMetric, OrderVolumePoint } from "@/types/dashboard";
 import { SegmentedControl, type SegmentedOption } from "@/components/ui/SegmentedControl";
 
 const METRIC_TABS: SegmentedOption<OrderVolumeMetric>[] = [
@@ -15,6 +16,16 @@ const METRIC_TABS: SegmentedOption<OrderVolumeMetric>[] = [
   { value: "revenueCents", label: "Revenue" },
   { value: "items", label: "Items" },
 ];
+const COUNT_TABS = METRIC_TABS.filter((t) => t.value !== "revenueCents");
+
+type ChartPoint = OrderCountPoint & Partial<Pick<OrderVolumePoint, "revenueCents">>;
+
+interface OrderVolumeChartProps {
+  points: ChartPoint[];
+  loading?: boolean;
+  // Off for roles without the revenue widget; the API sends no money either.
+  showRevenue: boolean;
+}
 
 function formatDateLabel(dateStr: string) {
   const d = new Date(`${dateStr}T00:00:00`);
@@ -23,20 +34,22 @@ function formatDateLabel(dateStr: string) {
 
 function renderTooltip({ active, payload }: TooltipContentProps) {
   if (!active || !payload?.length) return null;
-  const point = payload[0].payload as OrderVolumePoint;
+  const point = payload[0].payload as ChartPoint;
   return (
     <ChartTooltipCard
       title={formatDateLabel(point.date)}
       rows={[
         { label: "Orders", value: point.orders },
-        { label: "Revenue", value: formatCurrencyFromCents(point.revenueCents) },
+        ...(point.revenueCents === undefined
+          ? []
+          : [{ label: "Revenue", value: formatCurrencyFromCents(point.revenueCents) }]),
         { label: "Items", value: point.items },
       ]}
     />
   );
 }
 
-export function OrderVolumeChart({ points, loading }: { points: OrderVolumePoint[]; loading?: boolean }) {
+export function OrderVolumeChart({ points, loading, showRevenue }: OrderVolumeChartProps) {
   const [metric, setMetric] = useState<OrderVolumeMetric>("orders");
 
   const data = useMemo(() => points.map((p) => ({ ...p, label: formatDateLabel(p.date) })), [points]);
@@ -46,7 +59,7 @@ export function OrderVolumeChart({ points, loading }: { points: OrderVolumePoint
       points.reduce(
         (acc, p) => ({
           orders: acc.orders + p.orders,
-          revenueCents: acc.revenueCents + p.revenueCents,
+          revenueCents: acc.revenueCents + (p.revenueCents ?? 0),
           items: acc.items + p.items,
         }),
         { orders: 0, revenueCents: 0, items: 0 },
@@ -68,7 +81,7 @@ export function OrderVolumeChart({ points, loading }: { points: OrderVolumePoint
             Order Volume &amp; Fulfillment
           </DashboardSectionLabel>
         </div>
-        <SegmentedControl size="sm" ariaLabel="Order metric" options={METRIC_TABS} value={metric} onChange={setMetric} className="shrink-0" />
+        <SegmentedControl size="sm" ariaLabel="Order metric" options={showRevenue ? METRIC_TABS : COUNT_TABS} value={metric} onChange={setMetric} className="shrink-0" />
       </div>
 
       <div className="mt-4 h-64 w-full">
@@ -87,15 +100,17 @@ export function OrderVolumeChart({ points, loading }: { points: OrderVolumePoint
               <YAxis yAxisId="revenue" hide domain={[0, (max: number) => max * revenueDomainMultiplier]} />
               <YAxis yAxisId="metric" orientation="right" hide domain={[0, (max: number) => max * 1.2]} />
               <Tooltip cursor={{ fill: "var(--color-border)", opacity: 0.3 }} content={renderTooltip} />
-              <Bar
-                yAxisId="revenue"
-                dataKey="revenueCents"
-                name="Revenue"
-                fill="var(--color-accent)"
-                fillOpacity={0.16}
-                radius={[6, 6, 0, 0]}
-                maxBarSize={32}
-              />
+              {showRevenue && (
+                <Bar
+                  yAxisId="revenue"
+                  dataKey="revenueCents"
+                  name="Revenue"
+                  fill="var(--color-accent)"
+                  fillOpacity={0.16}
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={32}
+                />
+              )}
               {showTrendLine && (
                 <Line
                   yAxisId="metric"
@@ -113,14 +128,16 @@ export function OrderVolumeChart({ points, loading }: { points: OrderVolumePoint
         )}
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-3 border-t border-border pt-4">
+      <div className={cn("mt-4 grid gap-3 border-t border-border pt-4", showRevenue ? "grid-cols-3" : "grid-cols-2")}>
         <DashboardStatTile variant="soft" loading={loading} label="Total Orders" value={totals.orders} />
-        <DashboardStatTile
-          variant="soft"
-          loading={loading}
-          label="Total Revenue"
-          value={<span className="text-ok">{formatCurrencyFromCents(totals.revenueCents)}</span>}
-        />
+        {showRevenue && (
+          <DashboardStatTile
+            variant="soft"
+            loading={loading}
+            label="Total Revenue"
+            value={<span className="text-ok">{formatCurrencyFromCents(totals.revenueCents)}</span>}
+          />
+        )}
         <DashboardStatTile
           variant="soft"
           loading={loading}

@@ -35,7 +35,9 @@ export default function StorefrontPage() {
   const param = searchParams.get("tab") as StorefrontTab | null;
   const { can } = useMyAccess();
   const canEdit = can(PERMISSIONS.storefront.update);
-  const canSeeDiscounts = can(PERMISSIONS.discounts.view);
+  const canSeeShared = can(PERMISSIONS.discounts.view);
+  const canSeeOneTime = can(PERMISSIONS.oneTimeDiscounts.view);
+  const canSeeDiscounts = canSeeShared || canSeeOneTime;
   const allowed = param && STOREFRONT_TABS.includes(param) && (param !== "discounts" || canSeeDiscounts);
   const tab: StorefrontTab = allowed ? param : "hero";
   const { settings: org } = useOrgSettings();
@@ -112,8 +114,10 @@ export default function StorefrontPage() {
             {canSeeDiscounts ? (
               <TabsContent value="discounts">
                 <div className="space-y-6">
-                  <DiscountsPanel promotedId={settings.flash_sale.active ? settings.flash_sale.discount_id : null} />
-                  <OneTimeDiscountsPanel />
+                  {canSeeShared && (
+                    <DiscountsPanel promotedId={settings.flash_sale.active ? settings.flash_sale.discount_id : null} />
+                  )}
+                  {canSeeOneTime && <OneTimeDiscountsPanel />}
                 </div>
               </TabsContent>
             ) : null}

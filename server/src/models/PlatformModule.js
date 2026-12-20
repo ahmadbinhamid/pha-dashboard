@@ -4,6 +4,7 @@
 const { model, Schema } = require("mongoose");
 const { buildSchema } = require("./base.model");
 const { PERMISSION_GROUPS } = require("../config/permissions");
+const { PERMISSIONS_VERSION } = require("../config/permissionUpgrades");
 const { MODULE_KIND, MODULE_LIMITS } = require("../constants/module.constants");
 
 const platformModuleSchema = buildSchema(
@@ -18,6 +19,8 @@ const platformModuleSchema = buildSchema(
       type: [{ type: String, enum: PERMISSION_GROUPS.map((g) => g.key) }],
       default: [],
     },
+    // Missing on older rows, which permission-upgrade.service carries over.
+    permissions_version: { type: Number, default: PERMISSIONS_VERSION },
     // Off globally: hidden from onboarding and withheld from every dealer.
     is_active: { type: Boolean, default: true },
     sort_order: { type: Number, default: 0 },

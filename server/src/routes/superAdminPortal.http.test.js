@@ -12,6 +12,7 @@ const { trackFixtureTenant } = require("../testUtils/fixtureTenants");
 const emailService = require("../services/email/email.service");
 const { registerTenantWithAdmin } = require("../services/tenant.service");
 const { createUser } = require("../services/user.service");
+const { findMainWarehouse } = require("../services/location.service");
 const { clearRegistryCache } = require("../services/module-registry.service");
 const { signJwt } = require("../utils/auth/jwt");
 const Tenant = require("../models/Tenant");
@@ -197,6 +198,7 @@ test("create dealer: one click provisions everything, a second click is refused"
   assert.deepEqual(tenant.integrations, ["ebay"]);
   assert.equal(tenant.employee_count, 8);
   assert.equal(tenant.primary_contact_name, "Dana Lee");
+  assert.ok(await findMainWarehouse(tenant._id), "a new dealer can hold stock");
 
   const roles = await Role.find({ tenant_id: tenant._id }).select("name").lean();
   for (const name of [SYSTEM_ROLE.ADMIN, SYSTEM_ROLE.STAFF, "Manager", "Warehouse Staff", "Accounts"]) {
@@ -244,7 +246,9 @@ test("modules gate permissions at the API; integrations gate connections", async
   assert.equal(access.status, 200);
   assert.ok(access.body.data.permissions.includes("products.view"));
   assert.ok(access.body.data.permissions.includes("settings.view"), "ungated groups stay");
-  assert.ok(!access.body.data.permissions.includes("campaigns.view"));
+  for (const p of ["campaigns.view", "contacts.view", "automations.view", "businesses.view", "one_time_discounts.view"]) {
+    assert.ok(!access.body.data.permissions.includes(p), `${p} belongs to a disabled module`);
+  }
   assert.deepEqual(access.body.data.modules, ["inventory_management"]);
 
   assert.equal((await call("/campaigns", { token })).status, 403);

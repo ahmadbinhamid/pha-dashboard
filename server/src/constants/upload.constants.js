@@ -55,6 +55,9 @@ const UPLOAD_PERMISSIONS = Object.freeze([
   "seo.update",
   "campaigns.create",
   "campaigns.update",
+  "automations.update",
+  "follow_ups.create",
+  "follow_ups.update",
   "settings.update",
 ]);
 

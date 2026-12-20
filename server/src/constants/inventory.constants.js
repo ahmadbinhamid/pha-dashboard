@@ -24,6 +24,8 @@ const DIGEST_MONTH_DAY_MAX = 28;
 const DIGEST_TIMEZONE = "Australia/Sydney";
 // Default stock location; the FE matches it by the same name.
 const MAIN_WAREHOUSE_NAME = "Main Warehouse";
+// Stock rows written per round trip when a store gets its first warehouse.
+const WAREHOUSE_SEED_BATCH = 500;
 
 module.exports = {
   ADJUSTMENT_TYPE,
@@ -31,4 +33,5 @@ module.exports = {
   DIGEST_MONTH_DAY_MAX,
   DIGEST_TIMEZONE,
   MAIN_WAREHOUSE_NAME,
+  WAREHOUSE_SEED_BATCH,
 };

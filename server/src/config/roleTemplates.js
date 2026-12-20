@@ -30,14 +30,15 @@ const ROLE_TEMPLATES = Object.freeze([
     name: "Salesperson",
     description: "Serves customers, takes orders and payments.",
     permissions: pick({
-      dashboard: ["view"],
+      dashboard: "*",
       products: ["view"],
       categories: ["view"],
       inventory: ["view"],
       customers: ["view", "create", "update"],
+      businesses: ["view", "create", "update"],
       orders: ["view", "create", "update"],
       payments: ["view", "create"],
-      messages: ["view", "reply"],
+      messages: ["view", "reply", "share_stock"],
     }),
   },
   {
@@ -45,7 +46,7 @@ const ROLE_TEMPLATES = Object.freeze([
     name: "Inventory Manager",
     description: "Owns the catalogue, stock levels, locations and shelf tags.",
     permissions: pick({
-      dashboard: ["view"],
+      dashboard: "*",
       products: "*",
       categories: "*",
       inventory: "*",
@@ -72,8 +73,9 @@ const ROLE_TEMPLATES = Object.freeze([
     name: "Accounts",
     description: "Payments, refunds, exports and financial reporting.",
     permissions: pick({
-      dashboard: ["view"],
+      dashboard: "*",
       customers: ["view"],
+      businesses: ["view"],
       orders: ["view", "refund", "export"],
       payments: "*",
       reports: "*",

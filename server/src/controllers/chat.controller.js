@@ -9,6 +9,7 @@ const { handle, toPage } = require("../utils/http/handle");
 const { httpError } = require("../utils/http/httpError");
 
 const ASSIGN_PERMISSION = "messages.assign";
+const SHARE_STOCK_PERMISSION = "messages.share_stock";
 
 const visitorToken = (req) => req.header("X-Chat-Token");
 
@@ -40,9 +41,20 @@ exports.listConversations = handle(async (req) =>
   ),
 );
 exports.getConversation = handle((req) => chatInbox.getConversation(req.tenantId, req.params.id));
-exports.postStaffMessage = handle((req) => chatInbox.postStaffMessage(req.tenantId, req.params.id, req.user, req.body), {
-  message: "Sent",
-});
+function assertCanShareStock(req) {
+  if (!req.body.product_ids?.length) return;
+  if (!membershipService.requestPermissions(req).includes(SHARE_STOCK_PERMISSION)) {
+    throw httpError("You need permission to share stock links.", 403);
+  }
+}
+
+exports.postStaffMessage = handle(
+  (req) => {
+    assertCanShareStock(req);
+    return chatInbox.postStaffMessage(req.tenantId, req.params.id, req.user, req.body);
+  },
+  { message: "Sent" },
+);
 exports.searchStock = handle((req) => chatStock.searchStock(req.tenantId, req.query.search));
 /** Taking a chat yourself needs only reply; handing it on needs assign. */
 function assertCanAssign(req) {

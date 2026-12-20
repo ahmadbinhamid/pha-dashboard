@@ -55,7 +55,7 @@ const DEFAULT_MODULES = Object.freeze([
     key: "crm",
     name: "Customer Management / CRM",
     description: "Customer and business records with their order history.",
-    permission_groups: ["customers"],
+    permission_groups: ["customers", "businesses"],
   },
   {
     key: "supplier_management",
@@ -67,7 +67,7 @@ const DEFAULT_MODULES = Object.freeze([
     key: "online_storefront",
     name: "Online Storefront",
     description: "The online store, its content, discounts and shipping.",
-    permission_groups: ["storefront", "discounts", "shipping"],
+    permission_groups: ["storefront", "discounts", "one_time_discounts", "shipping"],
   },
   {
     key: "marketplace_listings",
@@ -79,7 +79,7 @@ const DEFAULT_MODULES = Object.freeze([
     key: "campaigns",
     name: "Campaign Management & Email Marketing",
     description: "Email campaigns, newsletters, automations and contacts.",
-    permission_groups: ["campaigns"],
+    permission_groups: ["campaigns", "automations", "follow_ups", "feedback", "contacts"],
   },
   {
     key: "seo_content",

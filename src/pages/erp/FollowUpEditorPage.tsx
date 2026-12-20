@@ -61,7 +61,7 @@ export default function FollowUpEditorPage() {
       breadcrumb={[{ label: "Campaigns", href: CAMPAIGNS_BASE_PATH }, { label: "Follow-ups", href: FOLLOW_UPS_TAB }, { label: title }]}
       badge={followUp ? <Badge variant={followUp.enabled ? "ok" : "muted"}>{followUp.enabled ? "On" : "Off"}</Badge> : null}
       actions={
-        followUp && can(PERMISSIONS.campaigns.send) ? (
+        followUp && can(PERMISSIONS.followUps.send) ? (
           <Button variant="secondary" size="sm" disabled={toggle.isPending} onClick={() => toggle.mutate(!followUp.enabled)}>
             {followUp.enabled ? "Pause" : "Switch on"}
           </Button>
@@ -73,7 +73,7 @@ export default function FollowUpEditorPage() {
       ) : (
         <FollowUpForm
           followUp={followUp}
-          canEdit={can(isNew ? PERMISSIONS.campaigns.create : PERMISSIONS.campaigns.update)}
+          canEdit={can(isNew ? PERMISSIONS.followUps.create : PERMISSIONS.followUps.update)}
           saving={save.isPending}
           onSubmit={(v) => save.mutate(v)}
           onCancel={() => navigate(FOLLOW_UPS_TAB)}

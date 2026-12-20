@@ -76,6 +76,7 @@ export function ConversationThread({ conversationId, onBack, className }: Conver
           onSend={(payload) => send.mutate(payload)}
           onTyping={setTyping}
           sending={send.isPending}
+          canShareStock={can(PERMISSIONS.messages.shareStock)}
           placeholder={conversation.status === "closed" ? "Reply to reopen this chat…" : undefined}
         />
       ) : (

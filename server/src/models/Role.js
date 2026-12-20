@@ -3,6 +3,7 @@
 const { model, Schema } = require("mongoose");
 const { buildSchema } = require("./base.model");
 const { ALL_PERMISSIONS } = require("../config/permissions");
+const { PERMISSIONS_VERSION } = require("../config/permissionUpgrades");
 
 /** Tenant role; permissions are `group.action` keys from config/permissions */
 const roleSchema = buildSchema({
@@ -13,6 +14,8 @@ const roleSchema = buildSchema({
     type: [{ type: String, enum: ALL_PERMISSIONS }],
     default: [],
   },
+  // Missing on older roles, which permission-upgrade.service then carries over.
+  permissions_version: { type: Number, default: PERMISSIONS_VERSION },
   // Seeded with the tenant; can't be edited or deleted. See SYSTEM_ROLE.
   is_system: { type: Boolean, default: false },
 });

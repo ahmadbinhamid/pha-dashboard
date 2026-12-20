@@ -28,7 +28,8 @@ router.get("/", auth(), canView, validate(v.listCampaigns), pagination(), asyncH
 router.get("/analytics", auth(), canView, validate(v.analytics), asyncHandler(ctrl.getAnalytics));
 router.post("/audience-count", auth(), canView, validate(v.audienceCount), asyncHandler(ctrl.countAudience));
 router.post("/preview", auth(), canView, validate(v.previewCampaign), asyncHandler(ctrl.previewCampaign));
-router.get("/templates", auth(), canView, asyncHandler(ctrl.listTemplates));
+// The automation and follow-up editors start from the same templates.
+router.get("/templates", auth(), requirePermission("campaigns.view", "automations.view", "follow_ups.view"), asyncHandler(ctrl.listTemplates));
 router.post("/templates", auth(), requirePermission("campaigns.create"), validate(v.createTemplate), asyncHandler(ctrl.createTemplate));
 router.patch("/templates/:id", auth(), requirePermission("campaigns.update"), validate(v.updateTemplate), asyncHandler(ctrl.updateTemplate));
 router.post("/templates/:id/duplicate", auth(), requirePermission("campaigns.create"), validate(v.byIdParam), asyncHandler(ctrl.duplicateTemplate));

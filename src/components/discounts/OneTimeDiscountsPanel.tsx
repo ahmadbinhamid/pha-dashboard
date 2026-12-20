@@ -52,7 +52,7 @@ export function OneTimeDiscountsPanel() {
         title="One-time discounts"
         description="Unique codes for one customer. Each works on one paid order, then it's used up."
         right={
-          <Can permission={PERMISSIONS.discounts.create}>
+          <Can permission={PERMISSIONS.oneTimeDiscounts.create}>
             <Button size="sm" className="gap-1.5" onClick={() => setGenerating(true)}>
               <Plus className="h-4 w-4" />
               Generate One-Time Discount

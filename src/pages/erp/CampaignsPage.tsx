@@ -9,15 +9,21 @@ import { CampaignsPanel } from "@/components/campaigns/CampaignsPanel";
 import { ContactsPanel } from "@/components/campaigns/ContactsPanel";
 import { FeedbackPanel } from "@/components/campaigns/FeedbackPanel";
 import { FollowUpsPanel } from "@/components/campaigns/FollowUpsPanel";
-import { CAMPAIGNS_TABS, CAMPAIGNS_TAB_LABEL } from "@/config/campaigns";
+import { CAMPAIGNS_TABS, CAMPAIGNS_TAB_LABEL, CAMPAIGNS_TAB_PERMISSION } from "@/config/campaigns";
+import { useMyAccess } from "@/hooks/useMyAccess";
 import type { CampaignsTab } from "@/types/campaign";
 
 export default function CampaignsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { can } = useMyAccess();
+  const allowed = CAMPAIGNS_TABS.filter((id) => can(CAMPAIGNS_TAB_PERMISSION[id]));
   const param = searchParams.get("tab") as CampaignsTab | null;
-  const tab: CampaignsTab = param && CAMPAIGNS_TABS.includes(param) ? param : "campaigns";
+  const tab: CampaignsTab | undefined = param && allowed.includes(param) ? param : allowed[0];
 
-  const tabs = CAMPAIGNS_TABS.map((id) => ({ id, label: CAMPAIGNS_TAB_LABEL[id] }));
+  const tabs = allowed.map((id) => ({ id, label: CAMPAIGNS_TAB_LABEL[id] }));
+
+  // RequirePermission guards the route; this covers access changing mid-visit.
+  if (!tab) return null;
 
   const setTab = (next: string) =>
     setSearchParams(

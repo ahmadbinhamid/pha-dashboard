@@ -2,10 +2,12 @@
 // Tenant lookups, status gates and signup (a tenant plus its first Admin).
 
 const Tenant = require("../models/Tenant");
+const Location = require("../models/Location");
 const { createUser } = require("./user.service");
 const { generateSlug, ensureUniqueSlug } = require("../utils/slug");
 const { USER_ROLE, USER_STATUS } = require("../constants/user.constants");
 const { seedSystemRoles } = require("./role.service");
+const { seedMainWarehouse } = require("./warehouse-seed.service");
 const { addMember } = require("./membership.service");
 const { SYSTEM_ROLE } = require("../constants/access.constants");
 const { TENANT_STATUS } = require("../constants/tenant.constants");
@@ -129,11 +131,12 @@ async function registerTenantWithAdmin({ company_name, first_name, last_name, em
       userId: user._id,
       roleId: roles[SYSTEM_ROLE.ADMIN]._id,
     });
+    await seedMainWarehouse(tenant._id);
 
     return { tenant, user };
   } catch (err) {
     // No transactions on standalone Mongo; drop the orphan to free its slug/code.
-    await Tenant.deleteOne({ _id: tenant._id });
+    await Promise.all([Tenant.deleteOne({ _id: tenant._id }), Location.collection.deleteMany({ tenant_id: tenant._id })]);
     throw err;
   }
 }
