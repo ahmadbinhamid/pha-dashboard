@@ -7,6 +7,7 @@ import { ListSkeleton } from "@/components/ui/ListSkeleton";
 import { Pagination } from "@/components/ui/Pagination";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SingleSelect } from "@/components/ui/SingleSelect";
+import { FilterGroup, type FilterGroupItem } from "@/components/shared/FilterGroup";
 import { ConversationListItem } from "@/components/messages/ConversationListItem";
 import { useAuth } from "@/context";
 import { useChatAssignees, useConversations } from "@/hooks/useChat";
@@ -69,6 +70,51 @@ export function ConversationList({ selectedId, onSelect, className }: Conversati
   });
   const result = data?.data;
 
+  const filterItems: FilterGroupItem[] = [
+    {
+      id: "status",
+      label: "Status",
+      control: (
+        <SingleSelect
+          options={statusOptions}
+          value={status}
+          onChange={(v) => setFilters({ status: v === statusOptions[0].value ? "" : (v as ConversationStatusFilter) })}
+          aria-label="Filter by status"
+        />
+      ),
+    },
+    {
+      id: "assigned",
+      label: "Assigned to",
+      control: (
+        <SingleSelect
+          options={assignedOptions}
+          value={filters.assigned}
+          onChange={(v) => setFilters({ assigned: v })}
+          placeholder="Anyone"
+          aria-label="Filter by assignee"
+        />
+      ),
+    },
+  ];
+  if (view === "history") {
+    filterItems.push({
+      id: "closed",
+      label: "Closed date",
+      control: (
+        <DateRangePicker
+          value={closedRange}
+          onChange={({ from = "", to = "" }) => setFilters({ from, to })}
+          placeholder="Closed any time"
+          allowClear
+          align="start"
+        />
+      ),
+    });
+  }
+  // The date range is one filter, and the Inbox/History tab isn't one.
+  const activeCount = [status !== statusOptions[0].value, filters.assigned, view === "history" && closedRange.from].filter(Boolean).length;
+
   return (
     <Card className={cn("flex min-h-0 flex-col overflow-hidden", className)}>
       <div className="space-y-2 border-b border-border p-3">
@@ -79,43 +125,24 @@ export function ConversationList({ selectedId, onSelect, className }: Conversati
           ariaLabel="Chats to show"
           fullWidth
         />
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg/40" />
-          <Input
-            placeholder="Search name, email or message…"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            className="pl-9"
-            aria-label="Search conversations"
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg/40" />
+            <Input
+              placeholder="Search chats…"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              className="pl-9"
+              aria-label="Search by name, email or message"
+            />
+          </div>
+          <FilterGroup
+            collapsed
+            filters={filterItems}
+            activeCount={activeCount}
+            onClear={() => setFilters({ status: "", assigned: "", from: "", to: "" })}
           />
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          <SingleSelect
-            size="sm"
-            options={statusOptions}
-            value={status}
-            onChange={(v) => setFilters({ status: v === statusOptions[0].value ? "" : (v as ConversationStatusFilter) })}
-            aria-label="Filter by status"
-          />
-          <SingleSelect
-            size="sm"
-            options={assignedOptions}
-            value={filters.assigned}
-            onChange={(v) => setFilters({ assigned: v })}
-            placeholder="Anyone"
-            aria-label="Filter by assignee"
-          />
-        </div>
-        {view === "history" && (
-          <DateRangePicker
-            value={closedRange}
-            onChange={({ from = "", to = "" }) => setFilters({ from, to })}
-            placeholder="Closed any time"
-            allowClear
-            align="start"
-            className="w-full"
-          />
-        )}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -124,7 +151,7 @@ export function ConversationList({ selectedId, onSelect, className }: Conversati
         ) : !result?.items.length ? (
           <EmptyState
             icon={MessagesSquare}
-            title={search ? "No matching conversations" : EMPTY_TEXT[view].title}
+            title={search || activeCount ? "No matching conversations" : EMPTY_TEXT[view].title}
             description={EMPTY_TEXT[view].description}
           />
         ) : (
