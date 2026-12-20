@@ -64,13 +64,26 @@ docker compose exec backend node scripts/syncIndexes.js --confirm
 
 If a release adds a one-off script under `server/scripts/`, list it here with its run order. Run it with `--dry-run` first, then `--confirm`. Once it has run in production, delete both the script and this entry.
 
-No migrations are pending.
+### Pending: clean bot probes out of the 404 log
+
+Removes scanner paths (`/.env.example`, `/login.do`) saved under "Broken links visitors hit" before the filter caught them. Run it after step 5, which creates the `last_hit_at` index this release needs.
+
+```bash
+# Preview (default): counts the matches and lists the 50 most visited, deletes nothing.
+docker compose exec backend node scripts/cleanNotFoundProbes.js --tenant=<store id>
+# Read the list, then delete:
+docker compose exec backend node scripts/cleanNotFoundProbes.js --tenant=<store id> --confirm
+```
+
+- **All stores:** leave out `--tenant` to cover every store.
+- **Can't be undone:** check that the preview lists no real page before confirming. It deletes only 404 log entries, never pages, products or redirects.
 
 ## 7. Post-deploy smoke test
 
 - [ ] Log in as a tenant admin. The dashboard, inventory, orders and activity log show only that tenant's data.
 - [ ] Create, edit and pay an order end to end, including a Stripe test payment and a refund.
 - [ ] Send a payment link and open it on its `payment.` or `<store-slug>.` domain.
+- [ ] In SEO, "Broken links visitors hit" no longer lists scanner paths. Opening a made-up storefront URL adds it to the list.
 - [ ] Logs for `worker-channels`, `worker-stripe` and `worker-platform` show no errors after the restart (`docker compose logs <service>`).
 
 ## Reference: domains and certificates

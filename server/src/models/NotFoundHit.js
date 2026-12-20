@@ -18,6 +18,8 @@ const notFoundHitSchema = buildSchema(
 
 notFoundHitSchema.index({ tenant_id: 1, path: 1 }, { unique: true });
 notFoundHitSchema.index({ tenant_id: 1, hits: -1 });
+// Finds a full log's stalest paths.
+notFoundHitSchema.index({ tenant_id: 1, last_hit_at: 1 });
 // Dead links nobody has followed in a while drop off by themselves.
 notFoundHitSchema.index({ last_hit_at: 1 }, { expireAfterSeconds: NOT_FOUND_RETENTION_DAYS * 86400 });
 
