@@ -1,5 +1,7 @@
 // Shared so every "what period" label agrees across date-filtered pages.
 
+import { SYDNEY_TZ } from "@/utils/timezone";
+
 // yyyy-mm-dd; no filter is `{}`, not empty strings, so unset isn't a date.
 export interface DateRangeValue {
   from?: string;
@@ -34,8 +36,9 @@ export function parseIsoDate(iso: string) {
 
 // Shared so a preset button and a page's initial filter can't drift apart.
 export function getPresetRange(days: number): Required<DateRangeValue> {
-  const to = new Date();
-  const from = new Date();
+  // The server reports in Sydney days, whatever this device's clock says.
+  const to = parseIsoDate(new Intl.DateTimeFormat("en-CA", { timeZone: SYDNEY_TZ }).format(new Date()));
+  const from = new Date(to);
   from.setDate(to.getDate() - (days - 1));
   return { from: toIsoDate(from), to: toIsoDate(to) };
 }

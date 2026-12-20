@@ -210,6 +210,12 @@ const config = {
     digestSweepEnabled: get("INVENTORY_DIGEST_SWEEP_ENABLED", "true") === "true",
   },
 
+  reports: {
+    sweepIntervalMinutes: getNum("REPORT_SWEEP_INTERVAL_MINUTES", 5),
+    // Checked at sweep time, so flipping it takes effect without a restart.
+    sweepEnabled: get("REPORT_SWEEP_ENABLED", "true") === "true",
+  },
+
   orders: {
     // How often overdue account invoices are checked for a new alert.
     overdueSweepIntervalMinutes: getNum("ORDER_OVERDUE_SWEEP_INTERVAL_MINUTES", 60),

@@ -95,6 +95,7 @@ const PLATFORM_JOB = Object.freeze({
   PURGE_SWEEP: "purge_sweep",
   IMAGE_VARIANTS: "image_variants",
   CHAT_INACTIVITY_SWEEP: "chat_inactivity_sweep",
+  REPORT_SWEEP: "report_sweep",
 });
 
 const PLATFORM_PAGE_SIZE = 25;

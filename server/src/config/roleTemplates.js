@@ -16,6 +16,9 @@ function pick(spec) {
   });
 }
 
+// Sales staff see sales, never what the store makes on them.
+const SALES_DASHBOARD = Object.keys(PERMISSION_GROUPS.find((g) => g.key === "dashboard").actions).filter((a) => a !== "gross_profit");
+
 const MANAGER_EXCLUDED = new Set(["roles.create", "roles.update", "roles.delete", "users.delete", "integrations.update"]);
 
 const ROLE_TEMPLATES = Object.freeze([
@@ -30,7 +33,7 @@ const ROLE_TEMPLATES = Object.freeze([
     name: "Salesperson",
     description: "Serves customers, takes orders and payments.",
     permissions: pick({
-      dashboard: "*",
+      dashboard: SALES_DASHBOARD,
       products: ["view"],
       categories: ["view"],
       inventory: ["view"],

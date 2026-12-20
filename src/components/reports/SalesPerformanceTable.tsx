@@ -1,10 +1,11 @@
+import { useLocation, useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/Table";
 import { DashboardSectionLabel } from "@/components/dashboard/DashboardSectionLabel";
 import { ORDER_CHANNEL_LABEL } from "@/config/orderChannels";
-import { downloadPdf } from "@/utils/pdf";
+import { reportDetailPath } from "@/config/reports";
 import { formatCurrencyFromCents } from "@/utils/format";
 import type { OrderChannel } from "@/types/orders";
 import type { SalesPerformanceRow } from "@/types/reports";
@@ -14,6 +15,8 @@ function channelLabel(key: string) {
 }
 
 export function SalesPerformanceTable({ rows, loading }: { rows: SalesPerformanceRow[]; loading?: boolean }) {
+  const navigate = useNavigate();
+  const { search } = useLocation();
   return (
     <Card className="flex h-full min-w-0 flex-col p-3 shadow-card transition-shadow duration-300 hover:shadow-md sm:p-4">
       <div className="border-b border-border px-2 pb-2">
@@ -72,26 +75,7 @@ export function SalesPerformanceTable({ rows, loading }: { rows: SalesPerformanc
         )}
       </CardContent>
 
-      <Button
-        variant="outline"
-        size="sm"
-        className="w-full"
-        onClick={() =>
-          downloadPdf(
-            "sales_performance_by_channel",
-            rows.map((r) => ({
-              channel: channelLabel(r.channel),
-              revenue: (r.revenueCents / 100).toFixed(2),
-              orders: r.orders,
-              itemsSold: r.itemsSold,
-              avgOrderValue: (r.avgOrderValueCents / 100).toFixed(2),
-              grossProfit: (r.grossProfitCents / 100).toFixed(2),
-              excludedCustomRevenue: (r.excludedCustomRevenueCents / 100).toFixed(2),
-            })),
-            { title: "Sales Performance by Channel" },
-          )
-        }
-      >
+      <Button variant="outline" size="sm" className="w-full" onClick={() => navigate(reportDetailPath("sales_by_channel", search))}>
         View Channel Report
       </Button>
     </Card>

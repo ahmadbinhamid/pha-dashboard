@@ -18,6 +18,7 @@ const {
 const { buildWordSearchOr } = require("../utils/regex");
 const { formatOrderNumber, stripOrderNumberPrefix } = require("../utils/orderNumberFormat");
 const { excludeAbandonedCheckouts, awaitingPayment } = require("../utils/orderVisibility");
+const { resolveRange, dayKey } = require("../utils/businessDays");
 const { tenantStockMatch } = require("./inventory.service");
 
 // Stat cards
@@ -221,31 +222,15 @@ async function getStats(tenantId, widgets = new Set(Object.keys(STAT_LOADERS))) 
 
 // Dashboard trend (order volume + revenue, by channel)
 
-// UTC boundaries: local midnights shifted every bucket a day on UTC+ hosts.
-function startOfUtcDay(date) {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-}
-
 /** The trend with its money removed, for roles without the revenue widget. */
 const countsOnly = (points) => ({ points: points.map(({ date, orders, items }) => ({ date, orders, items })) });
 
 async function getOrderVolumeTrend(tenantId, { days = 7, from, to, withRevenue = true } = {}) {
-  let sinceUtc, untilUtc;
-  if (from && to) {
-    sinceUtc = startOfUtcDay(new Date(from));
-    untilUtc = startOfUtcDay(new Date(to));
-  } else {
-    untilUtc = startOfUtcDay(new Date());
-    sinceUtc = new Date(Date.UTC(untilUtc.getUTCFullYear(), untilUtc.getUTCMonth(), untilUtc.getUTCDate() - (days - 1)));
-  }
-  // "to" is a whole day, so the bound is the start of the next day.
-  const exclusiveUntilUtc = new Date(Date.UTC(untilUtc.getUTCFullYear(), untilUtc.getUTCMonth(), untilUtc.getUTCDate() + 1));
-  const dayCount = Math.round((exclusiveUntilUtc - sinceUtc) / 86_400_000);
-  const previousSinceUtc = new Date(Date.UTC(sinceUtc.getUTCFullYear(), sinceUtc.getUTCMonth(), sinceUtc.getUTCDate() - dayCount));
+  const { since, until, previousSince, dayKeys } = resolveRange({ days, from, to });
 
   const orders = await Order.find({
     tenant_id: tenantId,
-    created_at: { $gte: previousSinceUtc, $lt: exclusiveUntilUtc },
+    created_at: { $gte: previousSince, $lt: until },
     status: { $ne: ORDER_STATUS.CANCELLED },
     ...excludeAbandonedCheckouts(),
   })
@@ -253,25 +238,18 @@ async function getOrderVolumeTrend(tenantId, { days = 7, from, to, withRevenue =
     .lean();
 
   const channelKeys = Object.values(ORDER_CHANNEL);
-  const byDate = new Map();
-  for (let i = 0; i < dayCount; i++) {
-    const d = new Date(Date.UTC(sinceUtc.getUTCFullYear(), sinceUtc.getUTCMonth(), sinceUtc.getUTCDate() + i));
-    const key = d.toISOString().slice(0, 10);
-    const byChannel = {};
-    for (const channel of channelKeys) byChannel[channel] = 0;
-    byDate.set(key, { date: key, orders: 0, revenueCents: 0, items: 0, byChannel });
-  }
+  const noRevenue = () => Object.fromEntries(channelKeys.map((channel) => [channel, 0]));
+  const byDate = new Map(dayKeys.map((date) => [date, { date, orders: 0, revenueCents: 0, items: 0, byChannel: noRevenue() }]));
 
   let previousPeriodRevenueCents = 0;
   for (const order of orders) {
     const createdAt = new Date(order.created_at);
-    if (createdAt < sinceUtc) {
+    if (createdAt < since) {
       previousPeriodRevenueCents += order.total;
       continue;
     }
-    const key = createdAt.toISOString().slice(0, 10);
-    const bucket = byDate.get(key);
-    if (!bucket) continue; // order.created_at rounding edge case — ignore rather than crash
+    const bucket = byDate.get(dayKey(createdAt));
+    if (!bucket) continue;
     bucket.orders += 1;
     bucket.revenueCents += order.total;
     bucket.items += order.items.reduce((sum, i) => sum + i.quantity, 0);

@@ -282,6 +282,7 @@ async function createManualOrder(
     shipping_cost: shippingCostOverride,
   },
   tenant,
+  { salesPersonId = null } = {},
 ) {
   const customer = await getCustomerForOrder(customer_id, tenant._id);
   if (!customer) {
@@ -347,6 +348,7 @@ async function createManualOrder(
     status: derivePaymentStatus(amountPaidCents, total),
     payment_status: derivePaymentStatus(amountPaidCents, total),
     channel: ORDER_CHANNEL.MANUAL,
+    sales_person_id: salesPersonId,
     guest_access_token: generateGuestAccessToken(),
   });
 

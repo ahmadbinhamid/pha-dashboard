@@ -11,17 +11,22 @@ const {
   MODULE_GROUP_GRANTS,
 } = require("../config/permissionUpgrades");
 
-/** Pipeline adding each grant whose source is held, minus retired keys. */
-function grantPipeline(field, grants, retired = []) {
+const asStages = (grants) => Object.entries(grants).sort(([a], [b]) => a - b);
+
+// One stage per version, so a later grant can build on an earlier one.
+function grantStage(field, version, grants) {
   const held = { $ifNull: [`$${field}`, []] };
   const added = Object.entries(grants).map(([source, extra]) => ({ $cond: [{ $in: [source, held] }, extra, []] }));
+  // Only newer grants: re-running old ones would undo an Admin's removals.
+  const isOlder = { $lt: [{ $ifNull: ["$permissions_version", 0] }, Number(version)] };
+  return { $set: { [field]: { $cond: [isOlder, { $setUnion: [held, ...added] }, held] } } };
+}
+
+/** Pipeline applying the grants a document hasn't had, minus retired keys. */
+function grantPipeline(field, grants, retired = []) {
   return [
-    {
-      $set: {
-        [field]: { $setDifference: [{ $setUnion: [held, ...added] }, retired] },
-        permissions_version: PERMISSIONS_VERSION,
-      },
-    },
+    ...asStages(grants).map(([version, versionGrants]) => grantStage(field, version, versionGrants)),
+    { $set: { [field]: { $setDifference: [`$${field}`, retired] }, permissions_version: PERMISSIONS_VERSION } },
   ];
 }
 

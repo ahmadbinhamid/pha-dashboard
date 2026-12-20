@@ -77,6 +77,7 @@ export function MetricCard({
   tone = "accent",
   size = "md",
   loading,
+  phoneCompact = false,
   onClick,
 }: {
   label: string;
@@ -88,12 +89,15 @@ export function MetricCard({
   tone?: MetricCardTone;
   size?: MetricCardSize;
   loading?: boolean;
+  // Two per row on phones: smaller text and no icon.
+  phoneCompact?: boolean;
   onClick?: () => void;
 }) {
   const toneStyles = TONE_STYLES[tone];
   const sizeStyles = SIZE_STYLES[size];
   // A cell of MetricGrid's phone panel: no chrome, icon or footer rule.
   const cell = useInStatGroup();
+  const small = cell || phoneCompact;
 
   return (
     <Card
@@ -111,9 +115,10 @@ export function MetricCard({
           : undefined
       }
       className={cn(
-        "group relative flex min-w-0 flex-col overflow-hidden transition-all duration-300",
+        "group relative flex h-full min-w-0 flex-col overflow-hidden transition-all duration-300",
         sizeStyles.card,
-        cell && "max-sm:rounded-none max-sm:border-0 max-sm:p-3 max-sm:shadow-none",
+        cell && "max-sm:rounded-none max-sm:border-0 max-sm:shadow-none",
+        small && "max-sm:p-3",
         onClick &&
           cn(
             "cursor-pointer hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
@@ -132,7 +137,7 @@ export function MetricCard({
         <span
           className={cn(
             "min-w-0 text-xs font-medium text-fg/55 transition-colors group-hover:text-fg/70",
-            cell && "max-sm:truncate max-sm:text-2xs",
+            small && "max-sm:truncate max-sm:text-2xs",
           )}
         >
           {label}
@@ -140,7 +145,7 @@ export function MetricCard({
         <span
           className={cn(
             "flex shrink-0 items-center justify-center rounded-full transition-all duration-300",
-            cell && "max-sm:hidden",
+            small && "max-sm:hidden",
             sizeStyles.icon,
             toneStyles.icon,
             toneStyles.iconHover,
@@ -154,9 +159,9 @@ export function MetricCard({
         <Skeleton className={cn("h-7 w-20", sizeStyles.gap)} />
       ) : (
         // Wraps rather than clipping a long value plus badge.
-        <div className={cn("flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1", sizeStyles.gap, cell && "max-sm:mt-1")}>
+        <div className={cn("flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1", sizeStyles.gap, small && "max-sm:mt-1")}>
           <span
-            className={cn("min-w-0 truncate font-bold tracking-tight text-fg tabular-nums", sizeStyles.value, cell && "max-sm:text-lg")}
+            className={cn("min-w-0 truncate font-bold tracking-tight text-fg tabular-nums", sizeStyles.value, small && "max-sm:text-lg")}
           >
             {value}
           </span>
@@ -164,7 +169,7 @@ export function MetricCard({
             <span
               className={cn(
                 "shrink-0 whitespace-nowrap rounded-lg px-2 py-0.5 text-xs font-semibold",
-                cell && "max-sm:px-1.5 max-sm:text-2xs",
+                small && "max-sm:px-1.5 max-sm:text-2xs",
                 BADGE_TONE[tone],
               )}
             >
@@ -181,7 +186,7 @@ export function MetricCard({
           className={cn(
             "flex items-center justify-between gap-2 border-t border-border text-xs text-fg/50 transition-colors duration-300",
             sizeStyles.footer,
-            cell && "max-sm:mt-0.5 max-sm:border-0 max-sm:pt-0 max-sm:text-2xs",
+            small && "max-sm:mt-0.5 max-sm:border-0 max-sm:pt-0 max-sm:text-2xs",
             toneStyles.caption,
           )}
         >

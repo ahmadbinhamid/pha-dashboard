@@ -84,6 +84,9 @@ docker compose exec backend node scripts/cleanNotFoundProbes.js --tenant=<store 
 - [ ] Create, edit and pay an order end to end, including a Stripe test payment and a refund.
 - [ ] Send a payment link and open it on its `payment.` or `<store-slug>.` domain.
 - [ ] In SEO, "Broken links visitors hit" no longer lists scanner paths. Opening a made-up storefront URL adds it to the list.
+- [ ] On Home, click Customise, drag a widget, save and reload. The new order stays.
+- [ ] In Reports, open Detailed reports and download one as PDF and one as Excel.
+- [ ] In Reports, open Scheduled emails, schedule a report to yourself and click Send now. The email arrives with its attachment. `worker-platform` sends the scheduled ones, so it must be running.
 - [ ] Logs for `worker-channels`, `worker-stripe` and `worker-platform` show no errors after the restart (`docker compose logs <service>`).
 
 ## Reference: domains and certificates

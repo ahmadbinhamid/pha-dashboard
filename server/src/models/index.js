@@ -50,4 +50,6 @@ module.exports = {
   FollowUpSend: require("./FollowUpSend"),
   Feedback: require("./Feedback"),
   PushSubscription: require("./PushSubscription"),
+  DashboardLayout: require("./DashboardLayout"),
+  ReportSchedule: require("./ReportSchedule"),
 };

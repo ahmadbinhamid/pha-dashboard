@@ -34,6 +34,8 @@ app.use(
     origin: corsOrigin,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Tenant-Slug", "X-Chat-Token"],
+    // Lets the dashboard name a download as the server does.
+    exposedHeaders: ["Content-Disposition"],
     credentials: true,
   })
 );

@@ -1,5 +1,6 @@
 const { enqueueEmailJob } = require("../../queues/email.queue");
 const config = require("../../config");
+const { formatValue, formatPeriod, formatChange, headlineFigures, isNumeric } = require("../../utils/reportFormat");
 
 const defaultFrom = () =>
   `"${config.emailBrand.fromName}" <${config.emailBrand.fromEmail}>`;
@@ -379,6 +380,47 @@ async function sendLowStockDigest({ to, items, companyProfile, pdfBase64, pdfFil
   });
 }
 
+const CHANGE_COLOR = { up: "#16a34a", down: "#ef4444", none: "#6b7280" };
+
+// Six columns at most: an email table can't scroll sideways.
+const EMAIL_REPORT_COLUMNS = 6;
+
+function emailReportTable({ title, columns, rows, total_rows }) {
+  const shown = columns.slice(0, EMAIL_REPORT_COLUMNS).map((c) => ({ ...c, align: isNumeric(c.type) ? "right" : "left" }));
+  return {
+    title,
+    columns: shown,
+    rows: rows.map((row) => ({ cells: shown.map((c) => ({ align: c.align, text: formatValue(row[c.key], c.type) })) })),
+    more: total_rows - rows.length,
+  };
+}
+
+/** Always from the platform mailbox, like the low-stock digest. */
+async function sendScheduledReport({ to, name, title, range, summary, reports, companyProfile, attachments }) {
+  const period = formatPeriod(range);
+  return enqueueEmailJob({
+    from: defaultFrom(),
+    to,
+    subject: `${title} — ${companyProfile?.company_name || config.emailBrand.appName}: ${period}`,
+    template: "scheduledReport",
+    variables: {
+      title,
+      name,
+      period,
+      figures: headlineFigures(summary).map(({ label, value, type, change }) => ({
+        label,
+        value: formatValue(value, type),
+        change: formatChange(change),
+        color: CHANGE_COLOR[change === null ? "none" : change >= 0 ? "up" : "down"],
+      })),
+      reports: reports.map(emailReportTable),
+      reports_url: `${config.emailBrand.clientUrl.replace(/\/$/, "")}/reports`,
+      ...tenantBrandVars(companyProfile),
+    },
+    attachments,
+  });
+}
+
 /** Join link for someone who already has an account. */
 async function sendTeamInvite({ to, organisationName, inviterName, roleName, inviteUrl, expiresAt }) {
   return enqueueEmailJob({
@@ -534,5 +576,6 @@ module.exports = {
   sendPaymentLink,
   sendProductInfo,
   sendLowStockDigest,
+  sendScheduledReport,
   sendNewOrderToMerchant,
 };

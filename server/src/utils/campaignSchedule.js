@@ -2,6 +2,7 @@
 // Next send time for a recurring campaign, in the campaign's own timezone.
 
 const { RECURRENCE_FREQUENCY, DEFAULT_TIMEZONE } = require("../constants/campaign.constants");
+const { DIGEST_FREQUENCY } = require("../constants/inventory.constants");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -63,6 +64,13 @@ function addDays({ year, month, day }, days) {
   return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
 }
 
+function nextDaily(recurrence, after, tz) {
+  const time = parseTime(recurrence.time);
+  const today = zonedParts(after, tz);
+  const at = zonedTimeToUtc({ ...today, ...time }, tz);
+  return at > after ? at : zonedTimeToUtc({ ...addDays(today, 1), ...time }, tz);
+}
+
 function nextWeekly(recurrence, after, tz) {
   const { hour, minute } = parseTime(recurrence.time);
   const today = zonedParts(after, tz);
@@ -91,6 +99,7 @@ function resolveTimezone(recurrence) {
 /** First slot strictly after `after`, used when a schedule is switched on. */
 function computeNextRun(recurrence, after = new Date()) {
   const tz = resolveTimezone(recurrence);
+  if (recurrence?.frequency === DIGEST_FREQUENCY.DAILY) return nextDaily(recurrence, after, tz);
   if (recurrence?.frequency === RECURRENCE_FREQUENCY.MONTHLY) return nextMonthly(recurrence, after, tz);
   return nextWeekly(recurrence, after, tz);
 }
@@ -103,4 +112,4 @@ function computeFollowingRun(recurrence, previousSlot, now = new Date()) {
   return following > now ? following : computeNextRun(recurrence, now);
 }
 
-module.exports = { computeNextRun, computeFollowingRun, isValidTimezone, zonedParts };
+module.exports = { computeNextRun, computeFollowingRun, isValidTimezone, zonedParts, zonedTimeToUtc };

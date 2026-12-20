@@ -1,5 +1,7 @@
 // Response shapes for /reports/*, mirroring reports.service.js; money in cents.
 
+import type { DigestFrequency } from "./inventory";
+
 export interface ReportsDateRangeParams {
   days?: number;
   from?: string;
@@ -77,4 +79,64 @@ export interface InventoryTurnoverResponse {
     totalUnitsMoved: number;
     inventoryValueCents: number;
   };
+}
+
+export type ReportKey =
+  | "sales_by_day"
+  | "sales_by_person"
+  | "sales_by_channel"
+  | "top_products"
+  | "sales_by_category"
+  | "top_customers"
+  | "orders"
+  | "payments"
+  | "refunds"
+  | "unpaid_invoices"
+  | "low_stock"
+  | "slow_stock";
+
+export type ReportFormat = "pdf" | "xlsx";
+
+// Money is cents and percent is out of 100.
+export type ReportColumnType = "text" | "date" | "number" | "money" | "percent";
+
+export type ReportCellValue = string | number | null | undefined;
+
+export interface ReportColumn {
+  key: string;
+  label: string;
+  type: ReportColumnType;
+}
+
+export interface ReportDetail {
+  range: { from: string; to: string };
+  key: ReportKey;
+  title: string;
+  description: string;
+  // A snapshot of right now, so the date range doesn't apply.
+  current: boolean;
+  columns: ReportColumn[];
+  rows: Record<string, ReportCellValue>[];
+  totals: Record<string, ReportCellValue> | null;
+  total_rows: number;
+}
+
+export interface ReportScheduleInput {
+  name: string;
+  reports: ReportKey[];
+  formats: ReportFormat[];
+  recipients: string[];
+  frequency: DigestFrequency;
+  weekday: number;
+  month_day: number;
+  send_time: string;
+  is_active: boolean;
+}
+
+export interface ReportSchedule extends ReportScheduleInput {
+  _id: string;
+  next_run_at: string | null;
+  last_run_at: string | null;
+  last_status: "sent" | "failed" | null;
+  last_error: string | null;
 }

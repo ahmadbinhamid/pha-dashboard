@@ -1,47 +1,33 @@
 // services/reports.service.js
-// Reports page: cents, UTC days; profit is an upper bound without cost_price.
+// Reports page: cents, Sydney days; profit is an upper bound without cost_price
 
 const Order = require("../models/Order");
 const Product = require("../models/Product");
 const Category = require("../models/Category");
 const { ORDER_STATUS, ORDER_CHANNEL } = require("../constants/order.constants");
 const { excludeAbandonedCheckouts } = require("../utils/orderVisibility");
+const { resolveRange, dayKey } = require("../utils/businessDays");
 const { getInventoryValue, getInventoryValueByCategory } = require("./dashboard.service");
 
-function startOfUtcDay(date) {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-}
-
-// Mirrors dashboard.service.js#getOrderVolumeTrend's range resolution.
-function resolveRange({ days = 30, from, to } = {}) {
-  let sinceUtc, untilUtc;
-  if (from && to) {
-    sinceUtc = startOfUtcDay(new Date(from));
-    untilUtc = startOfUtcDay(new Date(to));
-  } else {
-    untilUtc = startOfUtcDay(new Date());
-    sinceUtc = new Date(Date.UTC(untilUtc.getUTCFullYear(), untilUtc.getUTCMonth(), untilUtc.getUTCDate() - (days - 1)));
-  }
-  const exclusiveUntilUtc = new Date(Date.UTC(untilUtc.getUTCFullYear(), untilUtc.getUTCMonth(), untilUtc.getUTCDate() + 1));
-  const dayCount = Math.round((exclusiveUntilUtc - sinceUtc) / 86_400_000);
-  const previousSinceUtc = new Date(Date.UTC(sinceUtc.getUTCFullYear(), sinceUtc.getUTCMonth(), sinceUtc.getUTCDate() - dayCount));
-  return { sinceUtc, exclusiveUntilUtc, dayCount, previousSinceUtc };
-}
-
+// A loss is no baseline: its % would show a bigger loss as growth.
 function pctChange(current, previous) {
-  if (!previous) return null;
+  if (!(previous > 0)) return null;
   return ((current - previous) / previous) * 100;
 }
 
+// Enough of each order for every report built from the same sales.
+const SALES_FIELDS =
+  "created_at channel total subtotal shipping_cost tax_amount discount_amount items customer customer_id sales_person_id order_number order_number_prefix payment_status fulfillment_status";
+
 // Range + prior-window orders in one query, plus product cost/category.
-async function fetchRangeOrdersWithProductInfo(tenantId, { exclusiveUntilUtc, previousSinceUtc }) {
+async function fetchRangeOrdersWithProductInfo(tenantId, { until, previousSince }) {
   const orders = await Order.find({
     tenant_id: tenantId,
     status: { $ne: ORDER_STATUS.CANCELLED },
-    created_at: { $gte: previousSinceUtc, $lt: exclusiveUntilUtc },
+    created_at: { $gte: previousSince, $lt: until },
     ...excludeAbandonedCheckouts(),
   })
-    .select("created_at channel total items")
+    .select(SALES_FIELDS)
     .lean();
 
   const productIds = new Set();
@@ -51,13 +37,15 @@ async function fetchRangeOrdersWithProductInfo(tenantId, { exclusiveUntilUtc, pr
   }
 
   const products = await Product.find({ _id: { $in: Array.from(productIds) }, tenant_id: tenantId })
-    .select("cost_price categories")
+    .select("title sku cost_price categories")
     .lean();
 
   const productInfo = new Map(
     products.map((p) => [
       String(p._id),
       {
+        title: p.title,
+        sku: p.sku || null,
         costCents: p.cost_price == null ? null : Math.round(p.cost_price * 100),
         categoryId: p.categories?.[0] ? String(p.categories[0]) : null,
       },
@@ -67,8 +55,8 @@ async function fetchRangeOrdersWithProductInfo(tenantId, { exclusiveUntilUtc, pr
   return { orders, productInfo };
 }
 
-function isCurrentPeriod(order, sinceUtc) {
-  return new Date(order.created_at) >= sinceUtc;
+function isCurrentPeriod(order, since) {
+  return new Date(order.created_at) >= since;
 }
 
 function lineRevenueCents(item) {
@@ -111,26 +99,23 @@ function addToBucket(bucket, order, { itemsSold, costCents, customRevenueCents }
 
 // Summary (5 top metric cards)
 
-async function getSummary(tenantId, params = {}) {
+/** `sales` skips the order query when the caller already loaded them. */
+async function getSummary(tenantId, params = {}, sales = null) {
   const range = resolveRange(params);
-  const { sinceUtc, exclusiveUntilUtc, dayCount } = range;
-  const { orders, productInfo } = await fetchRangeOrdersWithProductInfo(tenantId, range);
+  const { since, dayCount } = range;
+  const { orders, productInfo } = sales ?? (await fetchRangeOrdersWithProductInfo(tenantId, range));
 
-  const byDate = new Map();
-  for (let i = 0; i < dayCount; i++) {
-    const d = new Date(Date.UTC(sinceUtc.getUTCFullYear(), sinceUtc.getUTCMonth(), sinceUtc.getUTCDate() + i));
-    byDate.set(d.toISOString().slice(0, 10), { date: d.toISOString().slice(0, 10), ...emptyBucket() });
-  }
+  const byDate = new Map(range.dayKeys.map((date) => [date, { date, ...emptyBucket() }]));
 
   const current = emptyBucket();
   const previous = emptyBucket();
 
   for (const order of orders) {
     const summary = summarizeItems(order.items, productInfo);
-    addToBucket(isCurrentPeriod(order, sinceUtc) ? current : previous, order, summary);
+    addToBucket(isCurrentPeriod(order, since) ? current : previous, order, summary);
 
-    if (isCurrentPeriod(order, sinceUtc)) {
-      const dayBucket = byDate.get(new Date(order.created_at).toISOString().slice(0, 10));
+    if (isCurrentPeriod(order, since)) {
+      const dayBucket = byDate.get(dayKey(order.created_at));
       if (dayBucket) addToBucket(dayBucket, order, summary);
     }
   }
@@ -143,7 +128,7 @@ async function getSummary(tenantId, params = {}) {
   const points = Array.from(byDate.values());
 
   return {
-    range: { from: sinceUtc.toISOString().slice(0, 10), to: new Date(exclusiveUntilUtc - 86_400_000).toISOString().slice(0, 10), days: dayCount },
+    range: { from: range.from, to: range.to, days: dayCount },
     revenueCents: current.revenueCents,
     revenueChangePct: pctChange(current.revenueCents, previous.revenueCents),
     orders: current.orders,
@@ -172,7 +157,7 @@ async function getRevenueByChannel(tenantId, params = {}) {
   const totals = new Map(Object.values(ORDER_CHANNEL).map((c) => [c, 0]));
   let grandTotalCents = 0;
   for (const order of orders) {
-    if (!isCurrentPeriod(order, range.sinceUtc)) continue;
+    if (!isCurrentPeriod(order, range.since)) continue;
     totals.set(order.channel, (totals.get(order.channel) || 0) + order.total);
     grandTotalCents += order.total;
   }
@@ -196,7 +181,7 @@ async function getTopCategories(tenantId, params = {}, limit = 6) {
   const revenueByCategory = new Map();
   let grandTotalCents = 0;
   for (const order of orders) {
-    if (!isCurrentPeriod(order, range.sinceUtc)) continue;
+    if (!isCurrentPeriod(order, range.since)) continue;
     for (const item of order.items) {
       const revenueCents = lineRevenueCents(item);
       const categoryId = productInfo.get(String(item.product))?.categoryId || null;
@@ -230,7 +215,7 @@ async function getSalesPerformanceByChannel(tenantId, params = {}) {
   const previous = new Map(Object.values(ORDER_CHANNEL).map((c) => [c, emptyBucket()]));
 
   for (const order of orders) {
-    const bucket = (isCurrentPeriod(order, range.sinceUtc) ? current : previous).get(order.channel);
+    const bucket = (isCurrentPeriod(order, range.since) ? current : previous).get(order.channel);
     if (!bucket) continue; // unknown channel value; ignore rather than crash
     addToBucket(bucket, order, summarizeItems(order.items, productInfo));
   }
@@ -256,7 +241,7 @@ async function getSalesPerformanceByChannel(tenantId, params = {}) {
 // Inventory turnover: COGS over today's stock value (no history is kept).
 async function getInventoryTurnover(tenantId, params = {}) {
   const range = resolveRange(params);
-  const { sinceUtc, dayCount } = range;
+  const { since, dayCount } = range;
   const { orders, productInfo } = await fetchRangeOrdersWithProductInfo(tenantId, range);
   const inventoryValueCents = Math.round((await getInventoryValue(tenantId)) * 100);
 
@@ -265,15 +250,13 @@ async function getInventoryTurnover(tenantId, params = {}) {
   const categories = await Category.find({ _id: { $in: Array.from(categoryIds) }, tenant_id: tenantId }).select("name").lean();
   const nameById = new Map(categories.map((c) => [String(c._id), c.name]));
 
-  const byDate = new Map();
-  for (let i = 0; i < dayCount; i++) {
-    const d = new Date(Date.UTC(sinceUtc.getUTCFullYear(), sinceUtc.getUTCMonth(), sinceUtc.getUTCDate() + i));
-    byDate.set(d.toISOString().slice(0, 10), { date: d.toISOString().slice(0, 10), unitsMoved: 0, cogsCents: 0, cogsByCategoryCents: new Map() });
-  }
+  const byDate = new Map(
+    range.dayKeys.map((date) => [date, { date, unitsMoved: 0, cogsCents: 0, cogsByCategoryCents: new Map() }]),
+  );
 
   for (const order of orders) {
-    if (!isCurrentPeriod(order, sinceUtc)) continue;
-    const key = new Date(order.created_at).toISOString().slice(0, 10);
+    if (!isCurrentPeriod(order, since)) continue;
+    const key = dayKey(order.created_at);
     const bucket = byDate.get(key);
     if (!bucket) continue;
     for (const item of order.items) {
@@ -364,4 +347,13 @@ module.exports = {
   getTopCategories,
   getSalesPerformanceByChannel,
   getInventoryTurnover,
+  // Shared with report-detail.service.js, so every report adds up the same.
+  fetchRangeOrdersWithProductInfo,
+  isCurrentPeriod,
+  lineRevenueCents,
+  summarizeItems,
+  grossProfitCents,
+  emptyBucket,
+  addToBucket,
+  pctChange,
 };

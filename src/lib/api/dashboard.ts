@@ -9,6 +9,9 @@ import type {
   ActivityLogPage,
   ActivityAnalytics,
   CriticalStockItem,
+  DashboardInsights,
+  DashboardLayout,
+  InsightWidgetKey,
 } from "@/types/dashboard";
 
 export const getDashboardStats = async () => {
@@ -58,5 +61,30 @@ export const getActivityAnalytics = async (params: { from?: string; to?: string 
   const { data } = await apiClient.get<BeResponse<ActivityAnalytics>>("/dashboard/activity-log/analytics", {
     params,
   });
+  return data;
+};
+
+export const DASHBOARD_LAYOUT_QUERY_KEY = ["dashboard-layout"] as const;
+
+export const getDashboardInsights = async (widgets: InsightWidgetKey[], params: OrderVolumeParams) => {
+  const { data } = await apiClient.get<BeResponse<DashboardInsights>>("/dashboard/insights", {
+    params: { ...params, widgets: widgets.join(",") },
+  });
+  return data;
+};
+
+// null until this person first customises their dashboard.
+export const getDashboardLayout = async () => {
+  const { data } = await apiClient.get<BeResponse<DashboardLayout | null>>("/dashboard/layout");
+  return data;
+};
+
+export const saveDashboardLayout = async (layout: DashboardLayout) => {
+  const { data } = await apiClient.put<BeResponse<DashboardLayout>>("/dashboard/layout", layout);
+  return data;
+};
+
+export const resetDashboardLayout = async () => {
+  const { data } = await apiClient.delete<BeResponse<null>>("/dashboard/layout");
   return data;
 };

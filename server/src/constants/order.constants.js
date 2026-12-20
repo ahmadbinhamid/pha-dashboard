@@ -19,6 +19,13 @@ const ORDER_CHANNEL = Object.freeze({
   MANUAL: "manual",
 });
 
+// Same names the dashboard shows.
+const ORDER_CHANNEL_LABEL = Object.freeze({
+  [ORDER_CHANNEL.STOREFRONT]: "Storefront",
+  [ORDER_CHANNEL.EBAY]: "eBay",
+  [ORDER_CHANNEL.MANUAL]: "In-Store",
+});
+
 // How the order reaches the customer; pickup has no address or shipping.
 const ORDER_DELIVERY_METHOD = Object.freeze({
   DELIVERY: "delivery",
@@ -83,6 +90,7 @@ const ORDER_STAFF_FIELDS = Object.freeze([
   "external_buyer_username",
   "overdue_notified_at",
   "item_ids_migrated_at",
+  "sales_person_id",
 ]);
 
 module.exports = {
@@ -94,6 +102,7 @@ module.exports = {
   UNPAID_ORDER_PAYMENT_STATUSES,
   ORDER_DELIVERY_METHOD_LABEL,
   ORDER_CHANNEL,
+  ORDER_CHANNEL_LABEL,
   ORDER_DELIVERY_METHOD,
   STOREFRONT_DELIVERY_METHODS,
   ORDER_PAYMENT_STATUS,

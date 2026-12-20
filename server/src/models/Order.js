@@ -189,6 +189,8 @@ const orderSchema = buildSchema({
   },
   // Channel's own order id (null for storefront), stops duplicate imports.
   external_order_id: { type: String },
+  // Staff member who made an in-store sale; null online and on old orders.
+  sales_person_id: { type: Schema.Types.ObjectId, ref: "User", default: null },
   // The channel's buyer identifier when it doesn't expose a real name/email.
   external_buyer_username: { type: String, default: null },
   // Full raw payload snapshot for audit/debugging. Not returned by default.

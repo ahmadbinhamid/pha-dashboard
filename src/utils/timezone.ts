@@ -1,6 +1,6 @@
 // Hardcoded Sydney (single-market); send time is stored as UTC "HH:MM".
 
-const SYDNEY_TZ = "Australia/Sydney";
+export const SYDNEY_TZ = "Australia/Sydney";
 
 // Via Intl's tz database, not hardcoded +10/+11, so DST is handled.
 function sydneyOffsetMinutes(referenceDate: Date): number {

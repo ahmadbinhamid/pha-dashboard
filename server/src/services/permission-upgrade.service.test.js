@@ -30,11 +30,14 @@ async function oldRole(permissions) {
   return insertedId;
 }
 
+const granted = (grants) => Object.values(grants).flatMap((version) => Object.values(version).flat());
+
 test("every grant names real permissions and every widget has one", () => {
-  for (const p of Object.values(PERMISSION_GRANTS).flat()) assert.ok(isValidPermission(p), p);
-  for (const w of Object.values(DASHBOARD_WIDGET)) assert.ok(PERMISSION_GRANTS["dashboard.view"].includes(`dashboard.${w}`), w);
+  const permissions = granted(PERMISSION_GRANTS);
+  for (const p of permissions) assert.ok(isValidPermission(p), p);
+  for (const w of Object.values(DASHBOARD_WIDGET)) assert.ok(permissions.includes(`dashboard.${w}`), w);
   const groups = new Set(PERMISSION_GROUPS.map((g) => g.key));
-  for (const g of Object.values(MODULE_GROUP_GRANTS).flat()) assert.ok(groups.has(g), g);
+  for (const g of granted(MODULE_GROUP_GRANTS)) assert.ok(groups.has(g), g);
 });
 
 test("an old role gains only what it could already do, once", async () => {
@@ -55,6 +58,18 @@ test("an old role gains only what it could already do, once", async () => {
   await role.save();
   assert.equal(await upgradeRoles({ tenant_id }), 0);
   assert.deepEqual([...(await Role.findById(id)).permissions], ["dashboard.view"]);
+});
+
+test("a role on an earlier version gets only the newer grants", async () => {
+  const id = await oldRole(["dashboard.view", "dashboard.revenue", "reports.export"]);
+  await Role.collection.updateOne({ _id: id }, { $set: { permissions_version: 1 } });
+  await upgradeRoles({ tenant_id });
+  const { permissions } = await Role.findById(id);
+  assert.ok(permissions.includes("dashboard.sales_by_person"));
+  assert.ok(permissions.includes("reports.schedule"));
+  // Removed by an Admin since version 1, and never profit without Reports.
+  assert.ok(!permissions.includes("dashboard.inventory_value"));
+  assert.ok(!permissions.includes("dashboard.gross_profit"));
 });
 
 test("a module owning campaigns also owns the groups split from it", async () => {
