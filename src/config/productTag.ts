@@ -1,27 +1,35 @@
-import type { TagAlign, TagFieldKey, TagFieldStyle, TagFont, TagLineSpacing, TagQrPosition, TagSize, TagStyle } from "@/types/tags";
+import type { TagAlign, TagFieldKey, TagFieldStyle, TagFont, TagLineSpacing, TagQrPosition, TagSizeMm, TagStyle } from "@/types/tags";
 
-// Common Australian direct-thermal label sizes, in mm.
-export const TAG_SIZE_MM: Record<TagSize, { width: number; height: number }> = {
-  "50x25": { width: 50, height: 25 },
-  "62x29": { width: 62, height: 29 },
-  "76x25": { width: 76, height: 25 },
-  "76x38": { width: 76, height: 38 },
-  "76x50": { width: 76, height: 50 },
-  "102x25": { width: 102, height: 25 },
-  "102x36": { width: 102, height: 36 },
-  "102x50": { width: 102, height: 50 },
-  "102x76": { width: 102, height: 76 },
-};
-export const DEFAULT_TAG_SIZE: TagSize = "76x25";
+// Common Australian direct-thermal label sizes, "widthxheight" in mm.
+const TAG_SIZES = ["50x25", "62x29", "76x25", "76x38", "76x50", "102x25", "102x36", "102x50", "102x76", "110x42"];
+export const DEFAULT_TAG_SIZE = "76x25";
+// Picker value that reveals the width and height inputs; never saved.
+export const CUSTOM_TAG_SIZE = "custom";
 
-export const TAG_SIZE_OPTIONS: { value: TagSize; label: string }[] = (Object.keys(TAG_SIZE_MM) as TagSize[]).map((size) => ({
-  value: size,
-  label: `${TAG_SIZE_MM[size].width} × ${TAG_SIZE_MM[size].height} mm`,
-}));
+export const TAG_SIZE_OPTIONS = [
+  ...TAG_SIZES.map((size) => ({ value: size, label: `${size.replace("x", " × ")} mm` })),
+  { value: CUSTOM_TAG_SIZE, label: "Custom size…" },
+];
 
-// Unknown sizes (e.g. an older client's cache) fall back to the default.
-export function tagSizeMm(style: Pick<TagStyle, "size">) {
-  return TAG_SIZE_MM[style.size] ?? TAG_SIZE_MM[DEFAULT_TAG_SIZE];
+// Mirrors server constants/tag.constants.js; the server has the final say.
+export const TAG_SIZE_LIMITS_MM = { width: { min: 40, max: 200 }, height: { min: 20, max: 150 } } as const;
+export const TAG_SIZE_HINT = `Width ${TAG_SIZE_LIMITS_MM.width.min} to ${TAG_SIZE_LIMITS_MM.width.max}, height ${TAG_SIZE_LIMITS_MM.height.min} to ${TAG_SIZE_LIMITS_MM.height.max}.`;
+const TAG_SIZE_PATTERN = /^(\d{2,3}(?:\.\d)?)x(\d{2,3}(?:\.\d)?)$/;
+
+export const isPresetTagSize = (size: string) => TAG_SIZES.includes(size);
+
+/** A "widthxheight" size in mm, or null when it can't be printed. */
+export function parseTagSize(size: string): TagSizeMm | null {
+  const match = TAG_SIZE_PATTERN.exec(size);
+  if (!match) return null;
+  const [width, height] = [Number(match[1]), Number(match[2])];
+  const { width: w, height: h } = TAG_SIZE_LIMITS_MM;
+  return width >= w.min && width <= w.max && height >= h.min && height <= h.max ? { width, height } : null;
+}
+
+// Unusable sizes (e.g. a bad cached style) fall back to the default.
+export function tagSizeMm(style: Pick<TagStyle, "size">): TagSizeMm {
+  return parseTagSize(style.size) ?? parseTagSize(DEFAULT_TAG_SIZE)!;
 }
 
 // NOTE: mobile app contract; it must register this scheme to open the product.

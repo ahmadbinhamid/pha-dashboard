@@ -8,8 +8,8 @@ const TAG_LINE_SPACING = Object.freeze({ TIGHT: "tight", NORMAL: "normal", RELAX
 const TAG_PRINT_SOURCE = Object.freeze({ QUEUE: "queue", PRODUCT: "product" });
 // "set" replaces the queued copies; "increment" adds to them.
 const TAG_QUEUE_MODE = Object.freeze({ SET: "set", INCREMENT: "increment" });
-// Common Australian direct-thermal label sizes, "widthxheight" in mm.
-const TAG_SIZES = Object.freeze(["50x25", "62x29", "76x25", "76x38", "76x50", "102x25", "102x36", "102x50", "102x76"]);
+// Any "widthxheight" in mm inside these; smaller leaves no room for text.
+const TAG_SIZE_LIMITS_MM = Object.freeze({ width: { min: 40, max: 200 }, height: { min: 20, max: 150 } });
 
 // Body fields stack in the saved order; stock number and bay form the footer.
 const TAG_FIELD = Object.freeze({
@@ -49,7 +49,7 @@ module.exports = {
   TAG_LINE_SPACING,
   TAG_PRINT_SOURCE,
   TAG_QUEUE_MODE,
-  TAG_SIZES,
+  TAG_SIZE_LIMITS_MM,
   TAG_FIELD,
   TAG_BODY_FIELDS,
   MAX_TAG_COPIES,

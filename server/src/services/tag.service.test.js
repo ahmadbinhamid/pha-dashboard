@@ -13,6 +13,7 @@ const Location = require("../models/Location");
 const Inventory = require("../models/Inventory");
 const tagService = require("./tag.service");
 const TagSettings = require("../models/TagSettings");
+const { updateStyle } = require("../validators/tag.validation");
 const { DEFAULT_TAG_STYLE, DEFAULT_TAG_FIELDS, TAG_PRINT_SOURCE } = require("../constants/tag.constants");
 
 before(() => mongoose.connect(config.mongoUri));
@@ -126,6 +127,19 @@ test("style: label size defaults, saves, and survives a later partial update", a
   assert.equal((await tagService.getStyle(tenantId)).size, DEFAULT_TAG_STYLE.size);
   assert.equal((await tagService.updateStyle(tenantId, { size: "102x36" })).size, "102x36");
   assert.equal((await tagService.updateStyle(tenantId, { font: "times" })).size, "102x36");
+});
+
+test("style: custom label sizes save in one form; unusable ones are refused", async () => {
+  const tenantId = fixtureId();
+  assert.equal((await tagService.updateStyle(tenantId, { size: "110x42" })).size, "110x42");
+  assert.equal((await tagService.updateStyle(tenantId, { size: "101.6x60.0" })).size, "101.6x60");
+  assert.equal((await tagService.getStyle(tenantId)).size, "101.6x60");
+
+  const check = (size) => updateStyle.body.validate({ size });
+  for (const size of ["40x20", "200x150", "60x110", "110x42"]) assert.equal(check(size).error, undefined, size);
+  for (const size of ["39x20", "201x50", "110x19", "110x151", "110", "x42", "1e2x42", "110x42.55", "-50x42"]) {
+    assert.match(check(size).error?.message ?? "", /Label size must be/, size);
+  }
 });
 
 test("style: legacy show_*/title_size docs read as fields", async () => {
