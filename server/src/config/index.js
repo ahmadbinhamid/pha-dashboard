@@ -166,8 +166,10 @@ const config = {
     redirectUri: get("META_REDIRECT_URI", null),
     // Login for Business configuration that issues a system-user token.
     loginConfigId: get("META_LOGIN_CONFIG_ID", null),
+    // Off shows "Coming soon": only App Roles can connect until App Review.
+    enabled: get("META_ENABLED", "false") === "true",
     // The one place the Graph API version is pinned.
-    graphVersion: get("META_GRAPH_VERSION", "") || "v25.0",
+    graphVersion: get("META_GRAPH_VERSION", "") || "v26.0",
     graphHost: get("META_GRAPH_HOST", "https://graph.facebook.com"),
     dialogHost: get("META_DIALOG_HOST", "https://www.facebook.com"),
   },

@@ -41,8 +41,7 @@ const manifest = {
   name: "Meta",
   logo: null,
   description: "Publish your catalogue to Facebook and Instagram Shops via a Meta Commerce catalog.",
-  // NOTE: hidden behind "Coming soon" until launch; set ACTIVE to enable it.
-  status: CHANNEL_RELEASE_STATUS.COMING_SOON,
+  status: config.meta.enabled ? CHANNEL_RELEASE_STATUS.ACTIVE : CHANNEL_RELEASE_STATUS.COMING_SOON,
   authType: "oauth",
   setupSteps: [
     "Sign in with Facebook Login for Business",
