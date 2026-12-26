@@ -44,7 +44,7 @@ const STOREFRONT_PATH = Object.freeze({ PRODUCT: "/product", CATEGORY: "/shop", 
 
 // Auto-meta patterns staff can reword; tokens are filled per item.
 const META_TEMPLATE_TOKENS = Object.freeze({
-  product: ["title", "brand", "part_number", "category", "vehicle", "site"],
+  product: ["title", "condition", "brand", "part_number", "category", "vehicle", "site"],
   category: ["name", "site"],
   vehicle: ["vehicle", "count", "site"],
   blog_tag: ["tag", "site"],

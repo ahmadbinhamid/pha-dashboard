@@ -124,6 +124,8 @@ productSchema.index(
 productSchema.index({ tenant_id: 1, created_at: -1 });
 productSchema.index({ tenant_id: 1, price: 1 });
 productSchema.index({ tenant_id: 1, rating: -1 });
+// Finds same-title twins for the storefront canonical and sitemap.
+productSchema.index({ tenant_id: 1, title: 1 });
 productSchema.index({ tenant_id: 1, "vehicle.make": 1, "vehicle.model": 1, "vehicle.model_code": 1 });
 productSchema.index({
   tenant_id: 1,

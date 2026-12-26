@@ -10,6 +10,7 @@ const { withSeoUrls } = require("./content-shared");
 const { plainText } = require("../../utils/contentHtml");
 const { generateSlug, saveWithUniqueSlug } = require("../../utils/slug");
 const redirectService = require("./redirect.service");
+const { leadSlugsByTitle } = require("./product-twin.service");
 const { PRODUCT_STATUS } = require("../../constants/product.constants");
 const { SITEMAP_PRODUCTS_PER_FILE, VEHICLE_PAGE_MIN_PRODUCTS, STOREFRONT_PATH } = require("../../constants/seo.constants");
 
@@ -125,7 +126,9 @@ async function listSitemapProducts(tenantId, page) {
     .skip((page - 1) * SITEMAP_PRODUCTS_PER_FILE)
     .limit(SITEMAP_PRODUCTS_PER_FILE)
     .lean();
-  return rows.map((p) => ({
+  // A twin's page points search engines at its main copy, so list only that.
+  const leads = await leadSlugsByTitle(tenantId, rows.map((p) => p.title));
+  return rows.filter((p) => (leads.get(p.title) ?? p.slug) === p.slug).map((p) => ({
     id: String(p._id),
     slug: p.slug,
     title: p.title,

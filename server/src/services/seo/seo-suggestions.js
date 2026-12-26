@@ -39,7 +39,7 @@ function templateSuggestions({ from, wrap }) {
   return {
     product: {
       meta_title: wrap("{title}"),
-      meta_description: `{title}{vehicle: fits }. {brand} {category}{part_number:, part no. }. Australia-wide delivery${from}.`,
+      meta_description: `{condition} {title}{vehicle: fits }. {brand} {category}{part_number:, part no. }. Australia-wide delivery${from}.`,
     },
     category: {
       meta_title: wrap("{name}: Genuine & Aftermarket Car Parts"),
