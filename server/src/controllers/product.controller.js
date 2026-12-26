@@ -34,6 +34,7 @@ const searchService = require("../services/search/product.search.service");
 const vehicleModelService = require("../services/vehicle-model.service");
 const tagService = require("../services/tag.service");
 const redirectService = require("../services/seo/redirect.service");
+const { canonicalTwinSlug } = require("../services/seo/product-twin.service");
 const { fanOutMarketplaceInventory } = require("../services/inventory.service");
 const { enqueueSearchJob } = require("../queues/search.queue");
 const { logger } = require("../loaders/logging");
@@ -315,7 +316,9 @@ exports.getProduct = async (req, res) => {
     ) {
       return notFound(res, "Product not found");
     }
-    return success(res, staff ? product : toPublicProduct(product));
+    if (staff) return success(res, product);
+    const canonicalSlug = await canonicalTwinSlug(req.tenantId, product);
+    return success(res, { ...toPublicProduct(product), canonical_slug: canonicalSlug });
   } catch (err) {
     return systemfailure(res, err);
   }

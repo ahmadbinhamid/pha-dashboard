@@ -52,7 +52,7 @@ export const PAGE_META_LABEL: Record<PageMetaKey, { label: string; path: string 
 
 // Tokens mirror server META_TEMPLATE_TOKENS; "{brand: by }" adds text if set.
 export const META_TEMPLATE_LABEL: Record<MetaTemplateKey, { label: string; example: string; tokens: string[] }> = {
-  product: { label: "Product pages", example: "/product/…", tokens: ["title", "brand", "part_number", "category", "vehicle", "site"] },
+  product: { label: "Product pages", example: "/product/…", tokens: ["title", "condition", "brand", "part_number", "category", "vehicle", "site"] },
   category: { label: "Category pages", example: "/shop/…", tokens: ["name", "site"] },
   vehicle: { label: "Vehicle pages", example: "/parts/toyota/hilux", tokens: ["vehicle", "count", "site"] },
   blog_tag: { label: "Blog tag pages", example: "/blog/tag/…", tokens: ["tag", "site"] },
